@@ -103,11 +103,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=".local/bugfix")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--tasks", default=None, help="task list (default tasks.json; tasks-hard.json for the hard set)")
     ap.add_argument("--python", default="3.12")
     ap.add_argument("--force", action="store_true", help="rebuild tasks that already have a meta.json")
     a = ap.parse_args()
     cache = Path(a.cache).resolve()
-    for task in load_tasks(a.only):
+    for task in load_tasks(a.only, a.tasks):
         try:
             m = build(task, cache, a.python, a.force)
             print(f"{task['id']:22} {'ok ' if m['valid'] else 'BAD'} fail-to-pass {len(m['fail_to_pass']):3}  "

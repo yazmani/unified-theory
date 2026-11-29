@@ -14,6 +14,19 @@ fix dates in `tasks.json` before trusting its score.
 Loguru, pyparsing and SymPy, each with the upstream fix commit and the prompt. Fixes range from one line to ~60
 lines over 1–3 files.
 
+### Hard set
+
+[`tasks-hard.json`](tasks-hard.json): 11 harder tasks, added when the top models reached 17–19 of 21 and failed the
+same 2–3 tasks. sqlglot (optimizer rewrites with volatile functions, ClickHouse alias resolution, SQLite global
+aggregates), SymPy (sign inference, `Subs` in derivatives), NetworkX (`prominent_group`), markdown-it-py, isort and
+Black. Each needs either changes across several files or rules the agent has to work out (when an optimizer
+rewrite is safe, the order to expand aliases in), and the prompts are longer because they list every behaviour
+the hidden tests check. Build and run them with `--tasks bench/bugfix/tasks-hard.json`.
+
+Some prompts name an internal API because the hidden tests call it: SymPy's `_monotonic_sign` and sqlglot's
+`SUPPORTS_FORWARD_ALIAS_REFS` dialect flag. A few have shortcuts the tests can't catch: networkx-8938 passes with
+a brute-force search over all groups.
+
 ## Grading
 
 As in SWE-bench: with the hidden tests in place, a task is **resolved** when every *fail-to-pass* test passes (tests
@@ -28,6 +41,7 @@ a correct fix that formats differently isn't failed for it.
 
 ```sh
 python3 -I bench/bugfix/build.py --cache .local/bugfix           # clone, build templates, validate (needs uv, git)
+python3 -I bench/bugfix/build.py --cache .local/bugfix --tasks bench/bugfix/tasks-hard.json   # the hard set
 python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
   --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4]
 ```
@@ -44,7 +58,7 @@ per-attempt time, tool calls and tokens. Transcripts stay in `--private-out`.
 ## Limits
 
 - Python only, one harness per run (pi by default).
-- Small fixes: close to saturated. The best local model solved 19 of 21 in one run, and one task (black-5634) has
-  defeated every model so far ([models.md](../../docs/findings/models.md)). Harder tasks can be added to
-  `tasks.json`; `build.py` validates them.
+- The main set is close to saturated: the top three solved 35–36 of 42 attempts over two runs, and one task
+  (black-5634) has defeated every model so far ([models.md](../../docs/findings/models.md)). The hard set is
+  for separating the top models; `build.py` validates any task added to either file.
 - Three runs of 21 tasks give a margin of about ±12 points on the pass rate; differences smaller than that are noise.

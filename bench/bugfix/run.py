@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--tasks", default=None, help="task list (default tasks.json; tasks-hard.json for the hard set)")
     ap.add_argument("--cache", default=".local/bugfix")
     ap.add_argument("--private-out", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "agent-sandbox", "bugfix"))
     ap.add_argument("--context", type=int, default=131072)
@@ -70,7 +71,7 @@ def main():
     a = ap.parse_args()
     cache, priv = Path(a.cache).resolve(), Path(a.private_out).resolve()
     out = Path(a.out or f"results/bugfix/bugfix-{a.label}.json")
-    tasks = [t for t in load_tasks(a.only) if json.loads((cache / "tasks" / t["id"] / "meta.json").read_text())["valid"]]
+    tasks = [t for t in load_tasks(a.only, a.tasks) if json.loads((cache / "tasks" / t["id"] / "meta.json").read_text())["valid"]]
     res = json.loads(out.read_text()) if out.exists() else {
         "label": a.label, "harness": a.harness, "model": a.model, "context": a.context, "timeout_s": a.timeout,
         "notes": a.notes, "started": time.strftime("%Y-%m-%d %H:%M:%S"), "tasks": {}}

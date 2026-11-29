@@ -11,8 +11,8 @@ SUBTEST_ID = re.compile(r"\s(\S+?\.py::\S+)")
 OUTCOMES = ("PASSED", "FAILED", "ERROR", "XFAIL", "XPASS", "SKIPPED")
 
 
-def load_tasks(ids=None):
-    tasks = json.loads(TASKS.read_text())
+def load_tasks(ids=None, path=None):
+    tasks = json.loads(Path(path or TASKS).read_text())
     if ids:
         known = {t["id"] for t in tasks}
         missing = set(ids) - known
