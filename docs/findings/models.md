@@ -29,6 +29,8 @@ task (the model can no longer reach the top three).
 | Inkling-2-Mini GSQ-RCO IQ3_S (base Inkling), thinking budget 8K | stopped at 6/7 | — | 4 of 7 | 15 min |
 | Qwen3.8-27B GSQ-RCO IQ3_S, thinking off | stopped at 4/6 | — | 4 of 6 | 15 min |
 | Ternary Bonsai 2.5 27B PQ2_0, thinking budget 8K | stopped at 4/6 | — | 4 of 6 | 15 min |
+| same, reasoning effort `medium` (the card's shorter setting) | stopped at 3/6 | — | 4 of 6 | 15 min |
+| Ternary Bonsai 2.5 27B PTQ1_0 (1.76 bpw), PrismML llama.cpp fork + MTP, effort `medium` | stopped at 2/6 | — | 4 of 6 | 15 min |
 | Qwen3.8-27B-Coder390-EfficientThink, thinking budget 8K | stopped at 3/6 | — | 4 of 6 | 15 min |
 | HauhauCS Qwen3.6-35B-A3B Aggressive (uncensored), thinking budget 8K | stopped at 2/7 | — | 1 of 7 | 8 min |
 | Gemma 4 12B agentic v2 Q8_0 (llama.cpp, 2 at once) | stopped at 0/5 | — | 4 of 5 | 15 min |
@@ -46,7 +48,8 @@ task (the model can no longer reach the top three).
   steps with thinking off (149 vs 27 on one task). With thinking on it took 2.5–4× fewer steps but still timed out on
   the same sqlglot tasks.
 - **Every dense 27B except pi-adapted was too slow**: the 27B GSQ, Bonsai and Coder390 ran out of time on 4 of their
-  first 6 bugs. pi-adapted (thinking off, trained for pi) is the only 27B that kept up.
+  first 6 bugs. Bonsai stayed too slow at `medium` effort, and its 1.76-bit PTQ1_0 file decodes at 35 tok/s on
+  PrismML's fork (PQ2_0 on Splash: 145), which Splash can't load. pi-adapted (thinking off, trained for pi) is the only 27B that kept up.
 - **Inkling-2-Mini-Unbound v3 matched KAT-Ornith (17/21) and beat Prime, the same "think less" add-on on the stock
   model** (stopped at 6/10, too slow). It solved both tomlkit bugs; it is slower per bug than Inkling-Fast (8.7 vs
   5.2 min median). It answers harmful requests by design: keep it in a sandbox.

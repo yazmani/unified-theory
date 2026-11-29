@@ -158,6 +158,8 @@ page under [findings/](findings/).
   time. → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112728)
 - nokeepai's Inkling-2-Mini variants (Q4_K_M): Unbound v3 17/21, Prime stopped at 6/10 (too slow). Not run:
   Kintsugi-Inkling-2-Mini (no Apple Silicon engine) and Kintsugi-27B (dense 27B, its own MLX kit).
+- Bonsai 2.5 again after reports of near-Qwen3.8-27B quality: PQ2_0 at `medium` effort 3/6 and PTQ1_0 on PrismML's
+  llama.cpp fork 2/6, both stopped as too slow (4 of 6 bugs out of time). PTQ1_0: 35 tok/s, Splash can't load it.
 
 ## Open threads
 
