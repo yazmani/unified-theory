@@ -1,0 +1,22 @@
+{
+ "label": "bugfix-bonsai25-medium-full",
+ "requests": 699,
+ "generated_tokens": 316312,
+ "decode_peak_tps": 163.8,
+ "decode_median_tps": 41.4,
+ "decode_weighted_tps": 39.9,
+ "decode_share_over_100": 0.02,
+ "prefill_peak_tps": 548,
+ "prefill_mean_tps": 276,
+ "prefill_mean_tps_2k_plus": 257,
+ "prefix_cache_hit": 0.977,
+ "ttft_p50_s": 0.7,
+ "ttft_p95_s": 6.3,
+ "largest_prompt": {
+  "input": 56496,
+  "cached": 56192,
+  "ttft_s": 1.0,
+  "decode_tps": 68.3
+ },
+ "accept_tokens_per_cycle": 4.27
+}

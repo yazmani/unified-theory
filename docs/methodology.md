@@ -56,9 +56,11 @@ claim" proved correct and moved to the issues list.
 Each attempt is one agent turn in a fresh copy of the code before the fix, with a bug report written for this suite
 (symptom, reproduction, expected behaviour). Graded as in SWE-bench with upstream's own regression tests, which the
 agent never sees: resolved when every fail-to-pass test passes and no pass-to-pass test breaks. Each model is
-screened with one run of 4 attempts at once (`--jobs 4`); close models get more runs. The pass rate is reported with
-a 95% interval. A screen stops early when 4 of its first 6+ attempts run out of time (too slow), or at the 5th failed task (it can
-no longer reach the top three).
+screened with one run of 4 attempts at once (`--jobs 4`); the top four get a second run. The pass rate is reported with
+a 95% interval. A screen stops early at the 5th failed task (it can no longer reach the top three), or as too slow when 60% of its
+first 12+ attempts run out of time. The first version, 4 of the first 6, stopped slow thinkers on the hard sqlglot
+bugs that come first: Bonsai 2.5, stopped by it at 3/6, solved 17/21 in a full run. The same model can swing by 3 of
+21 between runs.
 
 ## Limits
 

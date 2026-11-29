@@ -140,7 +140,7 @@ page under [findings/](findings/).
 - `run.py --jobs 4`: four attempts at once on one Splash server, 21 tasks in ~45 min instead of ~80. Flash-Next
   Coder queued at 4 (~16 s wait per request) and was stopped; it needs `--jobs 1`.
 - Screens, one run each: Inkling-2-Mini-Fast Q8 19/21, KAT-Ornith 17, KAT-Coder 14, pi-adapted 14.
-  → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112728)
+  → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112729)
 
 ## 2026-11-28
 
@@ -155,11 +155,21 @@ page under [findings/](findings/).
   kills the agent's process group and anything left in the run folder. The screen they disturbed was rerun.
 - Screens stopped early (too slow, or 5 failures): Bonsai 4/6, Coder390 3/6, HauhauCS 2/7, Gemma 4 12B v2 0/5. Every
   dense 27B but pi-adapted runs out of time. Flash-Next Coder and Swift-1.5 left out: ~2 h each at one attempt at a
-  time. → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112728)
+  time. → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112729)
 - nokeepai's Inkling-2-Mini variants (Q4_K_M): Unbound v3 17/21, Prime stopped at 6/10 (too slow). Not run:
   Kintsugi-Inkling-2-Mini (no Apple Silicon engine) and Kintsugi-27B (dense 27B, its own MLX kit).
 - Bonsai 2.5 again after reports of near-Qwen3.8-27B quality: PQ2_0 at `medium` effort 3/6 and PTQ1_0 on PrismML's
   llama.cpp fork 2/6, both stopped as too slow (4 of 6 bugs out of time). PTQ1_0: 35 tok/s, Splash can't load it.
+
+## 2026-11-29
+
+- Splash 1.7.4: same decode speed as 1.7.3 (Inkling-Fast Q8 87 tok/s, Bonsai PQ2_0 135 on the decode benchmark).
+- Bonsai 2.5 PQ2_0 run in full at `medium` effort: 17/21, at 7.5 GB, median 10.7 min per bug. The too-slow rule had
+  stopped it at 3/6 because the first tasks are the hard sqlglot bugs. The rule now judges after 12+ attempts (60%
+  out of time).
+- Rescreened under the new rule: Coder390 stopped at 5/10 (6 of 10 out of time), Inkling-2-Mini-Prime at 15/20.
+- Second runs of the top four: Tiel-Coder 18 + 18, KAT-Ornith 17 + 19, Inkling-Fast Q8 19 + 16, Unbound v3 17 + 15.
+  The top three are tied (35–36 of 42). → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112729)
 
 ## Open threads
 
@@ -177,8 +187,9 @@ page under [findings/](findings/).
 - [ ] More models: Qwen3-Coder-30B-A3B; SenseNova-Loop-9B (looped, needs OpenSenseNova's llama.cpp fork); NariQ
   3-bit Qwen3.8-27B once a stock runtime loads it.
 - [ ] Inkling-2-Mini-Fast Q8 on the long session.
-- [ ] Bug-fix suite: second runs of the top three (Inkling-Fast Q8, Tiel, KAT-Ornith); Flash-Next at `--jobs 1` if time allows;
-  harder tasks (the top model already solves 19 of 21).
+- [x] Bug-fix suite: second runs of the top three (tied at 35–36 of 42).
+- [ ] Bug-fix suite: harder tasks to separate the top three (they fail the same 2–3 bugs); a second run of Bonsai 2.5;
+  Flash-Next at `--jobs 1` if time allows.
 - [x] Qwen3.8-Flash-Next on Splash with SSD expert streaming ([models](findings/models.md)).
 - [ ] Flash-Next: thinking off, to trade some quality for session time; a second Cline run of the Coder to settle Coder vs Q2_0.
 - [ ] Splash: Inkling tool call returned as text once; report upstream with a repro.

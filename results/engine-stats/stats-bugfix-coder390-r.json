@@ -1,0 +1,22 @@
+{
+ "label": "bugfix-coder390-r",
+ "requests": 290,
+ "generated_tokens": 198024,
+ "decode_peak_tps": 79.6,
+ "decode_median_tps": 32.5,
+ "decode_weighted_tps": 28.6,
+ "decode_share_over_100": 0.0,
+ "prefill_peak_tps": 746,
+ "prefill_mean_tps": 291,
+ "prefill_mean_tps_2k_plus": 277,
+ "prefix_cache_hit": 0.952,
+ "ttft_p50_s": 1.1,
+ "ttft_p95_s": 12.1,
+ "largest_prompt": {
+  "input": 42431,
+  "cached": 42304,
+  "ttft_s": 0.4,
+  "decode_tps": 27.7
+ },
+ "accept_tokens_per_cycle": 5.18
+}
