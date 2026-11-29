@@ -1,5 +1,5 @@
 """Shared helpers for the bug-fix suite: task list, git, pytest runs and result parsing."""
-import json, os, re, shutil, subprocess
+import json, os, re, shutil, signal, subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -52,11 +52,28 @@ def pytest_outcomes(ws: Path, targets):
     cmd = [str(ws / ".venv/bin/python"), "-m", "pytest", "-p", "no:cacheprovider", "-rA", "-q",
            "-o", "addopts=", "--tb=no", "--color=no", *targets]
     env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    # Own process group: code under test can start worker processes (multiprocessing) or loop forever, and a plain
+    # timeout kills only pytest, leaving the workers holding the output pipe open.
+    p = subprocess.Popen(cmd, cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
+                         start_new_session=True)
     try:
-        p = subprocess.run(cmd, cwd=ws, capture_output=True, text=True, timeout=PYTEST_TIMEOUT, env=env)
-        log = p.stdout + p.stderr
-    except subprocess.TimeoutExpired as e:
-        log = (e.stdout or b"").decode(errors="replace") + "\nTIMEOUT"
+        out, err = p.communicate(timeout=PYTEST_TIMEOUT)
+        log = out + err
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            out, err = p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            out, err = "", ""
+        log = (out or "") + "\nTIMEOUT"
+    finally:
+        try:   # workers left behind by a passing run too
+            os.killpg(p.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
     out = {}
     for line in log.splitlines():
         word, _, rest = line.partition(" ")
