@@ -156,6 +156,8 @@ page under [findings/](findings/).
 - Screens stopped early (too slow, or 5 failures): Bonsai 4/6, Coder390 3/6, HauhauCS 2/7, Gemma 4 12B v2 0/5. Every
   dense 27B but pi-adapted runs out of time. Flash-Next Coder and Swift-1.5 left out: ~2 h each at one attempt at a
   time. → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112728)
+- nokeepai's Inkling-2-Mini variants (Q4_K_M): Unbound v3 17/21, Prime stopped at 6/10 (too slow). Not run:
+  Kintsugi-Inkling-2-Mini (no Apple Silicon engine) and Kintsugi-27B (dense 27B, its own MLX kit).
 
 ## Open threads
 

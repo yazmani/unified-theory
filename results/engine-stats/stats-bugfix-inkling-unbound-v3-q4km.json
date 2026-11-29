@@ -1,0 +1,22 @@
+{
+ "label": "bugfix-inkling-unbound-v3-q4km",
+ "requests": 723,
+ "generated_tokens": 275767,
+ "decode_peak_tps": 217.2,
+ "decode_median_tps": 89.0,
+ "decode_weighted_tps": 90.3,
+ "decode_share_over_100": 0.38,
+ "prefill_peak_tps": 1854,
+ "prefill_mean_tps": 114,
+ "prefill_mean_tps_2k_plus": 194,
+ "prefix_cache_hit": 0.963,
+ "ttft_p50_s": 3.6,
+ "ttft_p95_s": 32.3,
+ "largest_prompt": {
+  "input": 76869,
+  "cached": 76832,
+  "ttft_s": 0.1,
+  "decode_tps": 82.0
+ },
+ "accept_tokens_per_cycle": 6.42
+}

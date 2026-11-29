@@ -22,6 +22,7 @@ task (the model can no longer reach the top three).
 | **Inkling-2-Mini-Fast UD-Q8_K_XL**, thinking on | **19/21** | 71–97% | 3 | 5.2 min |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **18/21** | 65–95% | 3 | 4.8 min |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **17/21** | 60–92% | 5 | 8.7 min |
+| Inkling-2-Mini-Unbound v3 Q4_K_M (nokeepai, uncensored + Prime add-on), thinking on | 17/21 | 60–92% | 5 | 8.7 min |
 | Inkling-2-Mini-Fast IQ4_NL-16GB, thinking on | 16/21 | 55–89% | 5 | 4.8 min |
 | Qwen3.8-27B-pi-adapted Q4_K_M, thinking off | 14/21 | 45–83% | 6 | 4.6 min |
 | KAT-Coder-V2.5-Dev Q4_K_M, thinking budget 8K | 14/21 | 45–83% | 5 | 6.8 min |
@@ -31,6 +32,7 @@ task (the model can no longer reach the top three).
 | Qwen3.8-27B-Coder390-EfficientThink, thinking budget 8K | stopped at 3/6 | — | 4 of 6 | 15 min |
 | HauhauCS Qwen3.6-35B-A3B Aggressive (uncensored), thinking budget 8K | stopped at 2/7 | — | 1 of 7 | 8 min |
 | Gemma 4 12B agentic v2 Q8_0 (llama.cpp, 2 at once) | stopped at 0/5 | — | 4 of 5 | 15 min |
+| Inkling-2-Mini-Prime Q4_K_M (nokeepai), thinking on | stopped at 6/10 | — | 6 of 10 | 15 min |
 
 - **The top three are not separated yet**: 17–19 of 21 with overlapping intervals. Each solves something the others
   don't: only KAT-Ornith fixed sqlglot-9330; Inkling and Tiel fixed both tomlkit bugs and sympy-31182, which KAT-Ornith
@@ -45,6 +47,9 @@ task (the model can no longer reach the top three).
   the same sqlglot tasks.
 - **Every dense 27B except pi-adapted was too slow**: the 27B GSQ, Bonsai and Coder390 ran out of time on 4 of their
   first 6 bugs. pi-adapted (thinking off, trained for pi) is the only 27B that kept up.
+- **Inkling-2-Mini-Unbound v3 matched KAT-Ornith (17/21) and beat Prime, the same "think less" add-on on the stock
+  model** (stopped at 6/10, too slow). It solved both tomlkit bugs; it is slower per bug than Inkling-Fast (8.7 vs
+  5.2 min median). It answers harmful requests by design: keep it in a sandbox.
 - **The uncensored HauhauCS build is fast but fixes few bugs** (2 of 7), and Gemma 4 12B v2 fixed none of 5.
 - Flash-Next is not in the table. At `--jobs 4` the Coder's requests queued behind each other (~16 s wait each, 8 of 9
   attempts out of time), and a run at `--jobs 1` takes ~2 h per model, so Flash-Next Coder and Swift-1.5 were left

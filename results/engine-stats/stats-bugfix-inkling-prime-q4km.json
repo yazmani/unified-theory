@@ -1,0 +1,22 @@
+{
+ "label": "bugfix-inkling-prime-q4km",
+ "requests": 393,
+ "generated_tokens": 160007,
+ "decode_peak_tps": 230.5,
+ "decode_median_tps": 100.5,
+ "decode_weighted_tps": 89.3,
+ "decode_share_over_100": 0.51,
+ "prefill_peak_tps": 1850,
+ "prefill_mean_tps": 72,
+ "prefill_mean_tps_2k_plus": 104,
+ "prefix_cache_hit": 0.948,
+ "ttft_p50_s": 10.0,
+ "ttft_p95_s": 52.4,
+ "largest_prompt": {
+  "input": 61380,
+  "cached": 61120,
+  "ttft_s": 6.4,
+  "decode_tps": 75.5
+ },
+ "accept_tokens_per_cycle": 5.64
+}
