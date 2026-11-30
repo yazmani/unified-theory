@@ -4,8 +4,8 @@
 the same prompts, graders and agent task ([methodology](../methodology.md)). Setup: [guides/splash](../guides/splash.md).
 
 **How far to trust the quality numbers.** Speed differences of 2× or more repeat across runs. The best quality
-evidence is the bug-fix suite below: real upstream bugs, graded by upstream's own hidden tests, but one run per model
-so far, so gaps of 1–2 tasks are within noise. The older issue counts come from one private project, graded by
+evidence is the bug-fix suite below: real upstream bugs, graded by upstream's own hidden tests, with two runs for the
+top models and one for the rest; gaps of up to 3 tasks are within noise. The older issue counts come from one private project, graded by
 keywords, with 1–2 runs per setup (the same build has scored 3 then 5 issues in back-to-back runs). The mini-eval,
 security check and long session are saturated (nearly every model aces them).
 
@@ -64,9 +64,38 @@ bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old
   attempts out of time), and a run at `--jobs 1` takes ~2 h per model, so Flash-Next Coder and Swift-1.5 were left
   out.
 
+### Hard set: 11 harder bugs (2026-11-29/30)
+
+The main set no longer separates the top three, so 11 harder bugs were added
+([tasks-hard.json](../../bench/bugfix/tasks-hard.json)): changes across several files, or rules the agent has to
+work out, in sqlglot, SymPy, NetworkX, markdown-it-py, isort and Black. Same harness and grading, Splash 1.7.4, two
+runs of 11 per model, 4 at once, 15 min per attempt, no early stop. Only the main set's top three and Bonsai 2.5 ran.
+
+| Model | Solved | 95% interval | Solved in both runs | Limit | Broke other tests |
+|---|---|---|---|---|---|
+| **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **11/22** (7 + 4) | 31–69% | 4 tasks | 16 of 22 | 3 |
+| **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **10/22** (6 + 4) | 27–65% | 3 tasks | 16 of 22 | 2 |
+| Inkling-2-Mini-Fast UD-Q8_K_XL, thinking on | 5/22 (2 + 3) | 10–43% | 2 tasks | 19 of 22 | 1 |
+| Ternary Bonsai 2.5 27B PQ2_0, effort `medium` | 3/22 (2 + 1) | 5–33% | none | 20 of 22 | 0 |
+
+- **The hard set splits the main set's three-way tie.** KAT-Ornith and Tiel solved twice as many as Inkling-Fast
+  (11 and 10 against 5), which scored 35 of 42 on the main set, level with them. They solved 7 of the 11 tasks at
+  least once; Inkling-Fast and Bonsai solved 3. KAT-Ornith and Tiel are still tied with each other.
+- **Time is part of the score here.** The median attempt ran the full 15 min for every model, and 12 of the 29 solved
+  attempts were still working when time ran out (the fix was in place). With more time all four would
+  score higher; the slower thinkers (Inkling-Fast, Bonsai) probably gain the most. Pass rates on this set compare
+  models at this limit.
+- **Every model did worse in run 2** except Inkling-Fast (KAT-Ornith 7 then 4, Tiel 6 then 4). Three of KAT-Ornith's
+  run-2 failures broke tests that had passed before (2 in markdown-it-py, 102 in sqlglot-9293). With 11 tasks a
+  swing of 3 is within noise, as on the main set.
+- **No model solved networkx-8938 or sympy-31087** in 8 attempts each, and only KAT-Ornith came close on
+  sqlglot-9293 (fixed the bug, broke other tests). black-5651 is the only task all four solved.
+- **Bonsai 2.5 does not hold up on hard bugs**: 3 of 22, against 17 of 21 on the main set. 20 of its 22 attempts ran
+  out of time.
+
 | Use | Pick | Why |
 |---|---|---|
-| Fixing real bugs | **Tiel-Coder-35B-A3B** (21 GB), **KAT-Ornith-HERO-35B-A3B** (21.7 GB) or **Inkling-2-Mini-Fast UD-Q8_K_XL** (22.9 GB) | 36, 36 and 35 of 42 attempts on 21 real upstream bugs (two runs each): a tie. Tiel is the steadiest (18 both runs, 5.2 min median); KAT-Ornith fixes bugs the other two miss. Under 10 GB: Ternary Bonsai 2.5 PQ2_0 (7.5 GB), 17 of 21 in one run, ~11 min per bug |
+| Fixing real bugs | **KAT-Ornith-HERO-35B-A3B** (21.7 GB) or **Tiel-Coder-35B-A3B** (21 GB) | 36 of 42 each on 21 real upstream bugs, and 11 and 10 of 22 on the 11 hard ones, twice Inkling-2-Mini-Fast Q8's 5 (35 of 42 on the main set). Tiel is the steadier on the main set (18 both runs, 5.2 min median); KAT-Ornith fixes bugs the others miss. Under 10 GB: Ternary Bonsai 2.5 PQ2_0 (7.5 GB), 17 of 21 on the main set but 3 of 22 on the hard set |
 | Long agent sessions and thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | All 4 bugs fixed in the 213K-token long session (Swift-1.5 and ISTA Q2_0). Swift-1.5: 20 min for it, 120 tok/s at a 250K prompt. ISTA Q2_0: 23 min, 104 tok/s, 8 of 8 issues in both Cline runs. Coder: 7 of 8, 18/18 on security |
 | Long sessions in the pi harness, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | All 4 long-session bugs in 8.6 min, less than half Flash-Next's 20–23 min: far fewer steps (57 requests, 15K tokens written; Swift-1.5: 169, 106K). Trained for pi: the base 27B took 14.5 min and twice the requests. Reviews weaker: 4–5 of 8 issues. One run |
 | Fast agent for short tasks | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s. Only fast model with 6 of 8 issues in both Cline runs (52–79 s). 145 tok/s at a 250K prompt |

@@ -62,6 +62,12 @@ first 12+ attempts run out of time. The first version, 4 of the first 6, stopped
 bugs that come first: Bonsai 2.5, stopped by it at 3/6, solved 17/21 in a full run. The same model can swing by 3 of
 21 between runs.
 
+A hard set of 11 bugs ([tasks-hard.json](../bench/bugfix/tasks-hard.json)) separates models that tie on the main set.
+It runs twice per model with no early stop. Most attempts use the full 15 min, so its pass rates hold only at that
+limit. Grading runs pytest in its own process group and kills the group afterwards: some code under test starts
+worker processes (sqlglot's optimizer tests start one per CPU, ~4 GB in all), and at 4 attempts at once, workers
+left behind by a timed-out run filled swap and stalled the engine.
+
 ## Limits
 
 - One machine. Results on other Apple Silicon chips should scale roughly with memory bandwidth; verify before

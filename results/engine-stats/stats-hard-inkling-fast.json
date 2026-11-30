@@ -1,0 +1,22 @@
+{
+ "label": "hard-inkling-fast",
+ "requests": 993,
+ "generated_tokens": 548965,
+ "decode_peak_tps": 152.6,
+ "decode_median_tps": 46.7,
+ "decode_weighted_tps": 38.6,
+ "decode_share_over_100": 0.03,
+ "prefill_peak_tps": 1701,
+ "prefill_mean_tps": 715,
+ "prefill_mean_tps_2k_plus": 718,
+ "prefix_cache_hit": 0.976,
+ "ttft_p50_s": 0.5,
+ "ttft_p95_s": 4.1,
+ "largest_prompt": {
+  "input": 113987,
+  "cached": 113248,
+  "ttft_s": 1.1,
+  "decode_tps": 89.8
+ },
+ "accept_tokens_per_cycle": 5.73
+}

@@ -171,9 +171,21 @@ page under [findings/](findings/).
 - Second runs of the top four: Tiel-Coder 18 + 18, KAT-Ornith 17 + 19, Inkling-Fast Q8 19 + 16, Unbound v3 17 + 15.
   The top three are tied (35–36 of 42). → [models](findings/models.md#real-bugs-the-bug-fix-suite-2026-112729)
 
+## 2026-11-30
+
+- Hard set of 11 bugs added to the bug-fix suite (`--tasks bench/bugfix/tasks-hard.json`), two runs per model:
+  KAT-Ornith 7 + 4, Tiel-Coder 6 + 4, Inkling-Fast Q8 2 + 3, Bonsai 2.5 (`medium`) 2 + 1. It splits the main set's
+  three-way tie: Inkling-Fast drops to half the other two. Most attempts ran the full 15 min.
+  → [models](findings/models.md#hard-set-11-harder-bugs-2026-112930)
+- Tiel's second run stalled the engine for an hour: swap reached 40 GB. Several sqlglot tasks graded at once (its
+  optimizer tests start one process per CPU, ~4 GB in all), and a timed-out grading run left its workers alive.
+  Grading now runs pytest in its own process group and kills the group afterwards, and the task list spreads the
+  sqlglot tasks apart. The attempts that ran during the stall were dropped and rerun; swap then stayed near 4 GB
+  for the rest of the queue.
+
 ## Open threads
 
-- [ ] Harder quality set (multi-file edits, SWE-style tasks) to rank models on quality, not only speed.
+- [x] Harder quality set: the bug-fix hard set ([models](findings/models.md#hard-set-11-harder-bugs-2026-112930)).
 - [x] A long agent session (150K+ tokens of context) on Flash-Next ([models](findings/models.md), finding 14).
 - [ ] Long session on the 27B GSQ, and a second run of each model (KAT-Ornith and the pi adapters done, one run each).
 - [ ] Harder long session: every model so far fixed 4/4. Bugs that need several modules, or a hidden-test feature.
@@ -188,8 +200,8 @@ page under [findings/](findings/).
   3-bit Qwen3.8-27B once a stock runtime loads it.
 - [ ] Inkling-2-Mini-Fast Q8 on the long session.
 - [x] Bug-fix suite: second runs of the top three (tied at 35–36 of 42).
-- [ ] Bug-fix suite: harder tasks to separate the top three (they fail the same 2–3 bugs); a second run of Bonsai 2.5;
-  Flash-Next at `--jobs 1` if time allows.
+- [x] Bug-fix suite: harder tasks to separate the top three (KAT-Ornith 11, Tiel 10, Inkling-Fast 5 of 22).
+- [ ] Bug-fix hard set: a 30-min limit, to see how much of the gap is speed; Flash-Next at `--jobs 1` if time allows.
 - [x] Qwen3.8-Flash-Next on Splash with SSD expert streaming ([models](findings/models.md)).
 - [ ] Flash-Next: thinking off, to trade some quality for session time; a second Cline run of the Coder to settle Coder vs Q2_0.
 - [ ] Splash: Inkling tool call returned as text once; report upstream with a repro.

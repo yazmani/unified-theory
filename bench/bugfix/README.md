@@ -27,6 +27,11 @@ Some prompts name an internal API because the hidden tests call it: SymPy's `_mo
 `SUPPORTS_FORWARD_ALIAS_REFS` dialect flag. A few have shortcuts the tests can't catch: networkx-8938 passes with
 a brute-force search over all groups.
 
+First results (two runs, 15 min per attempt): KAT-Ornith-HERO 11/22, Tiel-Coder 10/22, Inkling-2-Mini-Fast Q8 5/22,
+Ternary Bonsai 2.5 3/22. No model solved networkx-8938 or sympy-31087. Most attempts use the full 15 min, so the
+scores rise with a longer limit. The sqlglot optimizer tests start one worker process per CPU (~4 GB): the task list
+spreads the sqlglot tasks apart so that fewer of them grade at the same time.
+
 ## Grading
 
 As in SWE-bench: with the hidden tests in place, a task is **resolved** when every *fail-to-pass* test passes (tests
