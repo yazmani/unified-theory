@@ -13,10 +13,10 @@ fast it runs.
 
 | Question | Answer (2026-11-30) | Details |
 |---|---|---|
-| Which model fixes real bugs best? | **KAT-Ornith-HERO-35B-A3B** and **Tiel-Coder-35B-A3B**: 36 of 42 attempts each over two runs of 21 recent upstream bugs graded by upstream's hidden tests, and 11 and 10 of 22 on 11 harder bugs, where **Inkling-2-Mini-Fast Q8** (35 of 42 on the main set) fell to 5. Under 10 GB: **Ternary Bonsai 2.5** (7.5 GB), 17 of 21 on the main set, 3 of 22 on the hard one | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite-2026-112729) |
+| Which model fixes real bugs best? | **KAT-Ornith-HERO-35B-A3B** and **Tiel-Coder-35B-A3B**: 36 of 42 attempts each over two runs of 21 recent upstream bugs graded by upstream's hidden tests, and 11 and 10 of 22 on 11 harder bugs, where **Inkling-2-Mini-Fast Q8** (35 of 42 on the main set) fell to 5. Under 10 GB: **Ternary Bonsai 2.5** (7.5 GB), 17 of 21 on the main set, 3 of 22 on the hard one | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
 | Best model for real agent work? | **Qwen3.8-Flash-Next on Splash** at 256K context for thorough work: in a 6-turn session that grew to 213K tokens it fixed all 4 real bugs (graded with upstream's tests), and it finds 7–8 of 8 issues in review. Swift-1.5 Q2_0: 20 min. **Fastest in pi: Qwen3.8-27B-pi-adapted**, the same 4 bugs in 8.6 min with half the base 27B's steps (base: 14.5 min), but 4–5 of 8 issues in review | [models](docs/findings/models.md) |
 | Fastest good agent for short tasks? | **KAT-Ornith-HERO-35B-A3B on Splash**: 235 tok/s, Cline session 52–79 s, 6 of 8 issues in both runs; the other nine 35B-A3B models found 0–6, mostly in one run | [models](docs/findings/models.md) |
-| Best dense model? | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB) on Splash: 96 tok/s, Cline 154 s, 75 tok/s at 100K. Slow past ~64K: 13 min to read 250K | [models](docs/findings/models.md) |
+| Best dense model? | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB) on Splash: 96 tok/s, Cline 154 s, 75 tok/s at 100K. Slow past ~64K: 13 min to read 250K, and too slow for the bug-fix suite. On real bugs, **Ternary Bonsai 2.5** (7.5 GB, also a 27B) did better: 17 of 21 | [models](docs/findings/models.md) |
 | Fastest runtime? | **Splash**: ~2× llama.cpp and Strata on the same model, when a matching drafter exists. oMLX with Splash as its engine runs at the same speed; oMLX's own MLX engine and DSpine were slower | [runtimes](docs/findings/runtimes.md) |
 | Does the harness matter? | Yes, 2–5× on the same model. Fastest on Splash: **pi** (49 s). Fastest on Strata: OpenCode (66 s) | [harnesses](docs/findings/harnesses.md) |
 | What matters most for agents? | **Prompt reuse across turns.** Without it, every harness ran 2.5–5.7× slower | [strata-prompt-cache](docs/findings/strata-prompt-cache.md) |
@@ -94,7 +94,8 @@ Agent, long-context and security benchmarks: [bench/README.md](bench/README.md).
 ## Repository layout
 
 ```
-bench/        benchmark scripts, one JSON per run to results/: speed/, agents/, long_session/, context/, security/
+bench/        benchmark scripts, one JSON per run to results/: speed/, agents/, bugfix/, long_session/, context/,
+              security/
 configs/      launch scripts (splash/, llama.cpp/, strata/) and agent configs (agents/)
 docs/
   findings/   one page per question, current answer first

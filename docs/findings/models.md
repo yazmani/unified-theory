@@ -1,7 +1,8 @@
 # Which local model for coding on a 48 GB Mac?
 
-**Answer as of 2026-11-28.** All models ran on [Splash](runtimes.md) 1.7.2 (1.7.3 where marked) on an M5 Pro (20-core GPU, 48 GB), with
-the same prompts, graders and agent task ([methodology](../methodology.md)). Setup: [guides/splash](../guides/splash.md).
+**Answer as of 2026-11-30.** Models ran on [Splash](runtimes.md) 1.7.2 (later versions where marked), or on llama.cpp
+where Splash has no drafter for them, on an M5 Pro (20-core GPU, 48 GB), with the same prompts, graders and agent
+task ([methodology](../methodology.md)). Setup: [guides/splash](../guides/splash.md).
 
 **How far to trust the quality numbers.** Speed differences of 2× or more repeat across runs. The best quality
 evidence is the bug-fix suite below: real upstream bugs, graded by upstream's own hidden tests, with two runs for the
@@ -9,9 +10,9 @@ top models and one for the rest; gaps of up to 3 tasks are within noise. The old
 keywords, with 1–2 runs per setup (the same build has scored 3 then 5 issues in back-to-back runs). The mini-eval,
 security check and long session are saturated (nearly every model aces them).
 
-## Real bugs: the bug-fix suite (2026-11-27/29)
+## Real bugs: the bug-fix suite
 
-21 bugs fixed upstream in October–November 2026, one agent turn each in pi, graded with upstream's hidden regression
+Run 2026-11-27 to 11-29. 21 bugs fixed upstream in October–November 2026, one agent turn each in pi, graded with upstream's hidden regression
 tests ([bench/bugfix](../../bench/bugfix/README.md)). 4 attempts at once (`--jobs 4`), 15 min per attempt. The top
 four ran twice (run 1 on Splash 1.7.3, run 2 on 1.7.4, same decode speed); the others ran once. "Limit" counts
 attempts that ran the full 15 min (some still passed: the fix was in place when time ran out). A screen stops at the
@@ -64,9 +65,9 @@ bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old
   attempts out of time), and a run at `--jobs 1` takes ~2 h per model, so Flash-Next Coder and Swift-1.5 were left
   out.
 
-### Hard set: 11 harder bugs (2026-11-29/30)
+### Hard set: 11 harder bugs
 
-The main set no longer separates the top three, so 11 harder bugs were added
+Run 2026-11-29 to 11-30. The main set no longer separates the top three, so 11 harder bugs were added
 ([tasks-hard.json](../../bench/bugfix/tasks-hard.json)): changes across several files, or rules the agent has to
 work out, in sqlglot, SymPy, NetworkX, markdown-it-py, isort and Black. Same harness and grading, Splash 1.7.4, two
 runs of 11 per model, 4 at once, 15 min per attempt, no early stop. The main set's top three and Bonsai 2.5 ran, plus
@@ -78,20 +79,20 @@ Xiaomi's MiMo-V2.6-Distill-Qwen-9B (not on the main set) on llama.cpp, since Spl
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **10/22** (6 + 4) | 27–65% | 3 tasks | 16 of 22 | 2 |
 | Inkling-2-Mini-Fast UD-Q8_K_XL, thinking on | 5/22 (2 + 3) | 10–43% | 2 tasks | 19 of 22 | 1 |
 | Ternary Bonsai 2.5 27B PQ2_0, effort `medium` | 3/22 (2 + 1) | 5–33% | none | 20 of 22 | 0 |
-| MiMo-V2.6-Distill-Qwen-9B Q8_0 (9.5 GB), thinking on, llama.cpp | 2/22 (2 + 0) | 3–28% | none | 20 of 22 | 0 |
+| MiMo-V2.6-Distill-Qwen-9B Q8_0 (9.5 GB), thinking on, llama.cpp | 2/22 (2 + 0) | 2–28% | none | 20 of 22 | 0 |
 
 - **The hard set splits the main set's three-way tie.** KAT-Ornith and Tiel solved twice as many as Inkling-Fast
   (11 and 10 against 5), which scored 35 of 42 on the main set, level with them. They solved 7 of the 11 tasks at
   least once; Inkling-Fast and Bonsai solved 3. KAT-Ornith and Tiel are still tied with each other.
-- **Time is part of the score here.** The median attempt ran the full 15 min for every model, and 12 of the 29 solved
-  attempts were still working when time ran out (the fix was in place). With more time all four would
-  score higher; the slower thinkers (Inkling-Fast, Bonsai) probably gain the most. Pass rates on this set compare
+- **Time is part of the score here.** The median attempt ran the full 15 min for every model, and 12 of the 31 solved
+  attempts were still working when time ran out (the fix was in place). With more time every model would score
+  higher; the slowest (MiMo, Bonsai, Inkling-Fast) probably gain the most. Pass rates on this set compare
   models at this limit.
 - **Every model did worse in run 2** except Inkling-Fast (KAT-Ornith 7 then 4, Tiel 6 then 4). Three of KAT-Ornith's
   run-2 failures broke tests that had passed before (2 in markdown-it-py, 102 in sqlglot-9293). With 11 tasks a
   swing of 3 is within noise, as on the main set.
-- **No model solved sympy-31087** in 10 attempts, networkx-8938 fell once in 10 (MiMo, below), and only KAT-Ornith came close on
-  sqlglot-9293 (fixed the bug, broke other tests). black-5651 is the only task the first four all solved.
+- **No model solved sympy-31087** in 10 attempts, networkx-8938 fell once in 10 (MiMo, below), and only KAT-Ornith
+  came close on sqlglot-9293 (fixed the bug, broke other tests). black-5651 is the only task the first four all solved.
 - **Bonsai 2.5 does not hold up on hard bugs**: 3 of 22, against 17 of 21 on the main set. 20 of its 22 attempts ran
   out of time.
 - **MiMo-V2.6-Distill-Qwen-9B is too slow here, not clueless**: 2 of 22, 20 attempts out of time. It was the only model
@@ -209,7 +210,8 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
    within run-to-run noise.
 4. **Qwen3.8-27B GSQ-RCO IQ3_S is the best 27B here.** At 11.8 GB (Q4_K_M: ~17 GB) it decodes at 96 tok/s, ran Cline
    in 154 s (9/9, 5 issues) and keeps 75 tok/s at 100K. Likely cause: the dense model reads less memory per token,
-   which outweighs the slower IQ dequantization. In pi it committed the local config folder.
+   which outweighs the slower IQ dequantization. In pi it committed the local config folder. On real bugs it was too
+   slow: most bug-fix attempts ran out of time, with thinking on or off ([bug-fix suite](#real-bugs-the-bug-fix-suite)).
 5. **Flint is the fastest model in an agent, and the shallowest.** Cline in 63 s, 0.5 s to first token, but 4 and 1
    issues. It committed the local config folder and ignores `reasoning_effort: none` (5,665 thinking tokens on the
    long answer).
@@ -217,7 +219,8 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
    file decodes at 145 tok/s (160 wall-clock; llama.cpp: 31). It found 5 and 4 issues, as many as the 27B GSQ, but
    thinks at `xhigh` effort by default (the card says `low` is ignored), so its sessions take longer: Cline 268 s
    (GSQ: 154 s). Splash rejects the `Q2_0` file ("the rotation's one token table must be token_embd.weight in
-   PQ2_0"); use `PQ2_0`.
+   PQ2_0"); use `PQ2_0`. On real bugs it did better than the GSQ file: 17 of 21 at `medium` effort, where the GSQ
+   ran out of time, but 3 of 22 on the hard set ([bug-fix suite](#real-bugs-the-bug-fix-suite)).
 7. **Kolibri 1.1 is not a coding-agent pick.** 69 tok/s on llama.cpp (no drafter), a perfect mini-eval with few
    tokens, and 16/18 on security, but 1–4 of 8 issues in the agent review, and it committed the local config folder
    in 3 of 4 sessions. The 36 GB Q3_K_M pushed swap to 5.9 GB; the 21 GB GSQ-RCO file fits easily but found 1–2
@@ -317,11 +320,17 @@ that mattered (MTP n-max 1, a reasoning budget) are on the [archived agent-model
 | Qwen3.8-27B GSQ-RCO | `ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF` (IQ3_S, 11.8 GB), drafter `incoai/Qwen3.8-27B-DFlash2` |
 | Inkling-2-Mini | Unsloth's Inkling-2-Mini GGUF (UD-Q4_K_M, UD-IQ4_XS) |
 | Inkling-2-Mini-Fast | `Lucebox/Inkling-2-Mini-Fast-GGUF` (UD-Q8_K_XL, IQ4_NL, IQ4_NL-16GB), drafter `incoai/Inkling-2-Mini-DFlash2` |
-| Ternary Bonsai 2.5 27B | `prism-ml/Ternary-Bonsai-2.5-27B-GGUF` (`PQ2_0-mtp` for Splash, `Q2_0-mtp` for llama.cpp), drafter `incoai/Qwen3.8-27B-DFlash2` |
+| Ternary Bonsai 2.5 27B | `prism-ml/Ternary-Bonsai-2.5-27B-GGUF` (`PQ2_0-mtp` for Splash, `Q2_0-mtp` for llama.cpp, `PTQ1_0-mtp` for PrismML's llama.cpp fork), drafter `incoai/Qwen3.8-27B-DFlash2` |
 | Kolibri 1.1 | `Aleph-Alpha/Kolibri-1.1-GGUF` (Q3_K_M, IQ2_XS-GSQ-RCO-2.25bpw); needs llama.cpp PR #32891 |
 | Qwen3.8-27B-pi-adapted | requantized here from its published Q8_0 merge to Q4_K_M (no imatrix) |
 | Qwen3.8-27B (base) | `ggml-org/Qwen3.8-27B-GGUF`, requantized here from Q8_0 to Q4_K_M (no imatrix), as the adapters |
 | Qwen3.8-27B-think-pi-adapted | `harness-hub/Qwen3.8-27B-think-pi-adapted-GGUF`, requantized here from its Q8_0 merge to Q4_K_M (no imatrix); the card recommends Q8_0 |
+| Inkling-2-Mini-Unbound | `nokeepai/Inkling-2-Mini-Unbound-GGUF` (v3 Q4_K_M) |
+| Inkling-2-Mini-Prime | `nokeepai/Inkling-2-Mini-Prime-GGUF` (v1.1 Q4_K_M) |
+| Inkling-2-Mini GSQ-RCO | `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF` (IQ3_S) |
+| Qwen3.8-27B-Coder390-EfficientThink | `nerkyor/Qwen3.8-27B-Coder390-EfficientThink-…-MTP-DFlash2`, folder `GGUF` (Q3LynnStyle-MTP) |
+| Swift-1.5 Flash-Next | `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF` (Q2_0) |
+| Gemma 4 12B agentic v2 | `yuxinlu1/gemma-4-12B-agentic-fable5-composer2.5-v2-3.5x-tau2-GGUF` (Q8_0) |
 | MiMo-V2.6-Distill-Qwen-9B | `bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF` (Q8_0); drafter tried and dropped: `AtomicChat/Qwen3.5-9B-DFlash-GGUF` |
 | TURBO-Fable | DavidAU (Q4_K_M; the card recommends Q6 and calls Q4_K_M the minimum) |
 

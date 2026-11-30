@@ -32,6 +32,12 @@ with the `dspark-Inkling-2-Mini-Q8_0.gguf` drafter). Strata is 1.6–1.9× faste
 `"chat_template_kwargs": {"reasoning_effort": "none"}` per request unless you want long hidden thinking: the
 template's default effort is 0.9.
 
+## Speculative decoding with several requests at once
+
+A drafter that speeds up one request can slow down parallel ones: on a dense 9B with `-np 4`, a DFlash drafter at
+`--spec-draft-n-max 15` cut each request to a third of its speed ([runtimes](../findings/runtimes.md), finding 14).
+Check acceptance (`draft acceptance` in the server log) under your real load before keeping it.
+
 ## Kernel baseline
 
 ```sh

@@ -2,7 +2,7 @@
 """Print Markdown tables straight from results/, so docs never drift from the raw data.
 
   python3 tools/summarize.py            # all sections
-  python3 tools/summarize.py decode     # one of: decode, raw-decode, eval, long-answer, security, engine-stats, agents
+  python3 tools/summarize.py decode     # one of: decode, raw-decode, eval, long-answer, security, engine-stats, agents, bugfix
 """
 import json, sys
 from pathlib import Path
@@ -84,8 +84,22 @@ def engine_stats():
         ["label", "requests", "decode peak", "decode weighted", "prefill peak", "cache hit", "TTFT p50 s", "tok/cycle"], rows)
 
 
+def bugfix():
+    rows = []
+    for _, d in load("bugfix/*.json"):
+        s = d["summary"]
+        attempts = [x for v in d["tasks"].values() for x in v]
+        lo, hi = s["rate_ci95"]
+        rows.append((d["label"], f'{s["resolved"]}/{s["attempts"]}', " + ".join(s["per_run"].values()),
+                     f"{100 * lo:.0f}–{100 * hi:.0f}%", sum(x["timeout"] for x in attempts),
+                     round(s["median_wall_s"] / 60, 1)))
+    rows.sort(key=lambda r: (not r[0].startswith("hard-"), r[0]))
+    return "## Bug-fix suite (bench/bugfix/run.py)\n\n" + table(
+        ["label", "resolved", "per run", "95% interval", "out of time", "median min"], rows)
+
+
 SECTIONS = {"decode": decode, "raw-decode": raw_decode, "eval": evals, "long-answer": long_answer, "security": security,
-            "engine-stats": engine_stats, "agents": agents}
+            "engine-stats": engine_stats, "agents": agents, "bugfix": bugfix}
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or list(SECTIONS)

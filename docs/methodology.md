@@ -26,8 +26,9 @@ How the numbers in this repo were produced, and their limits.
 | LiveCodeBench | EvalScope 1.15.0 `live_code_bench`, `release_v6`, one month of contest problems, official prompt, code run locally with 6 s per test | `--limit` applies before the date filter, so a window is selected by dates only |
 
 Sampling: greedy (temperature 0) for speed, mini-eval and long-context runs. Agent runs use whatever the harness sends
-on top of the server's defaults, except Tiel-Coder on llama.cpp and DSpine, whose servers were started with Qwen's recommended sampling (temperature 0.6, top-p 0.95,
-top-k 20).
+on top of the server's defaults, except on llama.cpp and DSpine, whose servers were started with the model card's
+sampling (Qwen family: temperature 0.6, top-p 0.95, top-k 20; Gemma 4: 1.0, 0.95, 64; Qwen's defaults where a card
+gives none).
 
 ## Agent benchmarks
 
@@ -77,5 +78,7 @@ left behind by a timed-out run filled swap and stalled the engine.
   say 0 of 4 against 4 of 10) are not significant either (p ≈ 0.2).
 - The 3-turn task measures explaining, committing and reviewing on one private project. It never asks for code to be
   written, and its review score is keyword-graded.
+- The bug-fix suite's 15-min limit with 4 attempts at once rewards fast decoding as well as skill: a dense 9B on
+  llama.cpp (~19 tok/s per attempt) ran out of time on 20 of 22 hard attempts, the 35B-A3B models on Splash on 16.
 - The mini-eval and the security check are too easy to rank strong models. LiveCodeBench ranks them, but needs a
   64K+ answer limit for thinking models and hours per model.

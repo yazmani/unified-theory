@@ -121,6 +121,11 @@ At 100K tokens of context ([long-context](long-context.md)):
     Prompt reuse and speed at depth match; the long-session difference is the model's own variance (one turn of 412 s
     with 34 tool calls, 70K tokens written against 49K). oMLX passes `--kv-format int8` (Splash's default too),
     `--activations bf16` and `--idle-release off`, and manages Splash's SSD cache. One run each.
+14. **On llama.cpp, a DFlash drafter can backfire with several requests at once.** MiMo-V2.6-Distill-Qwen-9B Q8_0
+    (dense) with the Qwen3.5-9B DFlash drafter (`--spec-type draft-dflash --spec-draft-n-max 15`): 30 → 58 tok/s on
+    one request (21% of drafted tokens accepted). With 4 agent attempts at once (`-np 4`) acceptance fell to 7%,
+    decode to 6 tok/s per attempt, and the server grew to 37 GB with 15 GB of swap. Without the drafter: ~19 tok/s
+    per attempt, 23 GB. Measure a drafter at the concurrency you will use. llama.cpp build 11669 (Homebrew).
 
 ## Setup
 

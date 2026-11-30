@@ -29,8 +29,7 @@ a brute-force search over all groups.
 
 First results (two runs, 15 min per attempt): KAT-Ornith-HERO 11/22, Tiel-Coder 10/22, Inkling-2-Mini-Fast Q8 5/22,
 Ternary Bonsai 2.5 3/22, MiMo-V2.6-Distill-Qwen-9B 2/22. No model solved sympy-31087; only MiMo solved networkx-8938
-(once, without the shortcut). Most attempts use the full 15 min, so the
-scores rise with a longer limit. The sqlglot optimizer tests start one worker process per CPU (~4 GB): the task list
+(once, without the shortcut). Most attempts use the full 15 min, so the scores rise with a longer limit. The sqlglot optimizer tests start one worker process per CPU (~4 GB): the task list
 spreads the sqlglot tasks apart so that fewer of them grade at the same time.
 
 ## Grading
@@ -49,7 +48,7 @@ a correct fix that formats differently isn't failed for it.
 python3 -I bench/bugfix/build.py --cache .local/bugfix           # clone, build templates, validate (needs uv, git)
 python3 -I bench/bugfix/build.py --cache .local/bugfix --tasks bench/bugfix/tasks-hard.json   # the hard set
 python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
-  --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4]
+  --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4] [--tasks bench/bugfix/tasks-hard.json]
 ```
 
 One attempt per task per run, single turn, 15 min limit, fresh workspace each time. `run.py` resumes if

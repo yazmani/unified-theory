@@ -6,11 +6,11 @@ with the hidden upstream tests (grade.py). Runs go round the whole suite before 
 covers every task. Re-running with the same --out resumes: finished attempts are kept.
 
   python3 -I bench/bugfix/run.py --label splash-katornith --harness pi --bin PATH/TO/pi \
-      --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4] [--only ID ...] [--cache .local/bugfix]
+      --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4] [--only ID ...] [--tasks FILE] [--cache .local/bugfix]
 
 Writes results/bugfix/bugfix-LABEL.json (times, counts, pass/fail; no code). Transcripts stay in --private-out.
 """
-import argparse, json, math, os, subprocess, sys, threading, time
+import argparse, json, math, os, statistics, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -46,7 +46,7 @@ def summarize(res):
         "per_run": {r: f"{sum(v)}/{len(v)}" for r, v in sorted(per_run.items())},
         "tasks_solved_at_least_once": sum(any(a["resolved"] for a in v) for v in res["tasks"].values()),
         "tasks_solved_every_run": sum(all(a["resolved"] for a in v) for v in res["tasks"].values() if v),
-        "median_wall_s": sorted(a["wall_s"] for a in att)[n // 2] if n else None,
+        "median_wall_s": round(statistics.median(a["wall_s"] for a in att), 1) if n else None,
         "total_wall_s": round(sum(a["wall_s"] for a in att), 1),
     }
 
