@@ -182,6 +182,10 @@ page under [findings/](findings/).
   Grading now runs pytest in its own process group and kills the group afterwards, and the task list spreads the
   sqlglot tasks apart. The attempts that ran during the stall were dropped and rerun; swap then stayed near 4 GB
   for the rest of the queue.
+- MiMo-V2.6-Distill-Qwen-9B Q8_0 on the hard set (llama.cpp, 4 slots × 128K): 2 + 0 of 22, 20 attempts out of time,
+  but the only model to solve networkx-8938. A first run with the Qwen3.5-9B DFlash drafter was discarded:
+  acceptance fell to 7% with 4 attempts at once (21% alone), decode to 6 tok/s per attempt, and the server grew to
+  37 GB with 15 GB of swap. Without the drafter: ~19 tok/s per attempt, 23 GB.
 
 ## Open threads
 

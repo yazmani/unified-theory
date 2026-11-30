@@ -69,7 +69,8 @@ bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old
 The main set no longer separates the top three, so 11 harder bugs were added
 ([tasks-hard.json](../../bench/bugfix/tasks-hard.json)): changes across several files, or rules the agent has to
 work out, in sqlglot, SymPy, NetworkX, markdown-it-py, isort and Black. Same harness and grading, Splash 1.7.4, two
-runs of 11 per model, 4 at once, 15 min per attempt, no early stop. Only the main set's top three and Bonsai 2.5 ran.
+runs of 11 per model, 4 at once, 15 min per attempt, no early stop. The main set's top three and Bonsai 2.5 ran, plus
+Xiaomi's MiMo-V2.6-Distill-Qwen-9B (not on the main set) on llama.cpp, since Splash has no drafter for it.
 
 | Model | Solved | 95% interval | Solved in both runs | Limit | Broke other tests |
 |---|---|---|---|---|---|
@@ -77,6 +78,7 @@ runs of 11 per model, 4 at once, 15 min per attempt, no early stop. Only the mai
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **10/22** (6 + 4) | 27–65% | 3 tasks | 16 of 22 | 2 |
 | Inkling-2-Mini-Fast UD-Q8_K_XL, thinking on | 5/22 (2 + 3) | 10–43% | 2 tasks | 19 of 22 | 1 |
 | Ternary Bonsai 2.5 27B PQ2_0, effort `medium` | 3/22 (2 + 1) | 5–33% | none | 20 of 22 | 0 |
+| MiMo-V2.6-Distill-Qwen-9B Q8_0 (9.5 GB), thinking on, llama.cpp | 2/22 (2 + 0) | 3–28% | none | 20 of 22 | 0 |
 
 - **The hard set splits the main set's three-way tie.** KAT-Ornith and Tiel solved twice as many as Inkling-Fast
   (11 and 10 against 5), which scored 35 of 42 on the main set, level with them. They solved 7 of the 11 tasks at
@@ -88,10 +90,16 @@ runs of 11 per model, 4 at once, 15 min per attempt, no early stop. Only the mai
 - **Every model did worse in run 2** except Inkling-Fast (KAT-Ornith 7 then 4, Tiel 6 then 4). Three of KAT-Ornith's
   run-2 failures broke tests that had passed before (2 in markdown-it-py, 102 in sqlglot-9293). With 11 tasks a
   swing of 3 is within noise, as on the main set.
-- **No model solved networkx-8938 or sympy-31087** in 8 attempts each, and only KAT-Ornith came close on
-  sqlglot-9293 (fixed the bug, broke other tests). black-5651 is the only task all four solved.
+- **No model solved sympy-31087** in 10 attempts, networkx-8938 fell once in 10 (MiMo, below), and only KAT-Ornith came close on
+  sqlglot-9293 (fixed the bug, broke other tests). black-5651 is the only task the first four all solved.
 - **Bonsai 2.5 does not hold up on hard bugs**: 3 of 22, against 17 of 21 on the main set. 20 of its 22 attempts ran
   out of time.
+- **MiMo-V2.6-Distill-Qwen-9B is too slow here, not clueless**: 2 of 22, 20 attempts out of time. It was the only model
+  to solve networkx-8938, with a real rewrite of the branch-and-bound search, not the brute-force shortcut. A dense 9B
+  at Q8 decodes at ~30 tok/s alone and ~19 per attempt with 4 at once on llama.cpp, a tenth of the 35B-A3B models on
+  Splash. The Qwen3.5-9B DFlash drafter doubled single-stream speed (58 tok/s) but backfired with 4 at once: 7% of
+  drafted tokens accepted, 6 tok/s per attempt, and the server grew to 37 GB. That run was discarded and rerun
+  without it.
 
 | Use | Pick | Why |
 |---|---|---|
@@ -314,6 +322,7 @@ that mattered (MTP n-max 1, a reasoning budget) are on the [archived agent-model
 | Qwen3.8-27B-pi-adapted | requantized here from its published Q8_0 merge to Q4_K_M (no imatrix) |
 | Qwen3.8-27B (base) | `ggml-org/Qwen3.8-27B-GGUF`, requantized here from Q8_0 to Q4_K_M (no imatrix), as the adapters |
 | Qwen3.8-27B-think-pi-adapted | `harness-hub/Qwen3.8-27B-think-pi-adapted-GGUF`, requantized here from its Q8_0 merge to Q4_K_M (no imatrix); the card recommends Q8_0 |
+| MiMo-V2.6-Distill-Qwen-9B | `bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF` (Q8_0); drafter tried and dropped: `AtomicChat/Qwen3.5-9B-DFlash-GGUF` |
 | TURBO-Fable | DavidAU (Q4_K_M; the card recommends Q6 and calls Q4_K_M the minimum) |
 
 Raw data: [results/](../../results/). First write-ups: [splash](../archive/2026-11-24-splash.md),
