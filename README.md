@@ -103,6 +103,7 @@ docs/
   archive/    findings pages as written on the day (superseded)
   methodology.md, journal.md
 results/      raw JSON by benchmark (see results/README.md)
+sprint/       speed layer for a local coding agent: pi extension, logging proxy, prompt, A/B runs
 tools/        summarize.py (tables from results/), session_stats.py (engine stats from a Splash log),
               check_private.py (leak check)
 .local/       private files, gitignored: grader, sandbox project, transcripts

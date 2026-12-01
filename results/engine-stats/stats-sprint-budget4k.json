@@ -1,0 +1,22 @@
+{
+ "label": "sprint-budget4k",
+ "requests": 1762,
+ "generated_tokens": 814752,
+ "decode_peak_tps": 401.1,
+ "decode_median_tps": 173.9,
+ "decode_weighted_tps": 165.0,
+ "decode_share_over_100": 0.92,
+ "prefill_peak_tps": 3391,
+ "prefill_mean_tps": 112,
+ "prefill_mean_tps_2k_plus": 191,
+ "prefix_cache_hit": 0.969,
+ "ttft_p50_s": 4.1,
+ "ttft_p95_s": 28.8,
+ "largest_prompt": {
+  "input": 82802,
+  "cached": 82400,
+  "ttft_s": 10.7,
+  "decode_tps": 143.8
+ },
+ "accept_tokens_per_cycle": 5.31
+}

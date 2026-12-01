@@ -1,0 +1,385 @@
+{
+ "label": "sprint-hygiene-a",
+ "harness": "pi",
+ "model": "local",
+ "context": 131072,
+ "timeout_s": 900,
+ "notes": "Splash 1.7.4; A/B arm a; env: ; proxy: ",
+ "started": "2026-12-01 04:35:17",
+ "tasks": {
+  "sqlglot-9363": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "1/1",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 43 insertions(+), 2 deletions(-)",
+    "commits": 0,
+    "wall_s": 716.3,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 47,
+    "prompt_tokens": 1305705,
+    "cached_tokens": 1262336,
+    "stop": "stop"
+   }
+  ],
+  "sqlglot-9330": [
+   {
+    "run": 1,
+    "resolved": false,
+    "fail_to_pass": "0/3",
+    "pass_to_pass_broken": 0,
+    "diff": "",
+    "commits": 0,
+    "wall_s": 900.3,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 67,
+    "prompt_tokens": 1491119,
+    "cached_tokens": 1441088,
+    "stop": "toolUse"
+   }
+  ],
+  "sqlglot-9340": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "4 files changed, 48 insertions(+), 2 deletions(-)",
+    "commits": 0,
+    "wall_s": 900.3,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 112,
+    "prompt_tokens": 3201154,
+    "cached_tokens": 3152192,
+    "stop": "toolUse"
+   }
+  ],
+  "more-itertools-1345": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 14 insertions(+), 3 deletions(-)",
+    "commits": 0,
+    "wall_s": 116.7,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 26,
+    "prompt_tokens": 236077,
+    "cached_tokens": 226464,
+    "stop": "stop"
+   }
+  ],
+  "more-itertools-1309": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "1/1",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 16 insertions(+), 1 deletion(-)",
+    "commits": 0,
+    "wall_s": 24.5,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 9,
+    "prompt_tokens": 32744,
+    "cached_tokens": 28896,
+    "stop": "stop"
+   }
+  ],
+  "isort-2794": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "1/1",
+    "pass_to_pass_broken": 0,
+    "diff": "3 files changed, 68 insertions(+), 1 deletion(-)",
+    "commits": 0,
+    "wall_s": 716.0,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 66,
+    "prompt_tokens": 2381438,
+    "cached_tokens": 2321568,
+    "stop": "stop"
+   }
+  ],
+  "isort-2750": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 10 insertions(+), 5 deletions(-)",
+    "commits": 0,
+    "wall_s": 494.8,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 55,
+    "prompt_tokens": 930577,
+    "cached_tokens": 895008,
+    "stop": "stop"
+   }
+  ],
+  "isort-2724": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "1/1",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 36 insertions(+)",
+    "commits": 0,
+    "wall_s": 528.6,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 61,
+    "prompt_tokens": 945495,
+    "cached_tokens": 915040,
+    "stop": "stop"
+   }
+  ],
+  "tomlkit-716": [
+   {
+    "run": 1,
+    "resolved": false,
+    "fail_to_pass": "0/1",
+    "pass_to_pass_broken": 0,
+    "diff": "",
+    "commits": 0,
+    "wall_s": 900.3,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 44,
+    "prompt_tokens": 1536442,
+    "cached_tokens": 1472384,
+    "stop": "toolUse"
+   }
+  ],
+  "tomlkit-677": [
+   {
+    "run": 1,
+    "resolved": false,
+    "fail_to_pass": "0/12",
+    "pass_to_pass_broken": 0,
+    "diff": "",
+    "commits": 0,
+    "wall_s": 900.3,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 61,
+    "prompt_tokens": 1521753,
+    "cached_tokens": 1465440,
+    "stop": "toolUse"
+   }
+  ],
+  "black-5686": [
+   {
+    "run": 1,
+    "resolved": false,
+    "fail_to_pass": "0/1",
+    "pass_to_pass_broken": 0,
+    "diff": "",
+    "commits": 0,
+    "wall_s": 900.3,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 99,
+    "prompt_tokens": 2229457,
+    "cached_tokens": 2169344,
+    "stop": "toolUse"
+   }
+  ],
+  "black-5634": [
+   {
+    "run": 1,
+    "resolved": false,
+    "fail_to_pass": "0/2",
+    "pass_to_pass_broken": 0,
+    "diff": "",
+    "commits": 0,
+    "wall_s": 900.4,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 80,
+    "prompt_tokens": 1904004,
+    "cached_tokens": 1838752,
+    "stop": "toolUse"
+   }
+  ],
+  "markdown-it-py-446": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 99 insertions(+), 25 deletions(-)",
+    "commits": 0,
+    "wall_s": 752.7,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 57,
+    "prompt_tokens": 1446569,
+    "cached_tokens": 1396800,
+    "stop": "stop"
+   }
+  ],
+  "networkx-8993": [
+   {
+    "run": 1,
+    "resolved": false,
+    "fail_to_pass": "0/3",
+    "pass_to_pass_broken": 27,
+    "diff": "1 file changed, 6 insertions(+), 6 deletions(-)",
+    "commits": 0,
+    "wall_s": 900.2,
+    "timeout": true,
+    "jobs": 2,
+    "tool_calls": 23,
+    "prompt_tokens": 322387,
+    "cached_tokens": 300032,
+    "stop": "toolUse"
+   }
+  ],
+  "networkx-8946": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "4/4",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 56 insertions(+), 2 deletions(-)",
+    "commits": 0,
+    "wall_s": 92.7,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 13,
+    "prompt_tokens": 183511,
+    "cached_tokens": 158272,
+    "stop": "stop"
+   }
+  ],
+  "networkx-8936": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "1/1",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 36 insertions(+), 1 deletion(-)",
+    "commits": 0,
+    "wall_s": 89.4,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 23,
+    "prompt_tokens": 201426,
+    "cached_tokens": 187328,
+    "stop": "stop"
+   }
+  ],
+  "loguru-1552": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "4/4",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 40 insertions(+), 15 deletions(-)",
+    "commits": 0,
+    "wall_s": 270.0,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 30,
+    "prompt_tokens": 524840,
+    "cached_tokens": 492224,
+    "stop": "stop"
+   }
+  ],
+  "loguru-1529": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "3/3",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 66 insertions(+)",
+    "commits": 0,
+    "wall_s": 100.5,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 28,
+    "prompt_tokens": 331234,
+    "cached_tokens": 307040,
+    "stop": "stop"
+   }
+  ],
+  "pyparsing-696": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "6/6",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 20 insertions(+), 1 deletion(-)",
+    "commits": 0,
+    "wall_s": 69.4,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 27,
+    "prompt_tokens": 263386,
+    "cached_tokens": 246272,
+    "stop": "stop"
+   }
+  ],
+  "sympy-31181": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "1/1",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 19 insertions(+), 1 deletion(-)",
+    "commits": 0,
+    "wall_s": 91.5,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 23,
+    "prompt_tokens": 343743,
+    "cached_tokens": 323776,
+    "stop": "stop"
+   }
+  ],
+  "sympy-31182": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 11 insertions(+), 1 deletion(-)",
+    "commits": 0,
+    "wall_s": 33.7,
+    "timeout": false,
+    "jobs": 2,
+    "tool_calls": 25,
+    "prompt_tokens": 191434,
+    "cached_tokens": 179328,
+    "stop": "stop"
+   }
+  ]
+ },
+ "summary": {
+  "attempts": 21,
+  "resolved": 15,
+  "rate": 0.714,
+  "rate_ci95": [
+   0.5,
+   0.862
+  ],
+  "per_run": {
+   "1": "15/21"
+  },
+  "tasks_solved_at_least_once": 15,
+  "tasks_solved_every_run": 15,
+  "median_wall_s": 528.6,
+  "total_wall_s": 10398.9
+ },
+ "updated": "2026-12-01 06:18:43"
+}

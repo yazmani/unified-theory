@@ -187,6 +187,17 @@ page under [findings/](findings/).
   acceptance fell to 7% with 4 attempts at once (21% alone), decode to 6 tok/s per attempt, and the server grew to
   37 GB with 15 GB of swap. Without the drafter: ~19 tok/s per attempt, 23 GB.
 
+## 2026-12-01
+
+- New project [`sprint/`](../sprint/README.md): a speed layer for a local coding agent (a pi extension, a logging and
+  policy proxy in front of the engine, a system-prompt addition). One attempt at a time with KAT-Ornith on Splash, the
+  sprint config against the extension alone: main set 17 vs 15 solved at 4.5 vs 5.5 min per solved task, hard set
+  8 vs 6 at 12.7 vs 19.3 min. A flat 4K thinking cap did nothing; a suffix-tree drafter would add little over Splash's
+  prompt lookup and drafter, so no engine fork.
+- Side-by-side A/B runs on one server hide token savings: the arms share decode lanes. With other apps holding
+  memory, Splash's memory governor also made requests wait ~4 min per attempt at 4 attempts at once. Comparisons in
+  sprint/ now run one attempt at a time, alternating the arms.
+
 ## Open threads
 
 - [ ] Long session on the 27B GSQ, and a second run of each model (KAT-Ornith and the pi adapters done, one run each).

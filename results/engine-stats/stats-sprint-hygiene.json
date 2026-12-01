@@ -1,0 +1,22 @@
+{
+ "label": "sprint-hygiene",
+ "requests": 1709,
+ "generated_tokens": 814375,
+ "decode_peak_tps": 398.9,
+ "decode_median_tps": 171.0,
+ "decode_weighted_tps": 165.4,
+ "decode_share_over_100": 0.89,
+ "prefill_peak_tps": 3421,
+ "prefill_mean_tps": 116,
+ "prefill_mean_tps_2k_plus": 219,
+ "prefix_cache_hit": 0.968,
+ "ttft_p50_s": 3.2,
+ "ttft_p95_s": 30.3,
+ "largest_prompt": {
+  "input": 86591,
+  "cached": 85952,
+  "ttft_s": 14.2,
+  "decode_tps": 148.0
+ },
+ "accept_tokens_per_cycle": 5.13
+}

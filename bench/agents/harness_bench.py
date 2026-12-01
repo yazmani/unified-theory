@@ -72,6 +72,11 @@ def setup_pi(a, home):
     (agent / "models.json").write_text(json.dumps({"providers": {"local": {
         "baseUrl": a.base_url.rstrip("/") + "/v1", "api": "openai-completions", "apiKey": "local",
         "models": [{"id": a.model, "contextWindow": a.context, "maxTokens": a.max_tokens}]}}}))
+    if os.environ.get("PI_EXTENSIONS"):   # colon-separated extension paths, e.g. sprint/pi-extension/sprint.ts
+        exts = [str(Path(p).resolve()) for p in os.environ["PI_EXTENSIONS"].split(":") if p]
+        (agent / "settings.json").write_text(json.dumps({"extensions": exts}))
+    if os.environ.get("PI_APPEND_SYSTEM"):   # a file whose text pi adds to its system prompt
+        shutil.copyfile(os.environ["PI_APPEND_SYSTEM"], agent / "APPEND_SYSTEM.md")
     return {"PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1"}, {}
 
 

@@ -87,6 +87,8 @@ def engine_stats():
 def bugfix():
     rows = []
     for _, d in load("bugfix/*.json"):
+        if d["label"].startswith("sprint-"):   # sprint A/B arms: see sprint/compare.py
+            continue
         s = d["summary"]
         attempts = [x for v in d["tasks"].values() for x in v]
         lo, hi = s["rate_ci95"]

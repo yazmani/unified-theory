@@ -1,0 +1,22 @@
+{
+ "label": "sprint-prompt",
+ "requests": 1635,
+ "generated_tokens": 793350,
+ "decode_peak_tps": 383.6,
+ "decode_median_tps": 165.6,
+ "decode_weighted_tps": 151.7,
+ "decode_share_over_100": 0.8,
+ "prefill_peak_tps": 3458,
+ "prefill_mean_tps": 118,
+ "prefill_mean_tps_2k_plus": 230,
+ "prefix_cache_hit": 0.969,
+ "ttft_p50_s": 3.3,
+ "ttft_p95_s": 28.3,
+ "largest_prompt": {
+  "input": 92560,
+  "cached": 92160,
+  "ttft_s": 5.8,
+  "decode_tps": 181.2
+ },
+ "accept_tokens_per_cycle": 4.98
+}
