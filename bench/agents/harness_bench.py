@@ -66,6 +66,28 @@ def parse_claude(path, st):
     return chunks, tools, answer, usage
 
 
+# claude-sub: Claude Code on the user's own subscription (Anthropic's servers, not a local one), as a frontier
+# baseline. The login lives in the macOS keychain, which Claude Code finds only under the real HOME, so this harness
+# keeps it; --safe-mode then drops the user's CLAUDE.md, memory, skills, plugins, MCP servers and hooks, and no
+# session is saved. The web tools and network commands are denied, as pi's sprint extension does (a fetch of
+# upstream code could leak the fix), and so is reading the user's folders, where the task cache holds the hidden
+# tests. Bash could still reach them: check transcripts with sprint/frontier_audit.py.
+NO_NET = ["WebFetch", "WebSearch", "Bash(curl:*)", "Bash(wget:*)", "Bash(pip install:*)", "Bash(pip3 install:*)",
+          "Bash(uv pip install:*)", "Bash(uv add:*)", "Bash(git clone:*)", "Bash(git fetch:*)", "Bash(git pull:*)",
+          "Bash(npm install:*)", "Bash(npm i:*)", "Read(~/Downloads/**)", "Read(~/.claude/**)", "Read(~/Documents/**)"]
+
+
+def setup_claude_sub(a, home):
+    return {"HOME": str(Path.home()), "DISABLE_TELEMETRY": "1", "DISABLE_AUTOUPDATER": "1"}, {"session": str(uuid.uuid4())}
+
+
+def cmd_claude_sub(a, st, i, prompt):
+    sess = ["--session-id", st["session"]] if i == 1 else ["--resume", st["session"]]
+    return [a.bin or "claude", "-p", prompt, "--model", a.model, "--output-format", "stream-json", "--verbose",
+            "--dangerously-skip-permissions", "--safe-mode", "--no-session-persistence",
+            "--settings", json.dumps({"permissions": {"deny": NO_NET}}), *sess]
+
+
 def setup_pi(a, home):
     agent = home / ".pi" / "agent"
     agent.mkdir(parents=True)
@@ -144,6 +166,7 @@ def parse_opencode(path, st):
 
 
 HARNESSES = {"claude": (setup_claude, cmd_claude, parse_claude), "pi": (setup_pi, cmd_pi, parse_pi),
+             "claude-sub": (setup_claude_sub, cmd_claude_sub, parse_claude),
              "opencode": (setup_opencode, cmd_opencode, parse_opencode)}
 
 

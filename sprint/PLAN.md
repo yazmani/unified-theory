@@ -115,3 +115,56 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
 - 2026-12-02 `cave-hard` done (04:02-06:08): Caveling 6/11 at 20.2 min per solved task vs KAT-Ornith (`seq-hard-b`)
   8/11 at 12.7. Same 6 both solved: x1.40 time. KAT-only: sqlglot-9293, black-5610; Caveling-only: none. Output 37.5K
   tokens per attempt (KAT ~34K), thinking 77% of chars, ~87 tok/s. Verdict: no-go; KAT-Ornith stays.
+- 2026-12-02 screened from links, none run: RightNow-Mini (Inkling + vLLM + DFlash2 on one NVIDIA GPU; its "deep mode"
+  is up to 32 attempts with a majority-vote patch: more solves, N times the compute), Inkling-2-Mini-EXL3-Liberated
+  (2.67 bpw, refusals removed, TensorFold runtime), Ora Inkling GGUF 2.4/2.6 bpw (7.8/8.4 GB), BasinKV (sparse KV
+  offload to host RAM for CUDA engines; 1.08x on Inkling). All Inkling-family or CUDA-only; Inkling lost the hard set
+  twice. TensorFold (Zig, Metal) registers Qwen3.6-35B-A3B but only from MLX weights; no MLX KAT-Ornith exists yet.
+- 2026-12-02 screened: sybil-solutions/inference-optimisation-skill (an agent skill for tuning an engine's raw tok/s:
+  ceilings first, interleaved controls, medians, long-context needle gate). Same method as here. Its levers need an
+  open engine (graph capture, draft-vocab pruning, kernel tuning on vLLM/SGLang/ExLlama); the ones that apply to
+  Splash are already in it: verify depth is picked per cycle from measured costs (`auto`), prefix cache is on.
+- 2026-12-02 observation masking (`policies.Mask`, `mask:TRIGGER/KEEP`). Profile first, from KAT-Ornith logs: decode
+  195 tok/s under 16K context, 179 at 32-48K, 166 at 64-96K, 149 at 112-128K; prefill ~3,000 tok/s on a short
+  prompt, ~1,200 at 80K+. pi renders earlier turns' thinking back into the prompt: on hard sessions thinking is
+  30-45% of the history and tool output 20-55%. About half the hard attempts hit pi's own compaction near 114K (a
+  ~25 s summary request, then a fresh uncached session). The policy masks, once the prompt passes TRIGGER tokens,
+  every tool output but the last KEEP and the thinking before them, at a sticky cut (cache holds until the next
+  cut). Replay on the captured `seq-hard-b` sessions: 0 unexpected prefix changes, ~3 cuts per attempt, mean prompt
+  54K -> 32K. A cost model (measured decode/prefill curves, same output tokens) gives only -4 to -6% engine time
+  for 48000/4..8 and a loss below 32K (cuts cost more re-prefill than they save), plus the avoided compactions.
+  So any bigger effect has to come from behaviour. A/B `mask-hard` started: hard set, one attempt at a time, A =
+  sprint config, B = + `mask:48000/8`.
+  First A/B stopped after 2 tasks (19:32-20:06): in a long session the unmasked part alone (mostly the agent's
+  tool-call arguments: whole files written, long edits) passed TRIGGER, so the policy cut on every request (21
+  cuts in one attempt, time to first token 1.4 -> 3.3 min). Fixed: the next cut waits until the prompt has grown
+  GROW (16K) tokens past what the last cut left, and masked turns also lose tool-call string arguments over 400
+  characters. Replay: ~2 cuts per hard attempt, mean prompt 55K -> 29K, cost model -8 to -9% engine time on both
+  hard arms. Logs of the stopped run kept in .local/sprint/aborted-mask-hard-v1. Restarted as `mask-hard`
+  with `mask:48000/8/16000`.
+- 2026-12-02/03 frontier baseline (`sprint/frontier.sh`, harness `claude-sub`: Claude Code on the user's subscription,
+  same tasks, prompt and 15-min cap, one attempt at a time, safe mode, web tools and network commands denied).
+  Hard set, one run each (21:55-00:00):
+
+  | model | solved | min per solved | total min | 8 tasks all solved |
+  |---|---|---|---|---|
+  | KAT-Ornith (`seq-hard-b`) | 8/11 | 12.7 | 101 | 56.4 |
+  | haiku | 10/11 | 4.5 | 45 | 27.1 |
+  | sonnet | 10/11 | 2.4 | 24 | 10.0 |
+  | opus | 10/11 | 4.5 | 45 | 23.9 |
+
+  All three fail networkx-8938 the same way (12/13 fail-to-pass), as does every local run. KAT-only losses:
+  sympy-31087, sqlglot-9328 (timeouts). Sonnet uses ~half the tool calls of haiku. `sprint/frontier_audit.py`:
+  4 haiku attempts flagged, checked by hand, all kept: 3 false positives (the word "locate" in a tool description;
+  the audit now skips descriptions) and one `uv pip install` of the repo's own test dependencies in isort-2674 (a `VIRTUAL_ENV=... uv pip install`
+  prefix slipped past the deny rule; it installs packages, not the fix). Not a like-for-like engine comparison:
+  these run on datacenter hardware. It sets the bar: the gap to sonnet is x5 in time per solved task and 2 tasks.
+- 2026-12-03 `mask-hard` done (00:05): A (sprint config) 8/11 at 14.8 min per solved task, B (+ mask) 4/11 at 28.2.
+  A-only: black-5610, sqlglot-9286, sqlglot-9364, sympy-31087; B-only: none. On the 4 both solved B took x0.84 the
+  time. Mechanism: B's peak prompt 52K vs 113K, decode median 195 vs 169 tok/s, 0 vs 7 harness compactions, 58 cuts;
+  but 172 vs 106 requests and 94K vs 61K output tokens per attempt, time to first token 19 vs 16 min and engine
+  time 108 vs 107 min in total. The engine-side gain the cost model predicted showed up; the agent spent it, and
+  more, redoing work whose output had been masked (the long sessions, exactly where masking acts). One run each, so
+  the solve gap is noisy, but every long B session got longer, not shorter. Verdict: no-go. Mask stays in
+  policies.py, off by default. A gentler variant (mask only outputs the agent has already acted on, or keep file
+  reads) is possible but not worth the next bet: the frontier gap is in steps per task, not context.

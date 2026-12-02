@@ -78,6 +78,9 @@ Each change alone, two arms side by side on one server (4 attempts at once):
 | Adaptive thinking budget | thinking -17% per request | keep |
 | Suffix-tree drafter (offline estimate) | copyable output 41% -> 45% beyond prompt lookup | not worth an engine fork |
 | Caveling-2-Mini instead of KAT-Ornith (Inkling-2-Mini trained to think less), sprint config, one at a time | main 18/21 at 4.6 min per solved task (KAT 17/21, 4.5); hard 6/11 at 20.2 min (KAT 8/11, 12.7); x1.4 time on tasks both solved: ~101 vs ~179 tok/s, and no less thinking on hard tasks | no-go |
+| Observation masking in the proxy (`mask:48000/8/16000`: past ~48K tokens, old tool output, thinking and long tool-call arguments become one-line notes), hard set, one at a time | 4/11 vs 8/11 solved, 28.2 vs 14.8 min per solved task; prompts half the size (peak 52K vs 113K), decode 195 vs 169 tok/s, no harness compactions, but 172 vs 106 requests and 94K vs 61K output tokens per attempt: the agent redoes work it can no longer see | no-go |
+
+Frontier bar, same 11 hard tasks, same prompt and cap, Claude Code with web and network denied (datacenter hardware, so not an engine comparison): Haiku, Sonnet and Opus each solve 10/11, at 4.5, **2.4** and 4.5 min per solved task (KAT-Ornith, sprint config: 8/11 at 12.7). All of them fail networkx-8938, as every local run does.
 
 Lessons:
 
@@ -88,6 +91,8 @@ Lessons:
   token in 0.2 s; the same config took about half the time per solved task.
 - **Output is many short steps, not long thoughts**: ~40-100 requests per attempt at a median ~250 tokens. Capping
   thinking hard does little; fewer steps and less thinking on routine steps do more.
+- **Context the agent can't see gets re-fetched.** Masking halved the prompt and sped up decode, yet the agent made
+  60% more requests and solved half as many hard tasks. A shorter prompt is not a cheaper session.
 - **Attempt-to-attempt spread is large** (the same task x0.4 to x4.5), so 21 paired tasks resolve only big effects.
 
 Details and the full log: [PLAN.md](PLAN.md).

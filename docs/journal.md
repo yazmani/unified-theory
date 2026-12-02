@@ -202,6 +202,17 @@ page under [findings/](findings/).
   20.2 min against 8/11 at 12.7. It streams at ~101 tok/s against ~179 (Inkling's looped middle layers), so fewer
   tokens on easy bugs do not buy time, and on hard bugs it wrote as many. KAT-Ornith stays the sprint model.
 
+## 2026-12-02
+
+- Observation masking in the sprint proxy: past ~48K prompt tokens, old tool output, the thinking of earlier turns and
+  long tool-call arguments become one-line notes, at sticky cut points so the engine cache holds between cuts. Hard
+  set, one attempt at a time: 4/11 solved against 8/11, 28.2 against 14.8 min per solved task. Peak prompt halved
+  (52K vs 113K) and decode rose to 195 tok/s from 169, but the agent made 172 requests per attempt against 106 and
+  wrote 94K tokens against 61K, redoing work whose output it could no longer see. No-go.
+- Frontier bar on the same 11 hard tasks (Claude Code, same prompt and 15-min cap, web and network denied, one run
+  each): Haiku, Sonnet and Opus all 10/11, at 4.5, 2.4 and 4.5 min per solved task; KAT-Ornith with the sprint config
+  8/11 at 12.7. Every model and every local run fails networkx-8938 (12/13 target tests).
+
 ## Open threads
 
 - [ ] Long session on the 27B GSQ, and a second run of each model (KAT-Ornith and the pi adapters done, one run each).
