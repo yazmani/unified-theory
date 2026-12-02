@@ -77,6 +77,7 @@ Each change alone, two arms side by side on one server (4 attempts at once):
 | Prompt addition | output -22%, requests -10%, peak context 27K vs 47K | keep |
 | Adaptive thinking budget | thinking -17% per request | keep |
 | Suffix-tree drafter (offline estimate) | copyable output 41% -> 45% beyond prompt lookup | not worth an engine fork |
+| Caveling-2-Mini instead of KAT-Ornith (Inkling-2-Mini trained to think less), sprint config, one at a time | main 18/21 at 4.6 min per solved task (KAT 17/21, 4.5); hard 6/11 at 20.2 min (KAT 8/11, 12.7); x1.4 time on tasks both solved: ~101 vs ~179 tok/s, and no less thinking on hard tasks | no-go |
 
 Lessons:
 

@@ -197,6 +197,10 @@ page under [findings/](findings/).
 - Side-by-side A/B runs on one server hide token savings: the arms share decode lanes. With other apps holding
   memory, Splash's memory governor also made requests wait ~4 min per attempt at 4 attempts at once. Comparisons in
   sprint/ now run one attempt at a time, alternating the arms.
+- Caveling-2-Mini (Inkling-2-Mini post-trained to think ~43% less, vendor figures) with the sprint config, one
+  attempt at a time: main set 18/21 at 4.6 min per solved task against KAT-Ornith's 17/21 at 4.5; hard set 6/11 at
+  20.2 min against 8/11 at 12.7. It streams at ~101 tok/s against ~179 (Inkling's looped middle layers), so fewer
+  tokens on easy bugs do not buy time, and on hard bugs it wrote as many. KAT-Ornith stays the sprint model.
 
 ## Open threads
 

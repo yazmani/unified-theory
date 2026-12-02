@@ -98,3 +98,20 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
 
 - 2026-11-30: profile from existing logs: decode 78–92% of attempt time; thinking 79% of output characters;
   one attempt lost 192 of 324 s to two `find /` searches.
+- 2026-12-01: Caveling-2-Mini (Inkling-2-Mini post-trained to think ~43% less, vendor claim; agentic SWE not measured
+  by the vendor). Q4_K_M GGUF (18.4 GB, sha256 checked) loads on Splash 1.7.4 with the Inkling DFlash2 drafter: tool
+  calls parse, 4.6-5.8 tokens per draft cycle, ~94-117 tok/s on a tiny prompt. Run `cave-main` started: main set, one
+  attempt at a time, same sprint config as `seq-combo-b` (extension + fast.md + adaptive:8192/1024). Bar: KAT-Ornith
+  17/21 at 4.5 min per solved task. Hard set only if it matches.
+  Aborted after 2 tasks (22:48): the disk filled up (0.3 GB free) from build output of other projects on the
+  machine. Partial results deleted. Rerun when there is at least ~15 GB free.
+- 2026-12-02: disk back to 200 GB free; `cave-main` restarted from scratch.
+- 2026-12-02 `cave-main` done (02:36-04:01): Caveling 18/21 at 4.6 min per solved task vs KAT-Ornith (`seq-combo-b`)
+  17/21 at 4.5. Same 16 both solved: Caveling x1.43 time (median x1.46). It writes fewer tokens (13.3K per attempt,
+  median 120 per request) but streams at ~101 tok/s vs ~179 and first token 0.51 s vs 0.23 s: Inkling's looped middle
+  layers (6-17 run three times) cost about twice the layer passes per token. Thinking 72% of output chars (KAT 61%).
+  Caveling-only solves: tomlkit-716, sympy-31181; KAT-only: sqlglot-9330. Matches the bar, so `cave-hard` started
+  (04:02). Bar: KAT 8/11 at 12.7 min per solved task.
+- 2026-12-02 `cave-hard` done (04:02-06:08): Caveling 6/11 at 20.2 min per solved task vs KAT-Ornith (`seq-hard-b`)
+  8/11 at 12.7. Same 6 both solved: x1.40 time. KAT-only: sqlglot-9293, black-5610; Caveling-only: none. Output 37.5K
+  tokens per attempt (KAT ~34K), thinking 77% of chars, ~87 tok/s. Verdict: no-go; KAT-Ornith stays.

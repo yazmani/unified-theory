@@ -1,0 +1,22 @@
+{
+ "label": "sprint-cave-hard",
+ "requests": 679,
+ "generated_tokens": 412759,
+ "decode_peak_tps": 210.3,
+ "decode_median_tps": 80.2,
+ "decode_weighted_tps": 70.8,
+ "decode_share_over_100": 0.29,
+ "prefill_peak_tps": 1826,
+ "prefill_mean_tps": 1008,
+ "prefill_mean_tps_2k_plus": 1261,
+ "prefix_cache_hit": 0.984,
+ "ttft_p50_s": 0.4,
+ "ttft_p95_s": 2.1,
+ "largest_prompt": {
+  "input": 103858,
+  "cached": 103744,
+  "ttft_s": 0.3,
+  "decode_tps": 42.9
+ },
+ "accept_tokens_per_cycle": 5.59
+}
