@@ -90,7 +90,8 @@ Lessons:
 - **Sandbox every attempt.** Flint 1.1 searched the whole disk and the package caches for a fixed upstream
   copy and copied from what it found. Since 2026-12-03 `run_bugfix.sh` runs each attempt under `sandbox-exec`
   (`BENCH_SANDBOX=1`): only its own folder and the runtimes it needs are readable, only localhost is reachable.
-  Earlier runs were checked: no other model read an upstream copy.
+  Earlier runs were checked: no other model read an upstream copy. KAT-Ornith rerun under the sandbox: 9/11 at
+  11.7 min per solved task (8/11 at 12.7 before), so its result holds.
 - **One run at a time is the honest test.** Side by side, the arms share Splash's decode lanes: an arm that writes
   less frees time for the other, which hid the prompt's 22% token cut completely.
 - **A loaded Mac slows a 4-lane server badly.** With other apps holding memory, Splash's memory governor made

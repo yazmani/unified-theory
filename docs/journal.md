@@ -224,6 +224,8 @@ page under [findings/](findings/).
 - Sandboxed Flint 1.1, one run each: pi with the sprint config and a time-check policy 7/11 at 21.2 min per solved
   task (6 of 11 attempts ended on their own, against 2 without the notes); stock OpenCode 5/11 at 32.6; stock Claude
   Code against the local server 5/11 at 30.4. Same engine speed under all three (~110 tok/s). No-go for Flint.
+- KAT-Ornith rerun under the sandbox with the sprint config: 9/11 at 11.7 min per solved task (8/11 at 12.7
+  before). Its result holds without disk access.
 
 ## Open threads
 
@@ -239,7 +241,7 @@ page under [findings/](findings/).
 - [ ] More models: Qwen3-Coder-30B-A3B; SenseNova-Loop-9B (looped, needs OpenSenseNova's llama.cpp fork); NariQ
   3-bit Qwen3.8-27B once a stock runtime loads it.
 - [ ] Inkling-2-Mini-Fast Q8 on the long session.
-- [ ] KAT-Ornith on the bug-fix hard set under the sandbox, to confirm 8/11; then KAT-Ornith in stock OpenCode and Claude Code.
+- [ ] KAT-Ornith in stock OpenCode and Claude Code on the bug-fix hard set (sandboxed run done: 9/11).
 - [ ] Bug-fix hard set: a 30-min limit, to see how much of the gap is speed; Flash-Next at `--jobs 1` if time allows.
 - [ ] Flash-Next: thinking off, to trade some quality for session time; a second Cline run of the Coder to settle Coder vs Q2_0.
 - [ ] Splash: Inkling tool call returned as text once; report upstream with a repro.

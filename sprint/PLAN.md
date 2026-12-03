@@ -263,3 +263,9 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   1-2 solves is within noise. Verdict: Flint 1.1 no-go against KAT-Ornith (8/11 at 12.7, unsandboxed): its decode
   is ~110 vs ~188 tok/s and it does not stop. Clock stays opt-in. Next: KAT-Ornith, sprint config, sandboxed, to
   confirm its 8/11 holds without disk access.
+- 2026-12-03 `kat-sandbox-hard` started 16:52: KAT-Ornith, sprint config (as `seq-hard-b`), hard set, sandboxed, one at a time.
+- 2026-12-03 `kat-sandbox-hard` done (16:52-18:40): KAT-Ornith, sprint config, sandboxed: 9/11 at 11.7 min per solved
+  task (unsandboxed `seq-hard-b`: 8/11 at 12.7). The extra solve is sqlglot-9328 (698 s). 2 of 11 attempts hit the
+  cap; 178 tok/s, 5.9 tokens per draft cycle, 98.7% cache hit. 4 attempts tried a scan, a home-folder path or curl;
+  all denied, and no transcript names an upstream copy. KAT-Ornith's result holds without disk access: it stays
+  the sprint model.
