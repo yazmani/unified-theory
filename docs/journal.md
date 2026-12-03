@@ -213,6 +213,18 @@ page under [findings/](findings/).
   each): Haiku, Sonnet and Opus all 10/11, at 4.5, 2.4 and 4.5 min per solved task; KAT-Ornith with the sprint config
   8/11 at 12.7. Every model and every local run fails networkx-8938 (12/13 target tests).
 
+## 2026-12-03
+
+- Flint 1.1 (RecursiveSI, 40B MoE with ~2.5B active) on the bug-fix hard set with the sprint config: 8/11, but two
+  solves came from fixed upstream copies it found on disk (a newer markdown-it-py in a package cache, sqlglot
+  releases left in /tmp). Clean score 6/11 at 25.7 min per solved task, against KAT-Ornith's 8/11 at 12.7. Every
+  earlier run was checked for the same paths: none used them.
+- Every bug-fix attempt now runs under a macOS sandbox (`sandbox-exec`, `BENCH_SANDBOX=1` in sprint/run_bugfix.sh):
+  it reads and writes only its own folder, reads the runtimes it needs, and reaches only localhost.
+- Sandboxed Flint 1.1, one run each: pi with the sprint config and a time-check policy 7/11 at 21.2 min per solved
+  task (6 of 11 attempts ended on their own, against 2 without the notes); stock OpenCode 5/11 at 32.6; stock Claude
+  Code against the local server 5/11 at 30.4. Same engine speed under all three (~110 tok/s). No-go for Flint.
+
 ## Open threads
 
 - [ ] Long session on the 27B GSQ, and a second run of each model (KAT-Ornith and the pi adapters done, one run each).
@@ -227,6 +239,7 @@ page under [findings/](findings/).
 - [ ] More models: Qwen3-Coder-30B-A3B; SenseNova-Loop-9B (looped, needs OpenSenseNova's llama.cpp fork); NariQ
   3-bit Qwen3.8-27B once a stock runtime loads it.
 - [ ] Inkling-2-Mini-Fast Q8 on the long session.
+- [ ] KAT-Ornith on the bug-fix hard set under the sandbox, to confirm 8/11; then KAT-Ornith in stock OpenCode and Claude Code.
 - [ ] Bug-fix hard set: a 30-min limit, to see how much of the gap is speed; Flash-Next at `--jobs 1` if time allows.
 - [ ] Flash-Next: thinking off, to trade some quality for session time; a second Cline run of the Coder to settle Coder vs Q2_0.
 - [ ] Splash: Inkling tool call returned as text once; report upstream with a repro.

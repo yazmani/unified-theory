@@ -1,0 +1,22 @@
+{
+ "label": "sprint-flint11-opencode-hard",
+ "requests": 1323,
+ "generated_tokens": 761562,
+ "decode_peak_tps": 351.8,
+ "decode_median_tps": 107.8,
+ "decode_weighted_tps": 105.4,
+ "decode_share_over_100": 0.61,
+ "prefill_peak_tps": 4038,
+ "prefill_mean_tps": 1395,
+ "prefill_mean_tps_2k_plus": 1641,
+ "prefix_cache_hit": 0.986,
+ "ttft_p50_s": 0.1,
+ "ttft_p95_s": 1.1,
+ "largest_prompt": {
+  "input": 121824,
+  "cached": 105184,
+  "ttft_s": 20.5,
+  "decode_tps": 69.4
+ },
+ "accept_tokens_per_cycle": 3.82
+}

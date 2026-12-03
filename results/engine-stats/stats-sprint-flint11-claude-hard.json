@@ -1,0 +1,22 @@
+{
+ "label": "sprint-flint11-claude-hard",
+ "requests": 1379,
+ "generated_tokens": 743224,
+ "decode_peak_tps": 348.5,
+ "decode_median_tps": 110.5,
+ "decode_weighted_tps": 106.5,
+ "decode_share_over_100": 0.64,
+ "prefill_peak_tps": 3562,
+ "prefill_mean_tps": 1212,
+ "prefill_mean_tps_2k_plus": 1850,
+ "prefix_cache_hit": 0.992,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.6,
+ "largest_prompt": {
+  "input": 139516,
+  "cached": 138656,
+  "ttft_s": 1.3,
+  "decode_tps": 93.0
+ },
+ "accept_tokens_per_cycle": 4.32
+}

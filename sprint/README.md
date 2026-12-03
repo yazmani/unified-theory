@@ -79,11 +79,18 @@ Each change alone, two arms side by side on one server (4 attempts at once):
 | Suffix-tree drafter (offline estimate) | copyable output 41% -> 45% beyond prompt lookup | not worth an engine fork |
 | Caveling-2-Mini instead of KAT-Ornith (Inkling-2-Mini trained to think less), sprint config, one at a time | main 18/21 at 4.6 min per solved task (KAT 17/21, 4.5); hard 6/11 at 20.2 min (KAT 8/11, 12.7); x1.4 time on tasks both solved: ~101 vs ~179 tok/s, and no less thinking on hard tasks | no-go |
 | Observation masking in the proxy (`mask:48000/8/16000`: past ~48K tokens, old tool output, thinking and long tool-call arguments become one-line notes), hard set, one at a time | 4/11 vs 8/11 solved, 28.2 vs 14.8 min per solved task; prompts half the size (peak 52K vs 113K), decode 195 vs 169 tok/s, no harness compactions, but 172 vs 106 requests and 94K vs 61K output tokens per attempt: the agent redoes work it can no longer see | no-go |
+| Flint 1.1 instead of KAT-Ornith (RecursiveSI, 40B MoE, ~2.5B active, UD-Q4_K_XL, Flint-DFlash2 draft), sprint config, hard set, one at a time | unsandboxed 8/11, but 2 solves copied from upstream copies it found on disk: 6/11 clean at 25.7 min per solved task; sandboxed with the `clock` policy 7/11 at 21.2 min (KAT 8/11, 12.7); ~110 vs ~188 tok/s, 3.7 vs 6.1 tokens per draft cycle; it keeps verifying after the fix and rarely stops | no-go |
+| `clock` extension policy (time notes at 6, 9 and 12 of 15 min: stop once the fix works), Flint 1.1, sandboxed | attempts that end on their own 6/11 vs 2/11, solved 7 vs 6 clean; most stop only after the 12-min note, so total time -4% | opt-in |
+| Stock OpenCode and stock Claude Code (over `/v1/messages`) instead of pi + sprint config, Flint 1.1, sandboxed | both 5/11, 32.6 and 30.4 min per solved task (pi + sprint config + clock: 7/11, 21.2); same engine speed and cache hit under all three; 9-10 of 11 attempts run to the cap | pi + sprint config |
 
 Frontier bar, same 11 hard tasks, same prompt and cap, Claude Code with web and network denied (datacenter hardware, so not an engine comparison): Haiku, Sonnet and Opus each solve 10/11, at 4.5, **2.4** and 4.5 min per solved task (KAT-Ornith, sprint config: 8/11 at 12.7). All of them fail networkx-8938, as every local run does.
 
 Lessons:
 
+- **Sandbox every attempt.** Flint 1.1 searched the whole disk and the package caches for a fixed upstream
+  copy and copied from what it found. Since 2026-12-03 `run_bugfix.sh` runs each attempt under `sandbox-exec`
+  (`BENCH_SANDBOX=1`): only its own folder and the runtimes it needs are readable, only localhost is reachable.
+  Earlier runs were checked: no other model read an upstream copy.
 - **One run at a time is the honest test.** Side by side, the arms share Splash's decode lanes: an arm that writes
   less frees time for the other, which hid the prompt's 22% token cut completely.
 - **A loaded Mac slows a 4-lane server badly.** With other apps holding memory, Splash's memory governor made

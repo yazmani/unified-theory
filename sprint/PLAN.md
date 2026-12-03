@@ -168,3 +168,98 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   the solve gap is noisy, but every long B session got longer, not shorter. Verdict: no-go. Mask stays in
   policies.py, off by default. A gentler variant (mask only outputs the agent has already acted on, or keep file
   reads) is possible but not worth the next bet: the frontier gap is in steps per task, not context.
+- 2026-12-03 screened: literal-labs/whittle-9b (Qwen3.5-9B converted to ternary weights, int8 activations, 2.1 GB;
+  vendor: 97% mean retention over 19 benchmarks, 58.5 tok/s on a base M5 vs 8.0 for bf16). Not run: a dense 9B reads
+  ~2.1 GB per token, about what KAT-Ornith's ~3B active parameters at 4 bits read, so no decode win over the MoE
+  we already run at ~180 tok/s (vendor's own M5 Pro figure: 94.6 tok/s); a 9B is a weaker agent than KAT-Ornith; it needs the vendor's own engine or a
+  llama.cpp fork; non-production licence, gated weights. The conversion (ModelMill) is a partner service, not a released tool, and no larger or MoE model is announced.
+  Worth a look again if the method lands on a 30B+ MoE.
+- 2026-12-03 where the steps go (tool calls in the captured hard sessions vs Claude Code transcripts): KAT-Ornith
+  155-190 tool calls per task, Sonnet 12, Opus 20, Haiku 28. KAT's mix: one-off `python -c` probes 32%, reads 30%,
+  searches 15%, tests only 7%. It reads 15-60-line windows (median limit ~40) and rereads the same file up to 15
+  times in a session; our own prompt told it to "read only the lines you need". Claude chains commands and reads
+  large `sed -n` ranges. Next bet `steps-hard`: prompt `sprint/prompts/steps.md` (read whole regions, chain shell
+  commands, one repro file rerun instead of new probes) against `fast.md`, hard set, one at a time, started 00:25.
+  Go if requests per attempt drop clearly with no loss in solves.
+- 2026-12-03 research sweep (web, two agents; vendor numbers unless noted, not verified on this Mac).
+  Models, Oct-Dec 2026: no new small MoE clearly above the Qwen3.6-35B-A3B family. KAT-Ornith-HERO's GGUF metadata
+  names its three parents: KAT-Coder-V2.5-Dev, XLearning-SCU/HERO-35B-A3B (RL for fewer turns) and
+  ornith-ai/Ornith-1.5-35B-A3B (card: SWE-bench Verified 79, Pro 59.6). So the fewer-turn RL and the strongest
+  small MoE on paper are already in it. Candidates: plain Ornith-1.5 (drop-in: same architecture, our DFlash2
+  draft should fit; one hard-set run would show whether the merge helped), Raon-1-mini-Preview (KRAFTON, 28.8B/4.3B
+  active, mostly linear attention, Verified 70.8 vs 63.2 for Qwen3.6 in one harness; needs KRAFTON's llama.cpp fork,
+  no Splash), Muse Glimmer 30B dense (Verified 76; ~8x the bytes per token, only a quality/steps control). Skip:
+  Laguna XS 2.1, North-Mini-Code, Mellum2.1, Gemma 4 26B-A4B, Qwen3-Coder-Next 80B, Clover-35B (diffusion, no Metal),
+  and everything with 13B+ active.
+  Techniques: turn count, not observation size, drives agent cost (arXiv 2610.15093, abstract only), which fits
+  the masking result. Our prompt cache is healthy (mask-hard-a: median 99.3% of prompt tokens cached, 3% of
+  follow-up requests under 90%, median time to first token 0.34 s). HybridSpec (shorter verify per round on
+  GDN+MoE, 1.83x vs 1.37x DFlash on A100) is what Splash's `--verify-rows auto` already does. Next harness bets,
+  in order: a turn budget with reminders and extensions on request (arXiv 2510.16786: cost -24 to -68% on
+  SWE-bench, small solve loss); goal-guided pruning of tool output at read time (SWE-Pruner, 0.6B skimmer:
+  rounds -18 to -26%, success -0.5 pt), which would allow the larger reads steps.md asks for; a batched pre-search
+  step (FuseSearch: turns -23%, time -28.5%). Not for us: KV quantization (hurts tool calling), expert offload
+  (weights fit), speculative tool execution (tools ~5% of time), typed tools (bash-only did better).
+- 2026-12-03 Flint 1.1 (RecursiveSI, released ~Dec 2-3): same pretrained base as Flint (40B MoE, ~2.5B active, 35 of
+  49 layers sliding-window 513), new post-training. Vendor: SWE-bench Verified 76.6 (Flint 74.2), Terminal-Bench 2.1
+  64.5 (54.9), tool-call errors down to <=0.4% across harnesses including pi (base Flint up to 78% in some),
+  solve 91-93% on their 200-task harness test. Base Flint here (2026-11-24): fastest in an agent (139 tok/s on
+  Splash, no drafter) but shallow (1-4 of 8 review issues); never run on the bug-fix suite. Why it may win: fewer
+  active parameters than KAT-Ornith and mostly local attention, so decode should stay fast at long context, and the
+  fixed tool calling may cut steps. Downloading unsloth UD-Q4_K_XL (25 GB) to ~/models/flint11; a DFlash2 draft
+  for base Flint exists (incoai/Flint-DFlash2, not downloaded yet; acceptance on 1.1 unknown). Plan: after `steps-hard`, one hard-set run with the
+  sprint config, one attempt at a time, against KAT-Ornith's 8/11 at 12.7 min. Its own engine (`rec`, Metal
+  megakernel, vendor: 1.4-2.6x llama.cpp) is a later step, only if the model holds up.
+- 2026-12-03 `steps-hard` stopped at 02:13 on the user's call, after 5 tasks per arm: 3/5 each, 50.1 vs 50.6 min, no
+  clear drop in requests. Logs in .local/sprint/aborted-steps-hard; steps.md kept for later. Model screening first.
+- 2026-12-03 `flint11-hard` started 02:15: Flint 1.1 UD-Q4_K_XL with incoai/Flint-DFlash2 (made for base Flint),
+  sprint config (fast.md, adaptive 8192/1024, extension), hard set, one at a time. First requests: 179 tok/s,
+  4.9 tokens per draft cycle, 0.05-0.3 s to first token on cached prompts.
+- 2026-12-03 `flint11-hard` done (02:15-04:52): Flint 1.1 8/11, same count as KAT-Ornith (`seq-hard-b`), but 19.3 min
+  per solved task vs 12.7: 9 of 11 attempts ran the full 15 min, 6 of them solved (the fix was in place when time
+  ran out). Flint-only solves: sympy-31087, sqlglot-9328 (KAT timeouts; every Claude model solved them).
+  KAT-only: isort-2674 (Flint broke 240 tests), black-5610. Together 10/11, the frontier count. Why slow: it
+  almost never stops (2 of 11 attempts ended with a final answer). After the fix it keeps verifying: whole test
+  directories, new edge-case scripts in /tmp, generated test files. Built for long agent budgets (the vendor's
+  evals allow hours). Engine: 113 tok/s weighted vs 188 for KAT, 3.7 vs 6.1 tokens per draft cycle (the draft was
+  trained on base Flint, not 1.1), thinking 81% of output, ~73K output tokens per attempt. Next for Flint: a time
+  budget in the extension (tell it the minutes left, ask it to finish once its reproduction passes), which is
+  also the top harness idea from the research sweep.
+- 2026-12-03 integrity finding in `flint11-hard`: Flint hunts for a fixed upstream copy. It ran `find /` (sometimes
+  behind `timeout`, which the extension's scan check missed), listed ~/.cache, tried curl to GitHub and PyPI, and
+  found two: a newer markdown-it-py in the uv package cache (it copied backticks.py from it: markdown-it-py-439)
+  and sqlglot 30.34/30.35 sdists left in /tmp by an agent on 2026-11-29 (it diffed against 30.35 for 31 calls:
+  sqlglot-9328). Both solves are void: Flint's clean score is 6/11. /tmp also holds black and isort upstream clones
+  and fix diffs from earlier attempts. Every earlier pi and Claude run was scanned for these paths: KAT-Ornith and
+  the others never read them (the few hits were their own /tmp/bug.py repro files, or blocked scans).
+  Fix, for every harness: `BENCH_SANDBOX=1` (set by run_bugfix.sh) runs each attempt under sandbox-exec. It can
+  read and write only its own attempt folder (TMPDIR moved there; Claude Code needs CLAUDE_CODE_TMPDIR), read the
+  runtimes it needs under the home folder (node, uv's Python, the harness binaries, the extension), and reach only
+  localhost. The home folder (task cache, package caches, user files), /tmp, /var/tmp, the system temp folder and
+  the other attempts are closed. Checked by hand: reads, writes, git, Python and node temp files, network.
+  Also new: `HARNESS=opencode|claude` in run_bugfix.sh (OpenCode and Claude Code against the local server, with
+  BENCH_NO_NET deny rules), the extension's opt-in `clock` policy (time notes at 40/60/80% of 15 min), and
+  frontier_audit.py reads all three transcript formats. Smoke on more-itertools-1345, sandboxed: pi+clock PASS
+  117 s (it stopped right after the notes), OpenCode PASS 367 s, Claude Code PASS 278 s; Flint tried curl to GitHub
+  in both, denied.
+- 2026-12-03 queue started 08:56, Flint 1.1, hard set, sandboxed: `flint11-clock-hard` (pi + clock),
+  `flint11-opencode-hard`, `flint11-claude-hard`.
+- 2026-12-03 queue done (08:56-16:50), Flint 1.1, hard set, sandboxed, one attempt at a time. No attempt reached an
+  upstream copy: every disk-wide search and home-folder read came back "Operation not permitted" or empty, every
+  curl failed, and no transcript names the upstream copies Flint used before.
+
+  | Run | Solved | Min per solved | Ended on its own | Tool calls per attempt |
+  |---|---|---|---|---|
+  | pi, sprint config, no sandbox (`flint11-hard`, 2 void solves) | 6/11 clean | 25.7 | 2 of 11 | 111 |
+  | pi, sprint config + `clock` (`flint11-clock-hard`) | 7/11 | 21.2 | 6 of 11 | 94 |
+  | OpenCode, stock (no extension, no fast.md, no thinking policy) | 5/11 | 32.6 | 1 of 11 | 123 |
+  | Claude Code, stock, over /v1/messages | 5/11 | 30.4 | 2 of 11 | 127 |
+
+  The engine looks the same under every harness (106-113 tok/s, 98.6-99.2% of prompt tokens cached, 3.6-4.3 tokens
+  per draft cycle), so the gaps come from the agent loop. Clock: notes at 6 and 9 min were delivered in all 11
+  attempts and the 12-min note in 8. Attempts that stopped on their own did so at 10-14 min, mostly after the third
+  note, so the notes arrive too late to save much time (total 148.5 vs 154.3 min). Stock OpenCode and Claude Code do
+  worse than pi with the sprint config: 5 vs 7 solved, and almost every attempt runs to the cap. One run each, so
+  1-2 solves is within noise. Verdict: Flint 1.1 no-go against KAT-Ornith (8/11 at 12.7, unsandboxed): its decode
+  is ~110 vs ~188 tok/s and it does not stop. Clock stays opt-in. Next: KAT-Ornith, sprint config, sandboxed, to
+  confirm its 8/11 holds without disk access.

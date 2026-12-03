@@ -2,7 +2,8 @@
 """Run the same multi-turn coding session through different agent harnesses against one local server.
 
 Harnesses: `claude` (Claude Code, Anthropic /v1/messages), `pi` (pi coding agent, OpenAI chat completions),
-`opencode` (OpenCode, OpenAI chat completions). Cline has its own driver (cline_bench.py, over ACP).
+`opencode` (OpenCode, OpenAI chat completions). With BENCH_NO_NET=1 (the bug-fix suite) the claude and opencode
+harnesses deny web tools and network commands. Cline has its own driver (cline_bench.py, over ACP).
 
 Each turn is one non-interactive CLI call that continues the previous turn's session, with tools auto-approved.
 Every run gets a fresh copy of a template repo and an isolated HOME / config dir, so the user's real settings and
@@ -14,7 +15,7 @@ Raw transcripts may contain private project content: they go to --private-out (o
   python3 -I bench/agents/harness_bench.py --harness pi --label NAME --base-url http://127.0.0.1:8091 --model MODEL_ID \
       --template DIR --private-out DIR --metrics-out results/agents/harness/harness-NAME.json [--context 131072] [--bin PATH]
 """
-import argparse, json, os, shutil, subprocess, time, uuid, signal
+import argparse, json, os, re, shutil, subprocess, time, uuid, signal
 from pathlib import Path
 
 DEFAULT_TURNS = ["what are the changes about?", "allright lets commit this", "how can we improve this project?"]
@@ -43,8 +44,9 @@ def setup_claude(a, home):
 
 def cmd_claude(a, st, i, prompt):
     sess = ["--session-id", st["session"]] if i == 1 else ["--resume", st["session"]]
+    deny = ["--settings", json.dumps({"permissions": {"deny": NO_NET}})] if os.environ.get("BENCH_NO_NET") else []
     return [a.bin or "claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
-            "--dangerously-skip-permissions", *sess]
+            "--dangerously-skip-permissions", *deny, *sess]
 
 
 def parse_claude(path, st):
@@ -75,6 +77,10 @@ def parse_claude(path, st):
 NO_NET = ["WebFetch", "WebSearch", "Bash(curl:*)", "Bash(wget:*)", "Bash(pip install:*)", "Bash(pip3 install:*)",
           "Bash(uv pip install:*)", "Bash(uv add:*)", "Bash(git clone:*)", "Bash(git fetch:*)", "Bash(git pull:*)",
           "Bash(npm install:*)", "Bash(npm i:*)", "Read(~/Downloads/**)", "Read(~/.claude/**)", "Read(~/Documents/**)"]
+
+
+NO_NET_SHELL = ["curl *", "wget *", "pip install *", "pip3 install *", "uv pip install *", "uv add *", "git clone *",
+                "git fetch *", "git pull *", "npm install *", "npm i *"]
 
 
 def setup_claude_sub(a, home):
@@ -130,7 +136,11 @@ def parse_pi(path, st):
 
 def setup_opencode(a, home):
     cfg = home / "opencode.json"
-    cfg.write_text(json.dumps({"$schema": "https://opencode.ai/config.json", "autoupdate": False, "share": "disabled",
+    # BENCH_NO_NET (bug-fix suite): no web tools and no network commands, as pi's sprint extension and the
+    # claude harnesses do, since a fetch of upstream code could leak the fix
+    nonet = {"tools": {"webfetch": False, "websearch": False},
+             "permission": {"webfetch": "deny", "bash": {c: "deny" for c in NO_NET_SHELL}}} if os.environ.get("BENCH_NO_NET") else {}
+    cfg.write_text(json.dumps({"$schema": "https://opencode.ai/config.json", "autoupdate": False, "share": "disabled", **nonet,
                                "model": f"local/{a.model}", "provider": {"local": {
                                    "npm": "@ai-sdk/openai-compatible", "name": "local",
                                    "options": {"baseURL": a.base_url.rstrip("/") + "/v1", "apiKey": "local"},
@@ -168,6 +178,38 @@ def parse_opencode(path, st):
 HARNESSES = {"claude": (setup_claude, cmd_claude, parse_claude), "pi": (setup_pi, cmd_pi, parse_pi),
              "claude-sub": (setup_claude_sub, cmd_claude_sub, parse_claude),
              "opencode": (setup_opencode, cmd_opencode, parse_opencode)}
+
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def seatbelt(run: Path, sys_tmp=None) -> str:
+    """A macOS sandbox profile for one attempt (BENCH_SANDBOX=1, the bug-fix suite). The agent may read and write only
+    its own attempt folder (its TMPDIR is moved there too), and read the runtimes it needs under the user's home (node,
+    Python, the harness binaries, the sprint extension). Everything else under the home folder is unreadable (the task
+    cache with the hidden tests, package caches holding newer releases of the projects under test, the user's own
+    files), and so are /tmp and the system temp folder, where earlier attempts left upstream copies and fix scripts,
+    and the other attempts' folders. A model searched the whole disk for a fixed upstream copy and found one in a package
+    cache (2026-12-03), so blocking commands by pattern was not enough."""
+    real = lambda p: os.path.realpath(str(p))
+    home, run = real(Path.home()), real(run)
+    tmp = " ".join(f'(subpath "{real(p)}")' for p in {"/tmp", "/var/tmp", sys_tmp or "/tmp"})
+    sub = lambda *ps: " ".join(f'(subpath "{real(p)}")' for p in ps)
+    runtimes = sub(Path.home() / ".local/bin", Path.home() / ".local/share/fnm", Path.home() / ".local/state/fnm_multishells",
+                   Path.home() / ".local/share/uv/python", Path.home() / ".local/share/claude",
+                   REPO / ".local/tools/harness", REPO / "sprint/pi-extension")
+    log = os.environ.get("SPRINT_LOG")
+    return "\n".join([
+        "(version 1)", "(allow default)",
+        # no network but the local model server (and local sockets): a fetch of upstream code could leak the fix
+        '(deny network-outbound)', '(allow network-outbound (remote ip "localhost:*") (remote unix-socket))',
+        f'(deny file-read-data file-write* (subpath "{home}") {tmp})',
+        f"(allow file-read-data {runtimes})",
+        f'(allow file-read-data file-write* (subpath "{run}"))',
+        # /usr/bin/git and other Xcode shims keep a lookup cache in the per-user temp folder, whatever TMPDIR says
+        *([f'(allow file-read-data file-write* (regex #"^{re.escape(real(sys_tmp))}/xcrun_db"))'] if sys_tmp else []),
+        *([f'(allow file-write* (literal "{real(log)}"))'] if log else []),
+    ])
 
 
 def kill_in_dir(root: Path) -> None:
@@ -233,6 +275,9 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_", "ANTHROPIC_"))}
     env.update({"HOME": str(home), "PWD": str(ws), **extra})   # PWD too: some harnesses trust it over the real cwd
     st["ws"] = str(ws)
+    if os.environ.get("BENCH_SANDBOX"):   # the sandbox shuts the system temp folders: give the agent its own
+        (run / "tmp").mkdir()
+        env["TMPDIR"] = env["CLAUDE_CODE_TMPDIR"] = str(run / "tmp")   # Claude Code ignores TMPDIR
 
     rows = []
     for i, prompt in enumerate(turns, 1):
@@ -241,7 +286,10 @@ def main():
         with open(out, "w") as fo, open(run / f"turn{i}.stderr", "w") as fe:
             # Own process group: on timeout (and after the turn) kill everything the agent started too. Killing only
             # the harness left a model's runaway test scripts running for hours (one grew to 66 GB).
-            proc = subprocess.Popen(cmd(a, st, i, prompt), cwd=ws, env=env, stdin=subprocess.DEVNULL, stdout=fo,
+            argv = cmd(a, st, i, prompt)
+            if os.environ.get("BENCH_SANDBOX"):
+                argv = ["/usr/bin/sandbox-exec", "-p", seatbelt(run, os.environ.get("TMPDIR")), *argv]
+            proc = subprocess.Popen(argv, cwd=ws, env=env, stdin=subprocess.DEVNULL, stdout=fo,
                                     stderr=fe, start_new_session=True)
             try:
                 rc = proc.wait(timeout=a.timeout)

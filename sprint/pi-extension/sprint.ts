@@ -9,6 +9,10 @@
  *   trim     keep a bash output to SPRINT_TRIM_BYTES (default 12000): the head and the tail, where errors and
  *            test summaries are. pi's own cap is 50 KB, which stays in context for the rest of the session and
  *            slows every later decode step
+ *   clock    (opt-in) tell the agent how much of its time is gone: at 40%, 60% and 80% of SPRINT_CLOCK_MIN
+ *            minutes (default 15, the bug-fix cap) a one-line note is added to the next tool result, asking it to
+ *            stop once its fix works. Some models (Flint 1.1) keep verifying long after the fix is in place.
+ *            Only the newest message changes, so the engine's prompt cache is untouched.
  *
  * SPRINT_LOG: a file that gets one JSON line per action taken (load, block, timeout, trim), counts only, no text.
  *
@@ -20,6 +24,25 @@ import { type ExtensionAPI, isToolCallEventType } from "@earendil-works/pi-codin
 const enabled = new Set((process.env.SPRINT_POLICIES ?? "timeout,noscan,noweb,trim").split(",").map((s) => s.trim()));
 const TIMEOUT = Number(process.env.SPRINT_BASH_TIMEOUT ?? 120);
 const TRIM = Number(process.env.SPRINT_TRIM_BYTES ?? 12000);
+const CLOCK_MIN = Number(process.env.SPRINT_CLOCK_MIN ?? 15);
+const START = Date.now();   // pi runs one process per attempt: loading the extension starts the clock
+const MARKS: [number, string][] = [
+  [0.4, "Once your fix works on your reproduction, stop and reply. Do not run broad test suites or add extra checks."],
+  [0.6, "If your fix works, reply now."],
+  [0.8, "The attempt ends soon. Make sure your fix is in place and reply now."],
+];
+let marksDone = 0;
+function clockNote(): string | null {
+  if (!enabled.has("clock")) return null;
+  const used = (Date.now() - START) / 60000;
+  let note: string | null = null;
+  while (marksDone < MARKS.length && used >= MARKS[marksDone][0] * CLOCK_MIN) {
+    note = `[Time check: ${Math.floor(used)} of ${CLOCK_MIN} minutes used. ${MARKS[marksDone][1]}]`;
+    marksDone++;
+  }
+  if (note) log("clock", { minutes: Math.round(used * 10) / 10, mark: marksDone });
+  return note;
+}
 function log(action: string, extra: Record<string, unknown> = {}) {
   if (process.env.SPRINT_LOG) appendFileSync(process.env.SPRINT_LOG, JSON.stringify({ t: Date.now() / 1000, action, ...extra }) + "\n");
 }
@@ -62,17 +85,24 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("tool_result", async (event) => {
-    if (!enabled.has("trim") || event.toolName !== "bash") return;
-    const parts = event.content ?? [];
-    const text = parts.map((p: any) => (p.type === "text" ? p.text : "")).join("");
-    const bytes = Buffer.byteLength(text);
-    if (bytes <= TRIM || parts.some((p: any) => p.type !== "text")) return;
-    const head = text.slice(0, Math.floor(TRIM / 3));
-    const tail = text.slice(text.length - Math.floor((2 * TRIM) / 3));
-    const cut = text.length - head.length - tail.length;
-    log("trim", { chars: text.length, cut });
-    return {
-      content: [{ type: "text", text: `${head}\n[... ${cut} characters cut by sprint; narrow the command (grep, head, tail, -q) to see them ...]\n${tail}` }],
-    };
+    let parts: any[] = event.content ?? [];
+    let changed = false;
+    if (enabled.has("trim") && event.toolName === "bash" && parts.every((p: any) => p.type === "text")) {
+      const text = parts.map((p: any) => p.text).join("");
+      if (Buffer.byteLength(text) > TRIM) {
+        const head = text.slice(0, Math.floor(TRIM / 3));
+        const tail = text.slice(text.length - Math.floor((2 * TRIM) / 3));
+        const cut = text.length - head.length - tail.length;
+        log("trim", { chars: text.length, cut });
+        parts = [{ type: "text", text: `${head}\n[... ${cut} characters cut by sprint; narrow the command (grep, head, tail, -q) to see them ...]\n${tail}` }];
+        changed = true;
+      }
+    }
+    const note = clockNote();
+    if (note) {
+      parts = [...parts, { type: "text", text: `\n${note}` }];
+      changed = true;
+    }
+    if (changed) return { content: parts };
   });
 }
