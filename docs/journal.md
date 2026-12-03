@@ -226,6 +226,11 @@ page under [findings/](findings/).
   Code against the local server 5/11 at 30.4. Same engine speed under all three (~110 tok/s). No-go for Flint.
 - KAT-Ornith rerun under the sandbox with the sprint config: 9/11 at 11.7 min per solved task (8/11 at 12.7
   before). Its result holds without disk access.
+- MiniCPM5-15B-A2.5B screened on speed only: about 100-120 tok/s on a short prompt, 30-36 at 65-80K of context,
+  the same on stock llama.cpp, MLX and the maker's fork. No-go against KAT-Ornith on Splash; no hard-set run.
+- Splash 1.7.4 -> 1.7.5, oMLX 0.8.3 -> 0.8.5rc2, Strata engine 0.1.70 -> 0.1.72. KAT-Ornith rerun on Splash 1.7.5:
+  173.8 tok/s (178.3 before), 7/11 at 14.3 min per solved task (9/11 at 11.7). No engine gain; the solve gap is
+  inside run-to-run noise (8, 9, 7 of 11 over three runs of this config).
 
 ## Open threads
 

@@ -269,3 +269,46 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   cap; 178 tok/s, 5.9 tokens per draft cycle, 98.7% cache hit. 4 attempts tried a scan, a home-folder path or curl;
   all denied, and no transcript names an upstream copy. KAT-Ornith's result holds without disk access: it stays
   the sprint model.
+- 2026-12-03 `kat-think256-hard` started 19:29: bet 1 of the 'much faster' push. KAT-Ornith, sprint config, sandboxed, but thinking after a plain tool result capped at 256 tokens instead of 1024 (`adaptive:8192/256`). Why: KAT-Ornith spends 137 requests and 75K output tokens per attempt; thinking is 62% of output, 3/4 of it in plain-result turns, whose top 10% hit the 1024 cap. Go if solves hold (9/11) and time per solved task drops 15%+.
+- 2026-12-03 `kat-think256-hard` stopped 21:09 on the user's call after 9 tasks: 6/9 solved in 94 min vs 7/9 in 85 min for `kat-sandbox-hard` on the same tasks; ~178 vs ~137 requests per attempt (less thinking per step, more steps). No-go; 1024 stays. Logs in .local/sprint/aborted-think256. Next model: openbmb/MiniCPM5-15B-A2.5B.
+- 2026-12-03 MiniCPM5-15B-A2.5B screen (openbmb, Apache-2.0, released 2026-11-18): 15B MoE, 2.5B active (16 of 160
+  experts plus 1 shared), 28 layers, hidden 2048, 2 KV heads (small KV cache), gated attention, 512K context.
+  Vendor figures (internal, thinking mode): SWE-bench Verified 68.4 (Qwen3.6-35B-A3B 67.8, Qwen3.6-27B 70.7, Muse
+  Glimmer 72.0), SWE-bench Pro Verified 52.2 (best in its table), Terminal-Bench 2.1 50.2. Official Q4_K_M GGUF
+  9.1 GB and a DSpark draft GGUF 0.86 GB (up to 7 draft tokens). Runtime: Splash 1.7.4 has no MiniCPM5 family and
+  no DSpark; it needs upstream llama.cpp b12847 or later (`--spec-type draft-dspark`), which is newer than the
+  latest release (v1.1.0 is 73 commits behind it). Downloading Q4_K_M and the draft to ~/models/minicpm5; llama.cpp
+  b12847 cloned to .local/tools, build pending the user's permission.
+- 2026-12-03 MiniCPM5 speed (llama.cpp b12847 built in .local/tools with the user's go, Metal, flash attention,
+  Q4_K_M, one request at a time). llama-bench decode: 122 tok/s empty, 86 at 8K, 51 at 32K, 31 at 64K; KAT-Ornith
+  on the same build 88, 81, 65, 53 (its linear-attention layers hold up with context; MiniCPM5 attends fully in
+  all 28 layers). Replaying a real KAT-Ornith agent session cut at 7K/21K/43K/81K tokens, no draft: MiniCPM5 95,
+  64, 44, 29 tok/s, new-prompt prefill 1713/965/548/314 tok/s; KAT-Ornith on llama.cpp 82, 72, 61, 47 and
+  1533/1258/915/616. The DSpark draft makes it slower everywhere: on a fresh coding prompt 95 (greedy) and 69
+  (temperature 1) vs 120 without it at 7 draft tokens, 104-113 at 2-4 (35% / 21% of drafted tokens accepted); on
+  the agent replay 9-72 tok/s. KAT-Ornith on Splash with its DFlash2 draft runs ~178 tok/s across whole sessions.
+  Verdict: no-go on speed with today's runtimes: agent sessions reach 40-110K tokens, where MiniCPM5 decodes at a
+  sixth of KAT-Ornith-on-Splash's speed. Hard-set run not started. Revisit if Splash adds the family or a runtime
+  speeds up its long-context attention.
+- 2026-12-03 MiniCPM5 retest on the maker's Apple builds (user's go). Same agent-session replay at 6K/20K/42K/80K
+  tokens. MLX 4-bit on mlx-vlm main (private venv in .local/tools): decode 92, 69, 52, 36 tok/s, whole-prompt
+  prefill 1030-1785 tok/s (955 at 80K); stock llama.cpp gave 95, 64, 44, 29. Fresh coding prompt on MLX: 106 tok/s
+  greedy, 104 at temperature 1; with the DSpark draft 116 and 90 (43-57% of drafted tokens accepted, ~2.4-3.1
+  tokens per round). The llama.cpp-omni fork (LCO repack) has no server target; its llama-bench gives 118, 83,
+  52, 33 tok/s at 0/8K/32K/64K, the same as stock. Three engines agree: ~100-120 tok/s short, ~30-36 at 65-80K.
+  The falloff is the model (full attention in 28 layers), not the runtime. Verdict unchanged: no-go on speed
+  against KAT-Ornith on Splash (~178 tok/s across sessions).
+- 2026-12-03 runtime releases: Splash 1.7.5 (2026-12-02; installed 1.7.4): more reliable tool calls, MoE decode
+  kernel gains (up to 13% less GPU time on a 10-core M4 benchmark), less prefill scratch memory; no MiniCPM5.
+  oMLX 0.8.4 stable / 0.8.5rc2 (installed 0.8.3): Qwen3.6/3.8 decode up to 20% faster with MTP or DFlash,
+  experimental Transformers engine; no MiniCPM5 engine. Strata engine 0.1.72 available (installed 0.1.70).
+  None upgraded yet.
+- 2026-12-03 upgraded Splash 1.7.4 -> 1.7.5, oMLX 0.8.3 -> 0.8.5rc2 (the tap's current version, a release candidate), Strata engine 0.1.70 -> 0.1.72 (user's go). ~/models/minicpm5 and ~/models/caveling deleted. `kat-splash175-hard` started 22:12: KAT-Ornith, sprint config, sandboxed, as `kat-sandbox-hard` (9/11, 11.7 min) but on Splash 1.7.5.
+- 2026-12-03 `kat-splash175-hard` done (22:13-23:56): 7/11 at 14.3 min per solved task, 100.2 min total
+  (`kat-sandbox-hard` on 1.7.4: 9/11, 11.7, 105.6). Engine: 173.8 tok/s weighted (178.3), 5.64 tokens per draft
+  cycle (5.94), cache hit 98.9% (98.7%), 1601 requests (1508), 793K generated tokens (829K). No engine gain on
+  this model and Mac. Lost sqlglot-9293 and black-5610, and both runs fail networkx-8938 and sympy-31087; two of
+  the fails ended on their own with a wrong fix (networkx 12/13 tests, sqlglot-9293). One run each, and three
+  KAT-Ornith runs of this config now read 8, 9 and 7 of 11, so the solve gap is inside run-to-run noise. Audit: 3
+  flagged calls (pip install, npm install, find /), all denied; no path outside the workspace. Swap flat at
+  2.27 GB. Verdict: keep 1.7.5 (not slower beyond noise, tool-call fixes), no speed claim.
