@@ -382,4 +382,17 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   Verdict: IQ4_XS is faster per token (+22-32%) but takes more steps (1252 and 1408 requests against 904 and
   1091) and solves 8 against 9: keep UD-Q4_K_M. Clock: 12.1 against 15.8 min on IQ4_XS, one run each; worth a
   Q4_K_M + clock run. oMLX weights: file 5 of 7 failed mid-way at ~1 MB/s; a resume job is running.
+- 2026-12-04 `qwen4-clock-hard` done (17:55-19:34): UD-Q4_K_M + clock: 9/11 at 10.6 min per solved task, 95.3 min
+  total; fails networkx-8938 (614 s, 12/13 tests) and sympy-31087 (cap); 2 attempts at the cap. 141.5 tok/s,
+  5.18 tokens per cycle, 1126 requests, 590K output tokens, 106 tool calls per attempt, 16 clock marks; model
+  time 92% of wall. On the 9 tasks the three Q4_K_M runs solved: 62.8 / 80.3 min (no clock), 70.1 (clock).
+  Audit: 3 flagged calls: one `find /` blocked; one `ls` of the sandbox home's harness tool folder (package names
+  only) and one `ls ~/.cache` (empty), both in attempts that failed; `pip download` not found. Swap 2.07 GB.
+  Verdict: the clock neither helps nor hurts Q4_K_M inside the run-to-run spread. Three Q4_K_M runs: 9/11 each.
+- 2026-12-04 oMLX 0.8.5 cross-check not done. mlx-community/Qwen4-35B-A3B-oQ4e-mtp (35 GB) is in
+  ~/models/qwen4-mlx, sizes checked. With `trust_remote_code` and `mtp_enabled` set in a throwaway base path the
+  server starts and enables Lightning MTP, then the load fails: "requires ... xgrammar". Installing it into the
+  Homebrew oMLX environment was denied by the permission classifier; left for the user
+  (`/opt/homebrew/Cellar/omlx/0.8.5/libexec/bin/python3.11 -m pip install xgrammar`). The repo's four Python
+  files were screened first: no network, subprocess or eval use.
 
