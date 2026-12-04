@@ -22,7 +22,7 @@ bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old
 
 | Model | Solved | 95% interval | Limit | Median time |
 |---|---|---|---|---|
-| **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6 (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **19/21** | 71–97% | 0 | 1.5 min |
+| **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6 (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **39/42** (19 + 20) | 81–98% | 0 | 1.5 min |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **36/42** (18 + 18) | 72–93% | 6 | 5.2 min |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **36/42** (17 + 19) | 72–93% | 8 | 7.4 min |
 | **Inkling-2-Mini-Fast UD-Q8_K_XL**, thinking on | **35/42** (19 + 16) | 69–92% | 9 | 5.4 min |
@@ -106,7 +106,7 @@ Xiaomi's MiMo-V2.6-Distill-Qwen-9B (not on the main set) on llama.cpp, since Spl
 
 | Use | Pick | Why |
 |---|---|---|
-| Fixing real bugs | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB), then **KAT-Ornith-HERO-35B-A3B** (21.7 GB) or **Tiel-Coder-35B-A3B** (21 GB) | Qwen4: 9 of 11 hard bugs in three runs and 19 of 21 on the main set, one attempt at a time (KAT-Ornith there: 9 and 7, and 17). The other two, 4 attempts at once: 36 of 42 each on 21 real upstream bugs, and 11 and 10 of 22 on the 11 hard ones, twice Inkling-2-Mini-Fast Q8's 5 (35 of 42 on the main set). Tiel is the steadier on the main set (18 both runs, 5.2 min median); KAT-Ornith fixes bugs the others miss. Under 10 GB: Ternary Bonsai 2.5 PQ2_0 (7.5 GB), 17 of 21 on the main set but 3 of 22 on the hard set |
+| Fixing real bugs | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB), then **KAT-Ornith-HERO-35B-A3B** (21.7 GB) or **Tiel-Coder-35B-A3B** (21 GB) | Qwen4: 9 of 11 hard bugs in three runs and 39 of 42 on the main set, one attempt at a time (KAT-Ornith there: 9 and 7, and 17). The other two, 4 attempts at once: 36 of 42 each on 21 real upstream bugs, and 11 and 10 of 22 on the 11 hard ones, twice Inkling-2-Mini-Fast Q8's 5 (35 of 42 on the main set). Tiel is the steadier on the main set (18 both runs, 5.2 min median); KAT-Ornith fixes bugs the others miss. Under 10 GB: Ternary Bonsai 2.5 PQ2_0 (7.5 GB), 17 of 21 on the main set but 3 of 22 on the hard set |
 | Long agent sessions and thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | All 4 bugs fixed in the 213K-token long session (Swift-1.5 and ISTA Q2_0). Swift-1.5: 20 min for it, 120 tok/s at a 250K prompt. ISTA Q2_0: 23 min, 104 tok/s, 8 of 8 issues in both Cline runs. Coder: 7 of 8, 18/18 on security |
 | Long sessions in the pi harness, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | All 4 long-session bugs in 8.6 min, less than half Flash-Next's 20–23 min: far fewer steps (57 requests, 15K tokens written; Swift-1.5: 169, 106K). Trained for pi: the base 27B took 14.5 min and twice the requests. Reviews weaker: 4–5 of 8 issues. One run |
 | Fast agent for short tasks | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s. Only fast model with 6 of 8 issues in both Cline runs (52–79 s). 145 tok/s at a 250K prompt |
@@ -124,12 +124,13 @@ compare with each other and not with the tables above (4 attempts at once).
 
 | Model | Hard set (11) | Min per solved bug | Main set (21) | Min per solved bug |
 |---|---|---|---|---|
-| **Qwen4-35B-A3B UD-Q4_K_M** | **9, 9, 9** | 10.3, 12.3, 10.6 | **19** | 2.7 |
+| **Qwen4-35B-A3B UD-Q4_K_M** | **9, 9, 9** | 10.3, 12.3, 10.6 | **19, 20** | 2.7, 2.6 |
 | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M | 9, 7 | 11.7, 14.3 | 17 | 4.5 |
 | Qwen4-35B-A3B UD-IQ4_XS | 8, 8 | 12.1, 15.8 | — | — |
 
 - **Qwen4 is the steadiest**: 9 of 11 in all three hard-set runs (one with the clock policy), failing
-  networkx-8938 and sympy-31087 each time. On the main set it fails isort-2750 and black-5686. One main-set run.
+  networkx-8938 and sympy-31087 each time. On the main set it fails isort-2750 and black-5686 in run 1 and
+  black-5634 in run 2 (which also broke one other test).
 - **It wins on steps, not on speed.** It decodes at ~135 tok/s against ~176 for KAT-Ornith (4.5 against 5.8
   accepted tokens per draft cycle) but needs about 60% of the requests per attempt.
 - **The smaller quant is not a shortcut.** UD-IQ4_XS decodes 22–32% faster and takes more steps: 8 of 11 twice.

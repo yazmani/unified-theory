@@ -1,0 +1,22 @@
+{
+ "label": "sprint-qwen4-main-2",
+ "requests": 874,
+ "generated_tokens": 305521,
+ "decode_peak_tps": 416.3,
+ "decode_median_tps": 136.6,
+ "decode_weighted_tps": 145.0,
+ "decode_share_over_100": 0.92,
+ "prefill_peak_tps": 2752,
+ "prefill_mean_tps": 2088,
+ "prefill_mean_tps_2k_plus": 2443,
+ "prefix_cache_hit": 0.973,
+ "ttft_p50_s": 0.3,
+ "ttft_p95_s": 0.9,
+ "largest_prompt": {
+  "input": 114358,
+  "cached": 113696,
+  "ttft_s": 0.4,
+  "decode_tps": 200.2
+ },
+ "accept_tokens_per_cycle": 4.78
+}

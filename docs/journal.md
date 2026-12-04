@@ -257,6 +257,8 @@ page under [findings/](findings/).
   environment, and Trust Remote Code): 66-91 tok/s on the same replay, about half of Splash.
 - Qwen4 UD-Q4_K_M on the main bug-fix set, sprint config, sandboxed, one at a time: 19/21 at 2.7 min per solved
   task (KAT-Ornith 17/21 at 4.5, Caveling 18/21 at 4.6 in the same setup). Fails isort-2750 and black-5686.
+  Second run: 20/21 at 2.6 min (fails black-5634). 39/42 over both; the tables in the README and the model
+  findings now carry Qwen4 rows (speed bench: 174 tok/s, long answer 13 s, mini-eval 10/10).
 
 ## Open threads
 

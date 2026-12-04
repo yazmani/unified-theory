@@ -408,4 +408,9 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   26.0 / 28.4 / 42.2 min. 36 tool calls per attempt (68 / 38), 741 requests, 280K output tokens, 130.7 tok/s,
   4.23 tokens per cycle, cache hit 96.8%. Audit: 2 flagged calls, a `find /` with an `ls` of the sandbox home's
   tool folder and a `pip install`; the extension log shows 2 scan blocks and 1 network block. Swap 2.06 GB.
+- 2026-12-04 standard speed bench for Qwen4 UD-Q4_K_M on Splash 1.7.6 (`s176-qwen4-q4km`, effort none): decode
+  174 tok/s median (146-205 by prompt), long answer 12.6 s, mini-eval 10/10.
+- 2026-12-04 `qwen4-main-2` done (21:10-22:03): 20/21 at 2.6 min per solved task, 52.8 min total, 0 at the cap;
+  fails black-5634 (1/2 tests, 1 other test broken). 145.0 tok/s, 4.78 tokens per cycle, 874 requests, 43 tool
+  calls per attempt. Audit: 1 `find /`, blocked. Two main-set runs: 39/42 (19 + 20), 95% interval 81-98%.
 
