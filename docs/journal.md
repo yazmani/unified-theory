@@ -253,8 +253,8 @@ page under [findings/](findings/).
   each: IQ4_XS solves 8 and 8, Q4_K_M 9 and 9, in fewer steps. Q4_K_M stays the pick; the clock looks useful
   (12.1 against 15.8 min, one run each).
 - Qwen4 UD-Q4_K_M with the clock policy: 9/11 at 10.6 min per solved task. Three Q4_K_M runs now: 9/11 each, at
-  10.3, 12.3 and 10.6 min. oMLX 0.8.5 with the MLX MTP build was not measured: the model's loader needs the
-  `xgrammar` package, which the Homebrew oMLX does not ship.
+  10.3, 12.3 and 10.6 min. oMLX 0.8.5 with the MLX MTP build (it needs `xgrammar` added to the Homebrew oMLX
+  environment, and Trust Remote Code): 66-91 tok/s on the same replay, about half of Splash.
 
 ## Open threads
 

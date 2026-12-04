@@ -395,4 +395,10 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   Homebrew oMLX environment was denied by the permission classifier; left for the user
   (`/opt/homebrew/Cellar/omlx/0.8.5/libexec/bin/python3.11 -m pip install xgrammar`). The repo's four Python
   files were screened first: no network, subprocess or eval use.
+- 2026-12-04 oMLX 0.8.5 cross-check done after the user approved installing `xgrammar` into its environment.
+  mlx-community/Qwen4-35B-A3B-oQ4e-mtp, `trust_remote_code` + `mtp_enabled`, same replay (2K/14K/45K/81K,
+  cold-warm tok/s): 91-91 / 78-82 / 43-82 / 66-73, fresh code 94; MTP gives 1.8-2.6 tokens per cycle at 74-88%
+  acceptance; prefill 2.3-3.7K tok/s; free memory fell to 31%, swap flat. Splash (99-289) stays about twice as
+  fast. Speed hunt closed: Splash 1.7.6 + UD-Q4_K_M + DFlash2 draft is the pick. Note: `pkill -f "omlx serve"`
+  does not match the server (its process title is `omlx-server`); stop it by PID.
 
