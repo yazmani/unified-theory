@@ -341,3 +341,19 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   (`kat-sandbox-hard`). Audit: 4 attempts tried `find /` or `~/.cache` for other copies of the package, all denied
   by the extension or the sandbox; writes to /tmp denied; no outside path was read. Swap flat at 1.42 GB.
   One run: a second run (`qwen4-hard-2`) follows to size the noise.
+- 2026-12-04 `qwen4-hard-2` done (11:48-13:39): 9/11 again, 12.3 min per solved task, 110.3 min total; 135.8
+  tok/s, 4.68 tokens per cycle, 99 requests per attempt. Three of the solves ran to the 15-min cap with the fix
+  already in place. Audit clean (0 flags). Two runs: 9/11 both, 10.3 and 12.3 min (KAT-Ornith 9/11 and 7/11,
+  11.7 and 14.3).
+- 2026-12-04 speed hunt after a public report of 319.6 tok/s for Qwen4 on an RTX 3090 (a Strata fork with new
+  CUDA kernels, UD-IQ4_XS, native MTP; 181 tok/s there without MTP). Replay of the largest captured `qwen4-hard`
+  request at 2K/14K/45K/81K prompt tokens, Splash 1.7.6, 500 output tokens, twice each:
+  UD-Q4_K_M 173-289 / 109-114 / 147-153 / 99-102 tok/s, fresh code prompt 184; UD-IQ4_XS 188-199 / 115-117 /
+  176-178 / 120-128, fresh 208. Speed follows the accepted tokens per cycle (2.7-8.2); one 8-row verify step costs
+  24.2 ms on Q4_K_M and 21.9 ms on IQ4_XS (-10%). IQ4_XS with the table in RAM (`--ple-memory off`) and
+  temperature 0.6: 148-220 / 134-135 / 150-164 / 122-137, fresh 200: at most +10-15%, inside the spread. Prefill
+  2.2-5.3K tok/s on all. Strata 0.2.25 (engine 0.1.73) on this Mac does not know Qwen4 (`models import --plan`
+  refuses the GGUF; only Qwen3.8-Flash-Next is offered), so the report's fork does not apply here. Other Mac
+  figures in public: llama.cpp 91 tok/s on an M5 Max, 118-128 with MTP; oMLX with MTP ~193 on an M5 Ultra.
+  Next: `qwen4-iq4xs-clock-hard` (IQ4_XS + the clock policy, since 3 solves idled to the cap), then oMLX 0.8.5
+  with the MTP build as a cross-check.
