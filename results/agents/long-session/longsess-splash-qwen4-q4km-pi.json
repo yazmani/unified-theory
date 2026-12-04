@@ -1,0 +1,72 @@
+{
+ "label": "splash-qwen4-q4km-longsess-pi",
+ "harness": "pi",
+ "model": "gpt-4o",
+ "base_url": "http://127.0.0.1:8000",
+ "context": 262144,
+ "when": "2026-12-05 00:06:45",
+ "turns": 6,
+ "total_wall_s": 352.8,
+ "rows": [
+  {
+   "turn": 1,
+   "wall_s": 55.3,
+   "rc": 0,
+   "stop": "stop",
+   "tool_calls": 12,
+   "answer_chars": 8028,
+   "prompt_tokens": 323447,
+   "cached_tokens": 246400
+  },
+  {
+   "turn": 2,
+   "wall_s": 67.1,
+   "rc": 0,
+   "stop": "stop",
+   "tool_calls": 14,
+   "answer_chars": 1066,
+   "prompt_tokens": 1254795,
+   "cached_tokens": 1245536
+  },
+  {
+   "turn": 3,
+   "wall_s": 100.8,
+   "rc": 0,
+   "stop": "stop",
+   "tool_calls": 16,
+   "answer_chars": 1485,
+   "prompt_tokens": 1645388,
+   "cached_tokens": 1631520
+  },
+  {
+   "turn": 4,
+   "wall_s": 16.8,
+   "rc": 0,
+   "stop": "stop",
+   "tool_calls": 5,
+   "answer_chars": 888,
+   "prompt_tokens": 615850,
+   "cached_tokens": 613120
+  },
+  {
+   "turn": 5,
+   "wall_s": 99.7,
+   "rc": 0,
+   "stop": "stop",
+   "tool_calls": 14,
+   "answer_chars": 1882,
+   "prompt_tokens": 1685877,
+   "cached_tokens": 1669280
+  },
+  {
+   "turn": 6,
+   "wall_s": 13.1,
+   "rc": 0,
+   "stop": "stop",
+   "tool_calls": 2,
+   "answer_chars": 880,
+   "prompt_tokens": 362175,
+   "cached_tokens": 360256
+  }
+ ]
+}

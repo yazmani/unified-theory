@@ -22,6 +22,7 @@ off long thinking; both were fixed before the results below.
 
 | Model | Runtime | Flaws found (of 18) | Clean judged clean (of 3) |
 |---|---|---|---|
+| Qwen4-35B-A3B UD-Q4_K_M (2026-12-05) | Splash 1.7.6 | **18** | 3 |
 | Qwen3.8-Flash-Next GSQ-RCO Coder | Splash | **18** | 3 |
 | Qwen-AgentWorld-35B-A3B | Splash | **18** | 3 |
 | Tiel-Coder oQ4e-MTP | oMLX | **18** | 3 |

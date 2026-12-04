@@ -7,17 +7,17 @@ caching and the agent harness each changed session times by 2–6×. The name re
 
 ## Findings
 
-| Question | Answer (2026-12-04) | Details |
+| Question | Answer (2026-12-05) | Details |
 |---|---|---|
 | Which model fixes real bugs best? | **Qwen4-35B-A3B** (UD-Q4_K_M): 39 of 42 on 21 real upstream bugs and 27 of 33 on 11 harder ones, graded by upstream's hidden tests. Next: **KAT-Ornith-HERO** and **Tiel-Coder** (36 of 42 each). Under 10 GB: **Ternary Bonsai 2.5** (17 of 21) | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
-| Best model for long agent sessions and review? | **Qwen3.8-Flash-Next on Splash** at 256K: all 4 bugs fixed in a 213K-token session, 7–8 of 8 review issues. Fastest in pi: **Qwen3.8-27B-pi-adapted** (same 4 bugs in 8.6 min, weaker reviews) | [models](docs/findings/models.md) |
-| Fastest good agent for short tasks? | **KAT-Ornith-HERO-35B-A3B on Splash**: 235 tok/s, Cline session 52–79 s, 6 of 8 review issues | [models](docs/findings/models.md) |
+| Best model for long agent sessions and review? | **Qwen4-35B-A3B**: all 4 long-session bugs in 5.9 min (the fastest), 7 of 8 review issues in a 58 s Cline session, one run each. Most thorough review: **Qwen3.8-Flash-Next** (8 of 8, at 280–350 s) | [models](docs/findings/models.md) |
+| Fastest good agent for short tasks? | **KAT-Ornith-HERO-35B-A3B on Splash** at 22 GB: 235 tok/s, Cline session 52–79 s, 6 of 8 review issues. Qwen4 matches it at 35 GB | [models](docs/findings/models.md) |
 | Best dense model? | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB): 96 tok/s, but slow past ~64K context. On real bugs **Ternary Bonsai 2.5** (7.5 GB) did better | [models](docs/findings/models.md) |
 | Fastest runtime? | **Splash**: ~2× llama.cpp, Strata and oMLX on the same model, when a matching drafter exists | [runtimes](docs/findings/runtimes.md) |
 | Does the harness matter? | Yes, 2–5× on the same model. Fastest on Splash: **pi** | [harnesses](docs/findings/harnesses.md) |
 | What matters most for agents? | **Prompt reuse across turns.** Without it every harness ran 2.5–5.7× slower. Then the number of steps the model takes, more than tok/s | [strata-prompt-cache](docs/findings/strata-prompt-cache.md) · [sprint](sprint/README.md) |
-| Long context on 48 GB? | 256K fits; every model recalled 8 of 8 facts at 99–250K. Flash-Next keeps 81% of its decode speed at 250K, KAT-Ornith 62%; dense 27B models take 13–15 min to read 250K | [long-context](docs/findings/long-context.md) |
-| Best model for security review? | Any good coder: 16–18 of 18 planted flaws, no refusals. Uncensored builds scored no higher | [security-review](docs/findings/security-review.md) |
+| Long context on 48 GB? | 256K fits; every model recalled 8 of 8 facts at 99–250K. **Qwen4** reads 250K in 1.9 min, Flash-Next in 3.7, KAT-Ornith in 4.4; dense 27B models take 13–15 min | [long-context](docs/findings/long-context.md) |
+| Best model for security review? | Any good coder: 16–18 of 18 planted flaws, no refusals (Qwen4: 18). Uncensored builds scored no higher | [security-review](docs/findings/security-review.md) |
 
 Speed findings are solid. Review-issue counts come from one private project with 1–2 runs, so differences of 1–2
 are noise ([methodology](docs/methodology.md#agent-benchmarks)). The public bug-fix suite

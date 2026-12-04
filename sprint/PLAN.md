@@ -65,7 +65,7 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 ## Open
 
 - [ ] A persistent Python session tool, to cut the one-off probes (half of attempt time).
-- [ ] Qwen4 on the long session and the review task (Flash-Next is the current pick there).
+- [x] Qwen4 on the long session and the review task: 4/4 in 353 s; Cline 7 of 8 issues in 58 s (2026-12-05).
 - [ ] A drafter trained on the agent's own output: largest possible decode gain, largest effort.
 - [ ] Tiel-Coder in the sprint setup, for a like-for-like row.
 - [ ] Which part of `fast.md` does the work.

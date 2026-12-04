@@ -1,14 +1,15 @@
 # Which local model for coding on a 48 GB Mac?
 
-**Answer as of 2026-12-04.** M5 Pro (20-core GPU, 48 GB). Models ran on [Splash](runtimes.md), or on llama.cpp where
+**Answer as of 2026-12-05.** M5 Pro (20-core GPU, 48 GB). Models ran on [Splash](runtimes.md), or on llama.cpp where
 Splash has no drafter for them ([methodology](../methodology.md), [setup](../guides/splash.md)).
 
 | Use | Pick | Why |
 |---|---|---|
 | Fixing real bugs | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB) | 39 of 42 on the main set, 27 of 33 on the hard set. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
-| Long agent sessions and thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 4/4 bugs in the 213K-token long session; 7–8 of 8 review issues; 104–120 tok/s at a 250K prompt |
+| Long agent sessions and review | **Qwen4-35B-A3B** (UD-Q4_K_M) | Long session 4/4 in 5.9 min, the fastest; 7 of 8 review issues in a 58 s Cline session; reads 250K in 1.9 min; 18/18 on security. One run each |
+| Most thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 8 of 8 issues in both Cline runs (Q2_0), at 280–350 s per session; 4/4 in the long session in 20–23 min |
 | Long sessions in pi, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | The same 4 bugs in 8.6 min (Flash-Next 20–23 min) with a third of the requests. Reviews weaker: 4–5 of 8 |
-| Fast agent for short tasks | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s; 6 of 8 issues in both Cline runs (52–79 s) |
+| Fast agent for short tasks, 22 GB | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s; 6 of 8 issues in both Cline runs (52–79 s). Qwen4 matches the time and finds 7, at 35 GB |
 | Dense model, contexts under ~64K | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB) | 96 tok/s, 75 at 100K; 13 min to read 250K; too slow on real bugs |
 | Quick edits and commits | **Flint** or **Qwopus3.6-Coder** | Cline sessions of 42–63 s, but 1–4 issues |
 | Fewer refusals | **HauhauCS Qwen3.6-35B-A3B Aggressive** | 242 tok/s, security score equal to the best coders; fixes few real bugs |
@@ -92,6 +93,8 @@ budget 8K falling to 1K. Rows below share that setup.
 - **Steadiest**: 9 of 11 in all three hard-set runs, failing networkx-8938 and sympy-31087 each time.
 - **It wins on steps, not speed**: ~135 tok/s against ~176 for KAT-Ornith, with about 60% of the requests.
 - **The smaller quant is not a shortcut**: UD-IQ4_XS decodes 22–32% faster, takes more steps, solves 8.
+- **It is also strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security
+  18/18, the long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
 - **Other engines are slower for it**: Splash 99–289 tok/s on replayed agent prompts, oMLX 0.8.5 with MTP 66–91,
   llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.25 does not load it.
 
@@ -126,6 +129,7 @@ Two values in a cell are two runs. — means not run.
 
 | Model | Decode | Mini-eval | Cline | pi | Security | 100K |
 |---|---:|---|---|---|---|---|
+| **Qwen4-35B-A3B UD-Q4_K_M** (Splash 1.7.6, RadixArk DFlash2 drafter), thinking budget 8K | 174 | 10/10 | **58 s · 9/9 · 7** | 46 s · 9/9 · 5 | **18/18** · 3/3 | **2,404** / 189 · 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Q2_0**, 20 GB expert store, thinking budget 8K | 129 (130) | 8/10 | 280 s · 7/9 · **8** | — | 17/18 · 3/3 | 1,196 / 127 · 8/8 |
 | same, 14 GB expert store | 96 | 9/10 | 348 s · 9/9 · **8** | 204 s · 9/9 · 7 | — | — |
 | **Swift-1.5 Qwen3.8-Flash-Next GSQ-RCO Q2_0** (ukisai, 66.5 GB), 20 GB expert store, thinking budget 8K | 125 (134) | 10/10 | 352 s · 9/9 · 7 | — | — | 250K: 1,115 / 120 · 8/8 |
@@ -200,13 +204,14 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
 12. **The mini-eval does not rank models**: nearly all score 9–10/10.
 13. **Flash-Next is the pick at 256K**: it keeps 81% of its decode speed at a 250K prompt (KAT-Ornith 62%); the
     27B models take 13–15 min to read it ([long-context](long-context.md#why-flash-next-holds-up-model-structure)).
-14. **Every model fixed all 4 long-session bugs; the pi-trained 27B was fastest.**
+14. **Every model fixed all 4 long-session bugs; Qwen4 was fastest, then the pi-trained 27B.**
     [Long session](../../bench/long_session/README.md): Rich 14.3.4, read 9 modules, fix 4 real bugs, commit; pi on
     Splash at 256K.
 
     | Model | Session | Bugs fixed | Tests added | Largest prompt | Prompt from cache | Decode mean |
     |---|---|---|---|---|---|---|
-    | Qwen3.8-27B-pi-adapted Q4_K_M, thinking off | **515 s** | **4/4** | 4 | 107K (TTFT 0.8 s, 46 tok/s) | 98% | 53 tok/s |
+    | **Qwen4-35B-A3B UD-Q4_K_M**, thinking budget 8K (Splash 1.7.6, 2026-12-05) | **353 s** | **4/4** | 5 | 122K (TTFT 0.6 s, 153 tok/s) | 96%‡ | 123 tok/s‡ |
+    | Qwen3.8-27B-pi-adapted Q4_K_M, thinking off | 515 s | **4/4** | 4 | 107K (TTFT 0.8 s, 46 tok/s) | 98% | 53 tok/s |
     | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M, thinking budget 8K | 566 s | **4/4** | 5 | 128K (TTFT 0.8 s, 109 tok/s) | 97% | 134 tok/s |
     | same, through oMLX + Splash | 754 s | **4/4** | 6 | 172K (TTFT 0.2 s, 109 tok/s) | 99% | 121 tok/s |
     | Qwen3.8-27B base (no adapter) Q4_K_M, thinking off | 872 s | **4/4** | 4 | 136K (TTFT 0.9 s, 47 tok/s) | 99% | 54 tok/s |
@@ -214,7 +219,9 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
     | Swift-1.5 Flash-Next Q2_0 | 1,202 s | **4/4** | 7 | — | 97% | 86 tok/s |
     | ISTA Flash-Next Q2_0 | 1,367 s | **4/4** | 23 | 213K (TTFT 0.9 s, 90 tok/s) | 99% | 79 tok/s |
 
-    The 27B models decode at half Flash-Next's speed and finished first because they did less: pi-adapted made 57
+    ‡ Over the whole server run, which also served the security, Cline, pi and 100K checks.
+
+    Qwen4 is the fastest (353 s, 63 tool calls, no access outside its sandbox). The 27B models decode at half Flash-Next's speed and finished first because they did less: pi-adapted made 57
     requests and wrote 15K tokens, Swift-1.5 169 and 106K. The adapter halves the steps, not the result: the base
     27B also fixed 4/4, with 122 requests. One run each; the task no longer separates models on quality.
 15. **LiveCodeBench (partial): the 32K answer limit is binding.** KAT-Ornith, 44 of 51 problems: 22 passed; all 18

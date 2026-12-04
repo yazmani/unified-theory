@@ -1,8 +1,9 @@
 # Long context on 48 GB: how deep can local models go, and how fast?
 
-**Answer as of 2026-11-25:** 256K of context fits on 48 GB, and every model recalled 8 of 8 hidden facts at
-99–250K tokens. Speed is what changes with depth: at a 250K prompt Qwen3.8-Flash-Next keeps 81% of its decode speed
-(104 tok/s), KAT-Ornith 62% (145 tok/s), and the dense 27B models need 13–15 min just to read the prompt. The cause
+**Answer as of 2026-12-05:** 256K of context fits on 48 GB, and every model recalled 8 of 8 hidden facts at
+99–250K tokens. Speed is what changes with depth. Qwen4-35B-A3B is the fastest: it reads 250K in 1.9 min. Among
+the earlier models, Qwen3.8-Flash-Next keeps 81% of its decode speed at 250K (104 tok/s), KAT-Ornith 62%
+(145 tok/s), and the dense 27B models need 13–15 min just to read the prompt. The cause
 is the attention design ([below](#why-flash-next-holds-up-model-structure)).
 
 Script: `bench/context/long_context.py`: a haystack of real source code sized with the model's tokenizer, with 8 constants
@@ -15,13 +16,18 @@ Flash-Next ran with its 20 GB expert store and `--max-memory 36G`, as in the age
 
 | Model | Prompt read: tok/s (time) | Decode at 250K | at 100K | short prompt | Recall |
 |---|---|---:|---:|---:|---|
+| **Qwen4-35B-A3B UD-Q4_K_M** (Splash 1.7.6, 2026-12-05) | **2,218 (1.9 min)** | 273† | 189 | 174 | 8/8 |
 | **Swift-1.5 Qwen3.8-Flash-Next Q2_0** | 1,115 (3.7 min) | 120 | — | 125 | 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Q2_0** | **1,118 (3.7 min)** | 104 | 127 | 129 | 8/8 |
 | KAT-Ornith-HERO fusion | 951 (4.4 min) | **145** | 160 | 235 | 8/8 |
 | Qwen3.8-27B GSQ-RCO IQ3_S | 320 (12.9 min) | 61 | 75 | 96 | 8/8 |
 | Ternary Bonsai 2.5 27B PQ2_0 | 267 (15.5 min) | 69 | 99 | 145 | 8/8 |
 
-- **Flash-Next slows least.** From 100K to 250K its prompt read drops 7% and its decode 18%. KAT-Ornith's prompt
+- **Qwen4 reads a 250K prompt twice as fast as Flash-Next** (1.9 min) and does not slow with depth: 2,404 tok/s
+  at 100K, 2,218 at 250K. Like Flash-Next it uses sparse full-attention layers.
+  † 439-token answer that mostly repeats prompt text (9.7 tokens accepted per draft cycle); in the long session it
+  decoded at 153 tok/s at a 122K prompt.
+- **Flash-Next slows least among the Qwen3.x models.** From 100K to 250K its prompt read drops 7% and its decode 18%. KAT-Ornith's prompt
   read drops 46%; the 27B models' drop 33–37%, from a much lower start.
 - **The 27B models are not usable at full depth.** 13–15 min to read 250K, and 61–69 tok/s after that.
 - **Thinking models need room to answer.** The answer limit was 6,000 tokens for KAT-Ornith and the 27B GSQ, and
@@ -82,6 +88,7 @@ MiniMax-M3.1-Flash (220B).
 
 | Model | Runtime | Prefill tok/s (time) | Decode tok/s at depth | Recall |
 |---|---|---|---|---|
+| Qwen4-35B-A3B UD-Q4_K_M (Splash 1.7.6) | Splash | **2,404** (41 s) | 189 | 8/8 |
 | HauhauCS Aggressive | Splash | 1,770 | **223** | 8/8 |
 | Cyber-Tiel | Splash | 1,769 | 206 | 8/8 |
 | Qwen-AgentWorld | Splash | 1,783 | 199 | 8/8 |

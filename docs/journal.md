@@ -100,9 +100,15 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - Code-finding preflight not built: the agent names the right file a median of 4 s in. Half of attempt time is
   one-off Python probes.
 
+## 2026-12-05
+
+- Qwen4 on the other benches, one run each: security 18/18; Cline 58 s · 9/9 · 7 of 8 issues; pi 46 s · 9/9 · 5;
+  long session 4/4 in 353 s (fastest); 100K read at 2,404 tok/s, 250K in 1.9 min, recall 8/8 at both.
+  → [models](findings/models.md), [long-context](findings/long-context.md)
+
 ## Open threads
 
-- [ ] Qwen4 on the long session and the review task; Tiel-Coder in the sprint setup.
+- [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A persistent Python session tool for the agent (probes are half of attempt time).
 - [ ] Harder long session: every model fixes 4/4.
 - [ ] Bug-fix hard set at a 30-min limit, to see how much of the gap is speed.
