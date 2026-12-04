@@ -75,5 +75,7 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - One model and one run at a time; watch swap. `run_bugfix.sh` refuses to start while another server runs.
 - Splash is a supervisor (`server.server`) plus an engine (`serve-native`); stop both, supervisor first.
 - oMLX's process title is `omlx-server`; stop it by PID. Its Qwen4 MLX build needs `xgrammar` and Trust Remote Code.
+- Strata 0.2.27 serves Qwen4 (`--family qwen4-35b-a3b --model ud-iq4_xs`, files in ~/Documents/Strata/models);
+  it swapped to 14.5 GB at 128K context. Use `--mtp off`: the MTP file is missing on Mac. Stop: `strata launch --stop`.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.
 - Transcripts stay in the sandbox folder; `results/` holds counts only.

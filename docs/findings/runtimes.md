@@ -37,6 +37,7 @@ client: "streamed" from first to last token, "wall-clock" and "end-to-end" as co
 | **Qwen4-35B-A3B** (2026-12-04, replayed agent prompts of 2K–81K tokens) | **Splash 1.7.6**, UD-Q4_K_M, DFlash2 drafter | **99–289** | — |
 | | oMLX 0.8.5, oQ4e-mtp + MTP | 66–91 | — |
 | | llama.cpp master `7a7142b`, UD-IQ4_XS, native MTP n-max 2 / none | 62–89 / 55–77 | — |
+| | Strata 0.2.27 (`strata-q4-lite` 0.1.74), UD-IQ4_XS, no MTP (2K and 14K prompts only) | 72–96 | — |
 
 At 100K tokens of context ([long-context](long-context.md)):
 
@@ -62,7 +63,8 @@ At 100K tokens of context ([long-context](long-context.md)):
 | Basalt | — | — | — | NVIDIA Blackwell only |
 
 Qwen4-35B-A3B: Splash 1.7.6, oMLX 0.8.5 (needs `xgrammar` and Trust Remote Code) and llama.cpp master load it;
-Homebrew llama.cpp 1.1.0 and Strata 0.2.25 on Mac do not.
+Homebrew llama.cpp 1.1.0 and Strata 0.2.25 on Mac do not. Strata 0.2.27 does, through its new `strata-q4-lite`
+engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
 
 ## Findings
 
@@ -100,7 +102,12 @@ Homebrew llama.cpp 1.1.0 and Strata 0.2.25 on Mac do not.
 
 14. **A DFlash drafter can backfire with several requests at once** (llama.cpp, MiMo 9B): 30 → 58 tok/s alone, but
     6 tok/s per attempt and a 37 GB server with 4 at once. Measure a drafter at the concurrency you will use.
-15. **MTP heads add less than a trained drafter**: for Qwen4, MTP yields ~2 tokens per cycle on oMLX and llama.cpp;
+15. **Strata 0.2.27 runs Qwen4 on this Mac at about half Splash's speed, and swaps** (2026-12-05). UD-IQ4_XS at
+    128K context without MTP: 94–96 tok/s at a 2K prompt, 72–73 at 14K, 81 on a fresh code prompt (Splash, same
+    file: 188–199, 115–117, 208). Swap grew from 2 to 14.5 GB during two replays, so the larger prompts were not
+    run. With MTP on, the engine stops at load: it looks for `mtp-q2_0.gguf`, which the Mac terminal does not
+    fetch (the release notes list that fix for Windows and Linux only).
+16. **MTP heads add less than a trained drafter**: for Qwen4, MTP yields ~2 tokens per cycle on oMLX and llama.cpp;
     Splash's drafter 4.5–6. A public 319 tok/s figure for Qwen4 came from an RTX 3090 with CUDA-only patches.
 
 ## Setup
