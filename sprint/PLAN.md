@@ -357,3 +357,19 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   figures in public: llama.cpp 91 tok/s on an M5 Max, 118-128 with MTP; oMLX with MTP ~193 on an M5 Ultra.
   Next: `qwen4-iq4xs-clock-hard` (IQ4_XS + the clock policy, since 3 solves idled to the cap), then oMLX 0.8.5
   with the MTP build as a cross-check.
+- 2026-12-04 `qwen4-iq4xs-clock-hard` done (13:51-15:31): UD-IQ4_XS + clock policy: 8/11 at 12.1 min per solved
+  task, 96.7 min total. Fails networkx-8938 (740 s), sympy-31087 (cap) and sqlglot-9293 (732 s, 426 tool calls;
+  both Q4_K_M runs solved it). One attempt at the cap (Q4_K_M runs: 2 and 5). Engine: 165.6 tok/s weighted
+  (135.1 / 135.8), 5.57 tokens per cycle (4.49 / 4.68), 4.27 s per request (5.12 / 5.25), 1252 requests
+  (904 / 1091), 690K output tokens (520K / 639K), 120 tool calls per attempt (86 / 103), 17 clock marks.
+  Wall time split: model 92% (83% / 87%), tools 8% (17% / 12%). On the 8 tasks all three runs solved: 57.2 min
+  (53.6 / 65.3). Quant and clock changed together, so `qwen4-iq4xs-hard` (no clock) follows. Audit: 2 flagged
+  calls (`find /`, `~/.cache/pip`), both blocked by the extension. Swap 2.10 GB, flat through the run (it rose
+  from 1.42 GB before the run started).
+- 2026-12-04 llama.cpp for Qwen4: Homebrew 1.1.0 (build 12774) cannot load it (unknown pre-tokenizer). Master
+  7a7142b built in .local/tools/llama.cpp-master, UD-IQ4_XS, same replay (2K/14K/45K/81K, cold-warm tok/s):
+  no MTP 77-74 / 61-61 / 67-67 / 55-55, fresh code 63; `--spec-type draft-mtp --spec-draft-n-max 2` 88-89 /
+  63-66 / 86-88 / 63-62, fresh 85 (acceptance 50-75%); n-max 4 is slower (73-67 / 51 / 73 / 52-48, fresh 65).
+  Prefill 0.9-2.1K tok/s (Splash 2.2-5.3K). Splash is about twice as fast: keep Splash.
+- 2026-12-04 15:44 `qwen4-iq4xs-hard` started (IQ4_XS, no clock). The oMLX MTP build is still downloading
+  (20 of 35 GB, the link fell to about 1 MB/s); cross-check when it lands and no run is active.

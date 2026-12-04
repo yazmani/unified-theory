@@ -1,0 +1,22 @@
+{
+ "label": "sprint-qwen4-iq4xs-clock-hard",
+ "requests": 1251,
+ "generated_tokens": 689696,
+ "decode_peak_tps": 490.5,
+ "decode_median_tps": 171.1,
+ "decode_weighted_tps": 165.6,
+ "decode_share_over_100": 0.99,
+ "prefill_peak_tps": 2760,
+ "prefill_mean_tps": 2202,
+ "prefill_mean_tps_2k_plus": 2456,
+ "prefix_cache_hit": 0.975,
+ "ttft_p50_s": 0.4,
+ "ttft_p95_s": 1.1,
+ "largest_prompt": {
+  "input": 114640,
+  "cached": 112576,
+  "ttft_s": 0.9,
+  "decode_tps": 134.5
+ },
+ "accept_tokens_per_cycle": 5.57
+}

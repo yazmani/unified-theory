@@ -241,6 +241,14 @@ page under [findings/](findings/).
   9/11 at 10.3 min per solved task, against KAT-Ornith's 9/11 at 11.7 and 7/11 at 14.3. Slower engine (135 vs
   ~176 tok/s) but far fewer steps (82 vs 137 requests per attempt). It looked for other copies of the package
   outside its folder in 4 attempts; the sandbox denied all of them.
+  A second run: 9/11 again at 12.3 min, audit clean.
+- Speed check after a public 319.6 tok/s report for Qwen4 (RTX 3090, a Strata fork with new CUDA kernels,
+  UD-IQ4_XS, native MTP). On this Mac, replaying one captured agent request at 2K to 81K prompt tokens:
+  Splash 1.7.6 gives 99-289 tok/s (UD-Q4_K_M) and 115-199 (UD-IQ4_XS, each verify step about 10% cheaper);
+  llama.cpp master gives 55-77, and 62-89 with native MTP; Strata 0.2.25 on Mac does not load the model.
+- Qwen4 UD-IQ4_XS with the clock policy on the hard set: 8/11 at 12.1 min per solved task. The engine is 22%
+  faster over the run (165.6 vs ~135 tok/s) but the run used more requests (1252 vs 904 and 1091). The model's own
+  time is 83-92% of wall time; the number of steps decides the result more than the engine speed.
 
 ## Open threads
 
