@@ -312,3 +312,14 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   KAT-Ornith runs of this config now read 8, 9 and 7 of 11, so the solve gap is inside run-to-run noise. Audit: 3
   flagged calls (pip install, npm install, find /), all denied; no path outside the workspace. Swap flat at
   2.27 GB. Verdict: keep 1.7.5 (not slower beyond noise, tool-call fixes), no speed claim.
+- 2026-12-04 bet "find the code before the agent starts" checked on the transcripts before building anything
+  (22 attempts: `kat-sandbox-hard` and `kat-splash175-hard`, file names of the upstream fix used for analysis
+  only). The agent already names a file the fix touches at tool call 2-13, 0-10 s into the attempt (median 4 s),
+  in all 22 attempts. Its first source edit comes at a median of ~200 s. So a preflight that hands over the files
+  can save seconds, not minutes: no-go, nothing built. Where the time goes instead (203 min): one-off Python
+  probes (`python -c`, heredocs) 51%, 68 per attempt at 4.2 s each, median 540 characters, 15% end in an error;
+  shell reads and searches 16%; file reads 9%; pytest 9%; source edits 9%. 39% of the time is before the first
+  source edit, 61% after. 84% of model turns carry a single tool call.
+  Best-of-N in parallel, estimated from existing runs: with 4 attempts sharing the server each one took ~2.2x
+  longer (main set, 10318 s vs 4551 s), and the faster of two runs of a task is only ~0.8x the mean, so it would
+  not cut wall time; it would raise solves (union of the two hard runs: 9/11). Not run.
