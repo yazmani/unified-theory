@@ -249,6 +249,9 @@ page under [findings/](findings/).
 - Qwen4 UD-IQ4_XS with the clock policy on the hard set: 8/11 at 12.1 min per solved task. The engine is 22%
   faster over the run (165.6 vs ~135 tok/s) but the run used more requests (1252 vs 904 and 1091). The model's own
   time is 83-92% of wall time; the number of steps decides the result more than the engine speed.
+  The same quant without the clock: 8/11 at 15.8 min (179 tok/s, 1408 requests, 4 attempts at the cap). Two runs
+  each: IQ4_XS solves 8 and 8, Q4_K_M 9 and 9, in fewer steps. Q4_K_M stays the pick; the clock looks useful
+  (12.1 against 15.8 min, one run each).
 
 ## Open threads
 

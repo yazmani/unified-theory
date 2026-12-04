@@ -373,3 +373,13 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   Prefill 0.9-2.1K tok/s (Splash 2.2-5.3K). Splash is about twice as fast: keep Splash.
 - 2026-12-04 15:44 `qwen4-iq4xs-hard` started (IQ4_XS, no clock). The oMLX MTP build is still downloading
   (20 of 35 GB, the link fell to about 1 MB/s); cross-check when it lands and no run is active.
+- 2026-12-04 `qwen4-iq4xs-hard` done (15:44-17:54): UD-IQ4_XS, no clock: 8/11 at 15.8 min per solved task,
+  126.1 min total, 4 attempts at the cap (one a solve). Fails networkx-8938, isort-2674 (448 tool calls) and
+  black-5610; solves sympy-31087 for the first time. Engine 179.0 tok/s, 6.07 tokens per cycle, 4.66 s per
+  request, 1408 requests, 860K output tokens, 132 tool calls per attempt; model time 87% of wall. On the 6 tasks
+  all four Qwen4 runs solved: 35.3 / 48.2 (Q4_K_M), 44.2 (IQ4_XS + clock), 52.0 min (IQ4_XS). Audit: 5 flagged
+  calls in 4 attempts (`find /`, `find ~`, one with `pip download`), all blocked by the extension. Swap 2.09 GB.
+  Verdict: IQ4_XS is faster per token (+22-32%) but takes more steps (1252 and 1408 requests against 904 and
+  1091) and solves 8 against 9: keep UD-Q4_K_M. Clock: 12.1 against 15.8 min on IQ4_XS, one run each; worth a
+  Q4_K_M + clock run. oMLX weights: file 5 of 7 failed mid-way at ~1 MB/s; a resume job is running.
+
