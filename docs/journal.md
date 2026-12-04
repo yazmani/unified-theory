@@ -255,6 +255,8 @@ page under [findings/](findings/).
 - Qwen4 UD-Q4_K_M with the clock policy: 9/11 at 10.6 min per solved task. Three Q4_K_M runs now: 9/11 each, at
   10.3, 12.3 and 10.6 min. oMLX 0.8.5 with the MLX MTP build (it needs `xgrammar` added to the Homebrew oMLX
   environment, and Trust Remote Code): 66-91 tok/s on the same replay, about half of Splash.
+- Qwen4 UD-Q4_K_M on the main bug-fix set, sprint config, sandboxed, one at a time: 19/21 at 2.7 min per solved
+  task (KAT-Ornith 17/21 at 4.5, Caveling 18/21 at 4.6 in the same setup). Fails isort-2750 and black-5686.
 
 ## Open threads
 

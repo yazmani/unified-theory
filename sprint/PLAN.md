@@ -401,4 +401,11 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   acceptance; prefill 2.3-3.7K tok/s; free memory fell to 31%, swap flat. Splash (99-289) stays about twice as
   fast. Speed hunt closed: Splash 1.7.6 + UD-Q4_K_M + DFlash2 draft is the pick. Note: `pkill -f "omlx serve"`
   does not match the server (its process title is `omlx-server`); stop it by PID.
+- 2026-12-04 `qwen4-main` done (19:50-20:43): Qwen4 UD-Q4_K_M, Splash 1.7.6, sprint config, sandboxed, main set,
+  one at a time: 19/21 at 2.7 min per solved task, 52.2 min total, 0 attempts at the cap. Fails isort-2750 (92 s,
+  1/2 tests) and black-5686 (147 s; KAT-Ornith and Caveling fail it too). Same setup: KAT-Ornith `seq-combo-b`
+  17/21 at 4.5 min (75.9 min), Caveling `cave-main` 18/21 at 4.6 (83.6 min). On the 15 tasks all three solved:
+  26.0 / 28.4 / 42.2 min. 36 tool calls per attempt (68 / 38), 741 requests, 280K output tokens, 130.7 tok/s,
+  4.23 tokens per cycle, cache hit 96.8%. Audit: 2 flagged calls, a `find /` with an `ls` of the sandbox home's
+  tool folder and a `pip install`; the extension log shows 2 scan blocks and 1 network block. Swap 2.06 GB.
 
