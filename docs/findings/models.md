@@ -22,6 +22,7 @@ bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old
 
 | Model | Solved | 95% interval | Limit | Median time |
 |---|---|---|---|---|
+| **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6 (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **19/21** | 71–97% | 0 | 1.5 min |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **36/42** (18 + 18) | 72–93% | 6 | 5.2 min |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **36/42** (17 + 19) | 72–93% | 8 | 7.4 min |
 | **Inkling-2-Mini-Fast UD-Q8_K_XL**, thinking on | **35/42** (19 + 16) | 69–92% | 9 | 5.4 min |
@@ -75,6 +76,7 @@ Xiaomi's MiMo-V2.6-Distill-Qwen-9B (not on the main set) on llama.cpp, since Spl
 
 | Model | Solved | 95% interval | Solved in both runs | Limit | Broke other tests |
 |---|---|---|---|---|---|
+| **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6, three runs (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **27/33** (9 + 9 + 9) | 66–91% | 9 tasks | 9 of 33 | 0 |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **11/22** (7 + 4) | 31–69% | 4 tasks | 16 of 22 | 3 |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **10/22** (6 + 4) | 27–65% | 3 tasks | 16 of 22 | 2 |
 | Inkling-2-Mini-Fast UD-Q8_K_XL, thinking on | 5/22 (2 + 3) | 10–43% | 2 tasks | 19 of 22 | 1 |
