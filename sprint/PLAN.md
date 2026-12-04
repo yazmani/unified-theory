@@ -323,3 +323,21 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. De
   Best-of-N in parallel, estimated from existing runs: with 4 attempts sharing the server each one took ~2.2x
   longer (main set, 10318 s vs 4551 s), and the faster of two runs of a task is only ~0.8x the mean, so it would
   not cut wall time; it would raise solves (union of the two hard runs: 9/11). Not run.
+- 2026-12-04 new model to test: Qwen4-35B-A3B (Qwen, Apache-2.0; 35B MoE with 3B active, 40 layers of linear
+  attention with sparse attention every fourth, plus a 20B-value n-gram table read from disk and an MTP head; 1M
+  context; vendor benchmark numbers not published yet). Splash 1.7.6 (2026-12-04) adds it with RadixArk's DFlash2
+  draft; upgraded 1.7.5 -> 1.7.6. Downloading unsloth UD-Q4_K_M (23.7 GB weights + 11.5 GB table) to
+  ~/models/qwen4 and the draft to ~/models/drafts/Qwen4-35B-A3B-DFlash2. Plan: smoke test (tool calls, speed),
+  then `qwen4-hard`: sprint config, sandboxed, hard set, one at a time, against KAT-Ornith (9/11 at 11.7 min and
+  7/11 at 14.3 on two runs). Splash's own figures: up to 246 tok/s, 149 tok/s on served coding requests (M5 Pro
+  64 GB). Also supported: llama.cpp master (b12973+), oMLX 0.8.5.
+- 2026-12-04 Qwen4 UD-Q4_K_M verified by sha256; smoke on Splash 1.7.6: tool call ok, thinking budget honoured, 132-179 tok/s on short prompts (3.5-5.0 tok/cycle), server RSS ~0.9 GB reported, swap flat. `qwen4-hard` started 10:12.
+- 2026-12-04 `qwen4-hard` done (10:11-11:44): Qwen4-35B-A3B UD-Q4_K_M on Splash 1.7.6 with the RadixArk DFlash2
+  draft, sprint config, sandboxed, one at a time: 9/11 at 10.3 min per solved task, 92.8 min total (KAT-Ornith:
+  9/11 at 11.7 and 7/11 at 14.3; 105.6 and 100.2 min). Fails networkx-8938 and sympy-31087 at the cap, as KAT does.
+  Engine is slower: 135.1 tok/s weighted (KAT 178.3 / 173.8), 4.49 tokens per draft cycle (5.94 / 5.64), cache hit
+  97.7%, prefill 2418 tok/s on 2K+ prompts. It wins on steps: 903 requests (1508 / 1601), 520K generated tokens
+  (829K / 793K), 86 tool calls per attempt (163). On the 9 tasks both solved: x0.83 of KAT's time
+  (`kat-sandbox-hard`). Audit: 4 attempts tried `find /` or `~/.cache` for other copies of the package, all denied
+  by the extension or the sandbox; writes to /tmp denied; no outside path was read. Swap flat at 1.42 GB.
+  One run: a second run (`qwen4-hard-2`) follows to size the noise.

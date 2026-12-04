@@ -232,6 +232,16 @@ page under [findings/](findings/).
   173.8 tok/s (178.3 before), 7/11 at 14.3 min per solved task (9/11 at 11.7). No engine gain; the solve gap is
   inside run-to-run noise (8, 9, 7 of 11 over three runs of this config).
 
+## 2026-12-04
+
+- A harness step that finds the code before the agent starts was checked on 22 hard-set transcripts and not built:
+  KAT-Ornith names a file of the real fix a median of 4 s into an attempt. Half of the attempt time is one-off
+  Python probes (68 per attempt).
+- Qwen4-35B-A3B (UD-Q4_K_M, Splash 1.7.6, RadixArk DFlash2 draft) on the bug-fix hard set, sprint config, sandboxed:
+  9/11 at 10.3 min per solved task, against KAT-Ornith's 9/11 at 11.7 and 7/11 at 14.3. Slower engine (135 vs
+  ~176 tok/s) but far fewer steps (82 vs 137 requests per attempt). It looked for other copies of the package
+  outside its folder in 4 attempts; the sandbox denied all of them.
+
 ## Open threads
 
 - [ ] Long session on the 27B GSQ, and a second run of each model (KAT-Ornith and the pi adapters done, one run each).
