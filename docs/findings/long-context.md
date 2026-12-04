@@ -1,11 +1,9 @@
 # Long context on 48 GB: how deep can local models go, and how fast?
 
-**Answer as of 2026-11-25:** every model tested recalled 8 of 8 hidden facts at 99–250K tokens, and 256K of context fits
-on 48 GB for every model below. What changes with depth is speed. At a 250K prompt on Splash, Qwen3.8-Flash-Next keeps
-80% of its decode speed (104 tok/s) and reads the prompt in 3.7 min. KAT-Ornith (Qwen3.6-35B-A3B) decodes faster (145
-tok/s) but has lost 38% of its short-prompt speed. The dense 27B models need 13–15 min to read 250K. The cause is the
-attention design ([below](#why-flash-next-holds-up-model-structure)). After the first read, agent speed depends on
-whether follow-up turns reuse the prompt.
+**Answer as of 2026-11-25:** 256K of context fits on 48 GB, and every model recalled 8 of 8 hidden facts at
+99–250K tokens. Speed is what changes with depth: at a 250K prompt Qwen3.8-Flash-Next keeps 81% of its decode speed
+(104 tok/s), KAT-Ornith 62% (145 tok/s), and the dense 27B models need 13–15 min just to read the prompt. The cause
+is the attention design ([below](#why-flash-next-holds-up-model-structure)).
 
 Script: `bench/context/long_context.py`: a haystack of real source code sized with the model's tokenizer, with 8 constants
 hidden at 5–95% depth. Raw data: [results/long-context](../../results/long-context/).

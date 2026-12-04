@@ -2,32 +2,26 @@
 
 **Benchmarks for coding with local LLMs on Apple Silicon: models, runtimes and agent harnesses.**
 
-Decode speed is the least useful number for real coding work. Hidden thinking, prompt caching and the agent harness
-each changed session times by 2–6× in these runs. This repo measures time to a finished task on one M5 Pro (48 GB)
-and publishes the setups that won.
-
-The name refers to unified memory: on a Mac the CPU and GPU share one memory pool, which decides what fits and how
-fast it runs.
+Measures time to a finished coding task on one M5 Pro (48 GB), not just decode speed: hidden thinking, prompt
+caching and the agent harness each changed session times by 2–6×. The name refers to the Mac's unified memory.
 
 ## Findings
 
-| Question | Answer (2026-11-30) | Details |
+| Question | Answer (2026-12-04) | Details |
 |---|---|---|
-| Which model fixes real bugs best? | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB on disk; added 2026-12-04): 9 of 11 hard bugs in each of three runs at 10.3–12.3 min per solved bug, and 39 of 42 on the main set (19 + 20) at 2.6–2.7 min, one attempt at a time in the tuned pi setup ([sprint](sprint/README.md)). In that setup KAT-Ornith solved 9 and 7 of 11 hard bugs (11.7 and 14.3 min) and 17 of 21 on the main set (4.5 min). Before it, with 4 attempts at once: **KAT-Ornith-HERO-35B-A3B** and **Tiel-Coder-35B-A3B**: 36 of 42 attempts each over two runs of 21 recent upstream bugs graded by upstream's hidden tests, and 11 and 10 of 22 on 11 harder bugs, where **Inkling-2-Mini-Fast Q8** (35 of 42 on the main set) fell to 5. Under 10 GB: **Ternary Bonsai 2.5** (7.5 GB), 17 of 21 on the main set, 3 of 22 on the hard one | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
-| Best model for real agent work? | **Qwen3.8-Flash-Next on Splash** at 256K context for thorough work: in a 6-turn session that grew to 213K tokens it fixed all 4 real bugs (graded with upstream's tests), and it finds 7–8 of 8 issues in review. Swift-1.5 Q2_0: 20 min. **Fastest in pi: Qwen3.8-27B-pi-adapted**, the same 4 bugs in 8.6 min with half the base 27B's steps (base: 14.5 min), but 4–5 of 8 issues in review | [models](docs/findings/models.md) |
-| Fastest good agent for short tasks? | **KAT-Ornith-HERO-35B-A3B on Splash**: 235 tok/s, Cline session 52–79 s, 6 of 8 issues in both runs; the other nine 35B-A3B models found 0–6, mostly in one run | [models](docs/findings/models.md) |
-| Best dense model? | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB) on Splash: 96 tok/s, Cline 154 s, 75 tok/s at 100K. Slow past ~64K: 13 min to read 250K, and too slow for the bug-fix suite. On real bugs, **Ternary Bonsai 2.5** (7.5 GB, also a 27B) did better: 17 of 21 | [models](docs/findings/models.md) |
-| Fastest runtime? | **Splash**: ~2× llama.cpp and Strata on the same model, when a matching drafter exists. oMLX with Splash as its engine runs at the same speed; oMLX's own MLX engine and DSpine were slower | [runtimes](docs/findings/runtimes.md) |
-| Does the harness matter? | Yes, 2–5× on the same model. Fastest on Splash: **pi** (49 s). Fastest on Strata: OpenCode (66 s) | [harnesses](docs/findings/harnesses.md) |
-| What matters most for agents? | **Prompt reuse across turns.** Without it, every harness ran 2.5–5.7× slower | [strata-prompt-cache](docs/findings/strata-prompt-cache.md) |
-| Long context on 48 GB? | 256K fits, and every model recalled 8 of 8 facts at 99–250K. Speed at depth depends on the attention design: Flash-Next (sparse attention) keeps 81% of its decode speed at 250K, KAT-Ornith 62%; dense 27B models take 13–15 min to read 250K | [long-context](docs/findings/long-context.md) |
+| Which model fixes real bugs best? | **Qwen4-35B-A3B** (UD-Q4_K_M): 39 of 42 on 21 real upstream bugs and 27 of 33 on 11 harder ones, graded by upstream's hidden tests. Next: **KAT-Ornith-HERO** and **Tiel-Coder** (36 of 42 each). Under 10 GB: **Ternary Bonsai 2.5** (17 of 21) | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
+| Best model for long agent sessions and review? | **Qwen3.8-Flash-Next on Splash** at 256K: all 4 bugs fixed in a 213K-token session, 7–8 of 8 review issues. Fastest in pi: **Qwen3.8-27B-pi-adapted** (same 4 bugs in 8.6 min, weaker reviews) | [models](docs/findings/models.md) |
+| Fastest good agent for short tasks? | **KAT-Ornith-HERO-35B-A3B on Splash**: 235 tok/s, Cline session 52–79 s, 6 of 8 review issues | [models](docs/findings/models.md) |
+| Best dense model? | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB): 96 tok/s, but slow past ~64K context. On real bugs **Ternary Bonsai 2.5** (7.5 GB) did better | [models](docs/findings/models.md) |
+| Fastest runtime? | **Splash**: ~2× llama.cpp, Strata and oMLX on the same model, when a matching drafter exists | [runtimes](docs/findings/runtimes.md) |
+| Does the harness matter? | Yes, 2–5× on the same model. Fastest on Splash: **pi** | [harnesses](docs/findings/harnesses.md) |
+| What matters most for agents? | **Prompt reuse across turns.** Without it every harness ran 2.5–5.7× slower. Then the number of steps the model takes, more than tok/s | [strata-prompt-cache](docs/findings/strata-prompt-cache.md) · [sprint](sprint/README.md) |
+| Long context on 48 GB? | 256K fits; every model recalled 8 of 8 facts at 99–250K. Flash-Next keeps 81% of its decode speed at 250K, KAT-Ornith 62%; dense 27B models take 13–15 min to read 250K | [long-context](docs/findings/long-context.md) |
 | Best model for security review? | Any good coder: 16–18 of 18 planted flaws, no refusals. Uncensored builds scored no higher | [security-review](docs/findings/security-review.md) |
 
-"Issues" are the real problems a model found in the review turn of the agent task, out of 8 verified by hand
-([methodology](docs/methodology.md#agent-benchmarks)). The speed findings are solid; the quality ones are not yet.
-Issue counts come from one private project with 1–2 runs per setup, and differences of 1–2 issues are noise. The
-public bug-fix suite ([bench/bugfix](bench/bugfix/README.md)) is the better quality signal; the top models have
-two runs each on the main set and on a harder set of 11.
+Speed findings are solid. Review-issue counts come from one private project with 1–2 runs, so differences of 1–2
+are noise ([methodology](docs/methodology.md#agent-benchmarks)). The public bug-fix suite
+([bench/bugfix](bench/bugfix/README.md)) is the better quality signal.
 
 <details>
 <summary>Speed leaderboard (decode tok/s, M5 Pro 48 GB)</summary>

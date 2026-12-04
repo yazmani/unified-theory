@@ -1,24 +1,31 @@
 # Which local model for coding on a 48 GB Mac?
 
-**Answer as of 2026-11-30.** Models ran on [Splash](runtimes.md) 1.7.2 (later versions where marked), or on llama.cpp
-where Splash has no drafter for them, on an M5 Pro (20-core GPU, 48 GB), with the same prompts, graders and agent
-task ([methodology](../methodology.md)). Setup: [guides/splash](../guides/splash.md).
+**Answer as of 2026-12-04.** M5 Pro (20-core GPU, 48 GB). Models ran on [Splash](runtimes.md), or on llama.cpp where
+Splash has no drafter for them ([methodology](../methodology.md), [setup](../guides/splash.md)).
 
-**How far to trust the quality numbers.** Speed differences of 2× or more repeat across runs. The best quality
-evidence is the bug-fix suite below: real upstream bugs, graded by upstream's own hidden tests, with two runs for the
-top models and one for the rest; gaps of up to 3 tasks are within noise. The older issue counts come from one private project, graded by
-keywords, with 1–2 runs per setup (the same build has scored 3 then 5 issues in back-to-back runs). The mini-eval,
-security check and long session are saturated (nearly every model aces them).
+| Use | Pick | Why |
+|---|---|---|
+| Fixing real bugs | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB) | 39 of 42 on the main set, 27 of 33 on the hard set. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
+| Long agent sessions and thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 4/4 bugs in the 213K-token long session; 7–8 of 8 review issues; 104–120 tok/s at a 250K prompt |
+| Long sessions in pi, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | The same 4 bugs in 8.6 min (Flash-Next 20–23 min) with a third of the requests. Reviews weaker: 4–5 of 8 |
+| Fast agent for short tasks | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s; 6 of 8 issues in both Cline runs (52–79 s) |
+| Dense model, contexts under ~64K | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB) | 96 tok/s, 75 at 100K; 13 min to read 250K; too slow on real bugs |
+| Quick edits and commits | **Flint** or **Qwopus3.6-Coder** | Cline sessions of 42–63 s, but 1–4 issues |
+| Fewer refusals | **HauhauCS Qwen3.6-35B-A3B Aggressive** | 242 tok/s, security score equal to the best coders; fixes few real bugs |
+| Inkling-2-Mini | **Lucebox Inkling-2-Mini-Fast UD-Q8_K_XL** (22.9 GB), thinking on | Thinks a quarter as long as base: Cline 75–83 s against 361 s. IQ4_NL-16GB is faster for chat |
+
+**Trust.** Speed gaps of 2× or more repeat across runs. The bug-fix suite is the best quality evidence; gaps of up
+to 3 tasks are noise. Review-issue counts come from one private project with 1–2 runs. The mini-eval, security check
+and long session are saturated.
 
 ## Real bugs: the bug-fix suite
 
-Run 2026-11-27 to 11-29. 21 bugs fixed upstream in October–November 2026, one agent turn each in pi, graded with upstream's hidden regression
-tests ([bench/bugfix](../../bench/bugfix/README.md)). 4 attempts at once (`--jobs 4`), 15 min per attempt. The top
-four ran twice (run 1 on Splash 1.7.3, run 2 on 1.7.4, same decode speed); the others ran once. "Limit" counts
-attempts that ran the full 15 min (some still passed: the fix was in place when time ran out). A screen stops at the
-5th failed task (the model can no longer reach the top three), or as too slow when 60% of its first 12+ attempts run
-out of time. The first rule, 4 of the first 6 attempts, was unfair to slow thinkers, since the first tasks are the hard sqlglot
-bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old rule" were stopped by it.
+21 bugs fixed upstream in October–November 2026, one agent turn each in pi, graded by upstream's hidden tests
+([bench/bugfix](../../bench/bugfix/README.md)), 15 min per attempt. Rows without a note ran 4 attempts at once on
+Splash 1.7.3–1.7.4; the Qwen4 row ran one at a time in the tuned setup ([below](#qwen4-35b-a3b-2026-12-04)), which
+makes its times shorter than a like-for-like run would. "Limit" counts attempts that ran the full 15 min. A screen
+stops at the 5th failed task, or as too slow when 60% of the first 12+ attempts run out of time ("old rule": 4 of
+the first 6).
 
 | Model | Solved | 95% interval | Limit | Median time |
 |---|---|---|---|---|
@@ -40,39 +47,20 @@ bugs: Bonsai, stopped by it at 3/6, solved 17/21 in a full run. Rows marked "old
 | HauhauCS Qwen3.6-35B-A3B Aggressive (uncensored), thinking budget 8K | stopped at 2/7 | — | 1 of 7 | 8 min |
 | Gemma 4 12B agentic v2 Q8_0 (llama.cpp, 2 at once) | stopped at 0/5 | — | 4 of 5 | 15 min |
 
-- **The top three are tied over two runs**: Tiel and KAT-Ornith 36 of 42, Inkling-Fast 35, inside each other's
-  intervals. The same model swung by up to 3 bugs between runs (Inkling-Fast 19 then 16, KAT-Ornith 17 then 19), so
-  one run can't separate models closer than that. Tiel was the steadiest: 18 both times, 3 attempts at the limit each.
-- **Each solves bugs the others miss**: KAT-Ornith fixed sqlglot-9330 and black-5686 in both runs; Inkling-Fast and
-  Tiel never fixed sqlglot-9330. KAT-Ornith missed each tomlkit bug and each sympy bug once. No model has fixed
-  black-5634.
-- **Ternary Bonsai 2.5 solved 17 of 21 at 7.5 GB**, a third of the top models' size, with the first runs of
-  KAT-Ornith and Unbound scoring the same. It is slower per bug (median 10.7 min against 5–7) and 5 attempts hit the limit. One run.
-- **KAT-Ornith beat its main parent.** It solved every task KAT-Coder solved, plus three more, in its first run alone,
-  although KAT-Coder has the better published scores (SWE-bench Verified 69.4 on Kwaipilot's card; KAT-Ornith has none).
-- **The 14 GB Inkling file kept its speed, and maybe its score**: 16 against Q8's 19 and 16, inside Q8's own
-  run-to-run swing. One run.
-- **Two GSQ-RCO files were dropped as too slow**: most attempts ran out of time. Not the engine: the 27B GSQ decoded as
-  fast as pi-adapted on the same server (37 vs 35 tok/s per attempt, ~3 s to first token), but took 5× more tool
-  steps with thinking off (149 vs 27 on one task). With thinking on it took 2.5–4× fewer steps but still timed out on
-  the same sqlglot tasks.
-- **Coder390, rerun under the new rule, stayed slow**: 6 of 10 attempts out of time, stopped at its 5th failure.
-  Bonsai's 1.76-bit PTQ1_0 file decodes at 35 tok/s on PrismML's fork (PQ2_0 on Splash: 145), which Splash can't load.
-- **Unbound v3 fell to 15 in its second run** (32/42), below the top three. Prime, the same "think less" add-on on
-  the stock model, rerun under the new rule: stopped at 15/20. Unbound answers harmful requests by design: keep it in a
-  sandbox.
-- **The uncensored HauhauCS build is fast but fixes few bugs** (2 of 7), and Gemma 4 12B v2 fixed none of 5.
-- Flash-Next is not in the table. At `--jobs 4` the Coder's requests queued behind each other (~16 s wait each, 8 of 9
-  attempts out of time), and a run at `--jobs 1` takes ~2 h per model, so Flash-Next Coder and Swift-1.5 were left
-  out.
+- **Qwen4 leads**, with no attempt at the limit. Tiel, KAT-Ornith and Inkling-Fast are tied behind it.
+- **One run swings by up to 3 bugs** (Inkling-Fast 19 then 16, KAT-Ornith 17 then 19). Tiel was the steadiest.
+- **Each solves bugs the others miss.** KAT-Ornith fixed sqlglot-9330 and black-5686 in both runs; Qwen4 is the
+  first to fix black-5634 (once).
+- **Bonsai 2.5 solved 17 of 21 at 7.5 GB**, slower per bug (median 10.7 min). One run.
+- **Dense 27B models are too slow here**, except pi-adapted: the 27B GSQ took 5× more tool steps on the same task.
+- **Uncensored and "think less" variants did worse**: Unbound v3 32/42, HauhauCS 2 of 7.
+- Flash-Next is not in the table: it needs one attempt at a time, ~2 h per model.
 
 ### Hard set: 11 harder bugs
 
-Run 2026-11-29 to 11-30. The main set no longer separates the top three, so 11 harder bugs were added
-([tasks-hard.json](../../bench/bugfix/tasks-hard.json)): changes across several files, or rules the agent has to
-work out, in sqlglot, SymPy, NetworkX, markdown-it-py, isort and Black. Same harness and grading, Splash 1.7.4, two
-runs of 11 per model, 4 at once, 15 min per attempt, no early stop. The main set's top three and Bonsai 2.5 ran, plus
-Xiaomi's MiMo-V2.6-Distill-Qwen-9B (not on the main set) on llama.cpp, since Splash has no drafter for it.
+Changes across several files, or rules the agent has to work out, in sqlglot, SymPy, NetworkX, markdown-it-py,
+isort and Black ([tasks-hard.json](../../bench/bugfix/tasks-hard.json)). Same grading and limit; two runs per model,
+4 at once, except Qwen4.
 
 | Model | Solved | 95% interval | Solved in both runs | Limit | Broke other tests |
 |---|---|---|---|---|---|
@@ -83,44 +71,17 @@ Xiaomi's MiMo-V2.6-Distill-Qwen-9B (not on the main set) on llama.cpp, since Spl
 | Ternary Bonsai 2.5 27B PQ2_0, effort `medium` | 3/22 (2 + 1) | 5–33% | none | 20 of 22 | 0 |
 | MiMo-V2.6-Distill-Qwen-9B Q8_0 (9.5 GB), thinking on, llama.cpp | 2/22 (2 + 0) | 2–28% | none | 20 of 22 | 0 |
 
-- **The hard set splits the main set's three-way tie.** KAT-Ornith and Tiel solved twice as many as Inkling-Fast
-  (11 and 10 against 5), which scored 35 of 42 on the main set, level with them. They solved 7 of the 11 tasks at
-  least once; Inkling-Fast and Bonsai solved 3. KAT-Ornith and Tiel are still tied with each other.
-- **Time is part of the score here.** The median attempt ran the full 15 min for every model, and 12 of the 31 solved
-  attempts were still working when time ran out (the fix was in place). With more time every model would score
-  higher; the slowest (MiMo, Bonsai, Inkling-Fast) probably gain the most. Pass rates on this set compare
-  models at this limit.
-- **Every model did worse in run 2** except Inkling-Fast (KAT-Ornith 7 then 4, Tiel 6 then 4). Three of KAT-Ornith's
-  run-2 failures broke tests that had passed before (2 in markdown-it-py, 102 in sqlglot-9293). With 11 tasks a
-  swing of 3 is within noise, as on the main set.
-- **No model solved sympy-31087** in 10 attempts, networkx-8938 fell once in 10 (MiMo, below), and only KAT-Ornith
-  came close on sqlglot-9293 (fixed the bug, broke other tests). black-5651 is the only task the first four all solved.
-- **Bonsai 2.5 does not hold up on hard bugs**: 3 of 22, against 17 of 21 on the main set. 20 of its 22 attempts ran
-  out of time.
-- **MiMo-V2.6-Distill-Qwen-9B is too slow here, not clueless**: 2 of 22, 20 attempts out of time. It was the only model
-  to solve networkx-8938, with a real rewrite of the branch-and-bound search, not the brute-force shortcut. A dense 9B
-  at Q8 decodes at ~30 tok/s alone and ~19 per attempt with 4 at once on llama.cpp, a tenth of the 35B-A3B models on
-  Splash. The Qwen3.5-9B DFlash drafter doubled single-stream speed (58 tok/s) but backfired with 4 at once: 7% of
-  drafted tokens accepted, 6 tok/s per attempt, and the server grew to 37 GB. That run was discarded and rerun
-  without it.
-
-| Use | Pick | Why |
-|---|---|---|
-| Fixing real bugs | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB), then **KAT-Ornith-HERO-35B-A3B** (21.7 GB) or **Tiel-Coder-35B-A3B** (21 GB) | Qwen4: 9 of 11 hard bugs in three runs and 39 of 42 on the main set, one attempt at a time (KAT-Ornith there: 9 and 7, and 17). The other two, 4 attempts at once: 36 of 42 each on 21 real upstream bugs, and 11 and 10 of 22 on the 11 hard ones, twice Inkling-2-Mini-Fast Q8's 5 (35 of 42 on the main set). Tiel is the steadier on the main set (18 both runs, 5.2 min median); KAT-Ornith fixes bugs the others miss. Under 10 GB: Ternary Bonsai 2.5 PQ2_0 (7.5 GB), 17 of 21 on the main set but 3 of 22 on the hard set |
-| Long agent sessions and thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | All 4 bugs fixed in the 213K-token long session (Swift-1.5 and ISTA Q2_0). Swift-1.5: 20 min for it, 120 tok/s at a 250K prompt. ISTA Q2_0: 23 min, 104 tok/s, 8 of 8 issues in both Cline runs. Coder: 7 of 8, 18/18 on security |
-| Long sessions in the pi harness, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | All 4 long-session bugs in 8.6 min, less than half Flash-Next's 20–23 min: far fewer steps (57 requests, 15K tokens written; Swift-1.5: 169, 106K). Trained for pi: the base 27B took 14.5 min and twice the requests. Reviews weaker: 4–5 of 8 issues. One run |
-| Fast agent for short tasks | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s. Only fast model with 6 of 8 issues in both Cline runs (52–79 s). 145 tok/s at a 250K prompt |
-| Dense model, contexts under ~64K | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB) | 96 tok/s, Cline 154 s with 5 issues, 75 tok/s at 100K; 13 min to read a 250K prompt. Too slow on real bugs: most bug-fix attempts ran out of time. Ternary Bonsai 2.5 (7.5 GB) decodes faster (145 tok/s), finds as many issues and fixed 17 of 21 real bugs, but thinks longer: Cline 268 s, ~11 min per bug |
-| Quick edits and commits | **Flint** or **Qwopus3.6-Coder** | Cline sessions of 42–63 s, but 1–4 issues |
-| Fewer refusals | **HauhauCS Qwen3.6-35B-A3B Aggressive** | 242 tok/s, security score equal to the best coders |
-| Inkling-2-Mini | **Lucebox Inkling-2-Mini-Fast UD-Q8_K_XL** (22.9 GB), thinking on | A fine-tune that thinks about a quarter as long: Cline in 75–83 s instead of base's 361 s, mini-eval 10/10 in 38 s instead of 9/10 in 180 s. Q8 passed 9/9 commit checks in all 4 sessions, where the 4-bit builds skipped the commit in 4 of 10 (few runs: could be chance); reviews 4–5 of 8, no better than base. For chat, IQ4_NL-16GB is faster (142 vs 107 tok/s wall-clock) ([finding 16](#findings)) |
+- **The hard set splits the main set's tie**: KAT-Ornith and Tiel solve twice as many as Inkling-Fast.
+- **Time is part of the score.** With 4 at once the median attempt ran the full 15 min, and 12 of 31 solves were
+  still working when time ran out.
+- **No model solves sympy-31087 or networkx-8938 reliably.** MiMo solved networkx-8938 once, with a real rewrite.
+- **Bonsai 2.5 does not hold up**: 3 of 22. **MiMo 9B is too slow, not clueless**: ~19 tok/s per attempt.
 
 ### Qwen4-35B-A3B (2026-12-04)
 
-Qwen4-35B-A3B (UD-Q4_K_M: 23.7 GB of weights plus an 11.5 GB lookup table read from disk) ran on Splash 1.7.6
-with the RadixArk DFlash2 drafter in the tuned pi setup from the [sprint](../../sprint/README.md): one attempt at a
-time, sandboxed, thinking budget 8K falling to 1K, 15 min per attempt. The other rows are the same setup, so they
-compare with each other and not with the tables above (4 attempts at once).
+UD-Q4_K_M (23.7 GB of weights plus an 11.5 GB lookup table read from disk) on Splash 1.7.6 with the RadixArk DFlash2
+drafter, in the tuned pi setup from the [sprint](../../sprint/README.md): one attempt at a time, sandboxed, thinking
+budget 8K falling to 1K. Rows below share that setup.
 
 | Model | Hard set (11) | Min per solved bug | Main set (21) | Min per solved bug |
 |---|---|---|---|---|
@@ -128,14 +89,11 @@ compare with each other and not with the tables above (4 attempts at once).
 | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M | 9, 7 | 11.7, 14.3 | 17 | 4.5 |
 | Qwen4-35B-A3B UD-IQ4_XS | 8, 8 | 12.1, 15.8 | — | — |
 
-- **Qwen4 is the steadiest**: 9 of 11 in all three hard-set runs (one with the clock policy), failing
-  networkx-8938 and sympy-31087 each time. On the main set it fails isort-2750 and black-5686 in run 1 and
-  black-5634 in run 2 (which also broke one other test).
-- **It wins on steps, not on speed.** It decodes at ~135 tok/s against ~176 for KAT-Ornith (4.5 against 5.8
-  accepted tokens per draft cycle) but needs about 60% of the requests per attempt.
-- **The smaller quant is not a shortcut.** UD-IQ4_XS decodes 22–32% faster and takes more steps: 8 of 11 twice.
-- **Other engines are slower for it on this Mac**: llama.cpp master 55–77 tok/s (62–89 with native MTP), oMLX 0.8.5
-  with the MLX MTP build 66–91, Splash 99–289 on the same replayed agent prompts. Strata 0.2.25 does not load it.
+- **Steadiest**: 9 of 11 in all three hard-set runs, failing networkx-8938 and sympy-31087 each time.
+- **It wins on steps, not speed**: ~135 tok/s against ~176 for KAT-Ornith, with about 60% of the requests.
+- **The smaller quant is not a shortcut**: UD-IQ4_XS decodes 22–32% faster, takes more steps, solves 8.
+- **Other engines are slower for it**: Splash 99–289 tok/s on replayed agent prompts, oMLX 0.8.5 with MTP 66–91,
+  llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.25 does not load it.
 
 ## Results
 
@@ -220,55 +178,31 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
 
 ## Findings
 
-1. **KAT-Ornith-HERO is the everyday pick.** It is a merge of KAT-Coder-V2.5, Ornith-1.5 and HERO-35B-A3B, and is
-   faster and more thorough than Tiel-Coder. Its weak spot is pi: 3 issues, and it committed the local config
-   folder. The other models in the family match its speed but find 1–4 issues (AgentWorld: 1 per harness).
-2. **Flash-Next finds the most issues, and fits on 48 GB by streaming experts from the SSD.** Q2_0 (66 GB) decodes at
-   96 tok/s with 42% of its routed experts in memory (14 GB) and 129 tok/s with 61% (20 GB). It found 8 of 8 issues
-   in both Cline runs. Sessions take 4–5× longer than KAT-Ornith's because it writes more. Run 2 left the new files
-   out of the commit (7/9).
-3. **The Flash-Next Coder matches Q2_0 at 58 GB.** ISTA-DASLab removed half of the routed experts, keeping those that
-   code, tool use and vision need. Its 24.6 GB of experts fit in memory, so it needs no `--expert-memory` cap. Speed
-   is the same (130 tok/s wall-clock). It found 7 of 8 issues in Cline and in pi (Q2_0: 8 and 7), ran pi in 171 s
-   (Q2_0: 204 s) and scored 18/18 on security (Q2_0: 17). The Coder has one run per harness, so the 7-vs-8 gap is
-   within run-to-run noise.
-4. **Qwen3.8-27B GSQ-RCO IQ3_S is the best 27B here.** At 11.8 GB (Q4_K_M: ~17 GB) it decodes at 96 tok/s, ran Cline
-   in 154 s (9/9, 5 issues) and keeps 75 tok/s at 100K. Likely cause: the dense model reads less memory per token,
-   which outweighs the slower IQ dequantization. In pi it committed the local config folder. On real bugs it was too
-   slow: most bug-fix attempts ran out of time, with thinking on or off ([bug-fix suite](#real-bugs-the-bug-fix-suite)).
-5. **Flint is the fastest model in an agent, and the shallowest.** Cline in 63 s, 0.5 s to first token, but 4 and 1
-   issues. It committed the local config folder and ignores `reasoning_effort: none` (5,665 thinking tokens on the
-   long answer).
-6. **Ternary Bonsai 2.5 27B is fast on Splash, but no better than the 27B GSQ file.** On Splash its 7.5 GB `PQ2_0`
-   file decodes at 145 tok/s (160 wall-clock; llama.cpp: 31). It found 5 and 4 issues, as many as the 27B GSQ, but
-   thinks at `xhigh` effort by default (the card says `low` is ignored), so its sessions take longer: Cline 268 s
-   (GSQ: 154 s). Splash rejects the `Q2_0` file ("the rotation's one token table must be token_embd.weight in
-   PQ2_0"); use `PQ2_0`. On real bugs it did better than the GSQ file: 17 of 21 at `medium` effort, where the GSQ
-   ran out of time, but 3 of 22 on the hard set ([bug-fix suite](#real-bugs-the-bug-fix-suite)).
-7. **Kolibri 1.1 is not a coding-agent pick.** 69 tok/s on llama.cpp (no drafter), a perfect mini-eval with few
-   tokens, and 16/18 on security, but 1–4 of 8 issues in the agent review, and it committed the local config folder
-   in 3 of 4 sessions. The 36 GB Q3_K_M pushed swap to 5.9 GB; the 21 GB GSQ-RCO file fits easily but found 1–2
-   issues.
-8. **Ornith-1.5-122B is not worth it on 48 GB.** 44 tok/s with 58% of its experts in memory, 3 failed mini-eval
-   tasks, 4 of 8 issues in both harnesses.
-9. **pi-adapted beats DavidAU's TURBO-Fable** among the Qwen3.8-27B fine-tunes: 90 vs 21–24 tok/s, more checks and
-   issues. TURBO-Fable is slow on Splash because it no longer matches the drafter ([runtimes](runtimes.md),
-   finding 2). pi-adapted committed the local config folder in 3 of 4 sessions. Its thinking counterpart, think-pi-adapted
-   (released 2026-11-23), passed 9/9 checks in both harnesses but found no more issues (4–5 of 8).
-10. **Uncensored and security-tuned builds review no better** ([security-review](security-review.md)). RavenX found 0
-   issues in the Cline review.
-11. **Every model committed without asking** under auto-approve, and several committed a local config folder. Turn off
-   command auto-approval on real projects, especially with abliterated models.
-12. **The mini-eval does not rank models.** Nearly all score 9–10/10. It only shows that a fast setting doesn't
-    break code; the agent session separates models.
-13. **For real agent work, Flash-Next is the pick at 256K.** The 3-turn agent task already sent 40–77K tokens per
-    request, so longer sessions need 128K or more. At a 250K prompt Flash-Next keeps 81% of its decode speed (104
-    tok/s) and KAT-Ornith 62% (145 tok/s); the 27B models take 13–15 min to read the prompt. Flash-Next's
-    full-attention layers attend to ~2,048 indexer-picked tokens instead of all of them
-    ([long-context](long-context.md#why-flash-next-holds-up-model-structure)).
-14. **Every model tested fixed all 4 long-session bugs; the pi-trained 27B was fastest.** In the [long session](../../bench/long_session/README.md) (Rich
-    14.3.4: read 9 modules, fix 4 real bugs, commit; pi on Splash, 256K context), all six models fixed all 4 bugs as
-    judged by upstream's own regression tests, added tests, broke none, and committed only source and test files:
+1. **KAT-Ornith-HERO is the fast everyday pick**: a merge of KAT-Coder-V2.5, Ornith-1.5 and HERO-35B-A3B, faster
+   and more thorough than Tiel-Coder. Weak spot: pi (3 issues).
+2. **Flash-Next finds the most issues and fits by streaming experts from the SSD.** Q2_0 (66 GB): 96 tok/s with
+   14 GB of experts in memory, 129 with 20 GB. 8 of 8 issues in both Cline runs; sessions 4–5× longer than
+   KAT-Ornith's.
+3. **The Flash-Next Coder matches Q2_0 at 58 GB**: half the routed experts removed, all in memory, same speed,
+   7 of 8 issues, 18/18 on security.
+4. **Qwen3.8-27B GSQ-RCO IQ3_S is the best dense 27B** (11.8 GB, 96 tok/s, 75 at 100K), but too slow on real bugs.
+5. **Flint is the fastest in an agent and the shallowest**: Cline in 63 s, 1–4 issues; ignores
+   `reasoning_effort: none`.
+6. **Ternary Bonsai 2.5 is fast on Splash** (`PQ2_0`, 145 tok/s; llama.cpp 31) and thinks long by default. Splash
+   rejects the `Q2_0` file.
+7. **Kolibri 1.1 is not a coding-agent pick**: 69 tok/s, 10/10 mini-eval, 1–4 of 8 issues.
+8. **Ornith-1.5-122B is not worth it on 48 GB**: 44 tok/s, 4 of 8 issues.
+9. **pi-adapted beats TURBO-Fable** among the Qwen3.8-27B fine-tunes (90 vs 21–24 tok/s). think-pi-adapted passes
+   more checks, finds no more issues.
+10. **Uncensored and security-tuned builds review no better** ([security-review](security-review.md)).
+11. **Every model committed without asking** under auto-approve, several with a local config folder. Turn off
+    command auto-approval on real projects.
+12. **The mini-eval does not rank models**: nearly all score 9–10/10.
+13. **Flash-Next is the pick at 256K**: it keeps 81% of its decode speed at a 250K prompt (KAT-Ornith 62%); the
+    27B models take 13–15 min to read it ([long-context](long-context.md#why-flash-next-holds-up-model-structure)).
+14. **Every model fixed all 4 long-session bugs; the pi-trained 27B was fastest.**
+    [Long session](../../bench/long_session/README.md): Rich 14.3.4, read 9 modules, fix 4 real bugs, commit; pi on
+    Splash at 256K.
 
     | Model | Session | Bugs fixed | Tests added | Largest prompt | Prompt from cache | Decode mean |
     |---|---|---|---|---|---|---|
@@ -280,29 +214,13 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
     | Swift-1.5 Flash-Next Q2_0 | 1,202 s | **4/4** | 7 | — | 97% | 86 tok/s |
     | ISTA Flash-Next Q2_0 | 1,367 s | **4/4** | 23 | 213K (TTFT 0.9 s, 90 tok/s) | 99% | 79 tok/s |
 
-    The 27B models decode at half Flash-Next's speed at depth, yet finished first because they did less: pi-adapted
-    made 57 requests and wrote 15K tokens, Swift-1.5 169 requests and 106K tokens. Both read all 9 modules in full;
-    Flash-Next also read three related modules, which is why its context reached 213K. With 98% of each prompt
-    reused, the 27B's slow prompt read (13 min at 250K) never came into play. pi-adapted was trained in pi, the
-    harness used here; in Cline it took 169–228 s for the 3-turn task.
-
-    **The adapter halves the steps, not the result.** The base Qwen3.8-27B, requantized the same way (Q8_0 to
-    Q4_K_M), also fixed 4/4 but made 122 requests and 121 tool calls, against pi-adapted's 57 and 59, and took 872 s
-    against 515 s. Decode speed was the same (54 vs 53 tok/s). In the 3-turn task the base found 3 of 8 issues and
-    committed the local config folder; pi-adapted found 4–5.
-
-    Swift-1.5 (ukisai's coding- and agent-tuned Flash-Next, card: 63% fewer thinking tokens) was 12% faster here and
-    decodes 15% faster at a 250K prompt (120 vs 104 tok/s); in Cline it found 7 of 8 issues with 9/9 checks. One run
-    each. Its card calls Q2_0 experimental and recommends IQ2_XS (68 GB) for quality. Swift's largest prompt is not
-    separable from its 250K test in the shared server log. The task no longer separates models on quality: all six
-    scored 4/4. KAT-Ornith, the fastest decoder, was second (566 s): fast tokens help when the steps stay few.
-15. **LiveCodeBench (partial): the 32K answer limit is binding.** KAT-Ornith on the 51 problems of February 2025
-    (release_v6, EvalScope 1.15.0, thinking on, temperature 0.6), stopped at 44: 22 passed. All 18 answers that hit
-    the 32K limit failed, 13 of them hard problems; of the 26 that finished, 22 passed. A fair run needs a 64–96K
-    answer limit. Raw data: [results/livecodebench](../../results/livecodebench/).
-16. **Inkling-2-Mini-Fast keeps the answers and cuts the thinking.** Lucebox fine-tuned Inkling-2-Mini to reason
-    concisely (card: half the tokens, 2× faster, same or better accuracy). On Splash 1.7.3 with thinking on, back to
-    back on an idle Mac:
+    The 27B models decode at half Flash-Next's speed and finished first because they did less: pi-adapted made 57
+    requests and wrote 15K tokens, Swift-1.5 169 and 106K. The adapter halves the steps, not the result: the base
+    27B also fixed 4/4, with 122 requests. One run each; the task no longer separates models on quality.
+15. **LiveCodeBench (partial): the 32K answer limit is binding.** KAT-Ornith, 44 of 51 problems: 22 passed; all 18
+    answers that hit the limit failed; 22 of the 26 that finished passed.
+    Raw data: [results/livecodebench](../../results/livecodebench/).
+16. **Inkling-2-Mini-Fast keeps the answers and cuts the thinking** (Splash 1.7.3, thinking on):
 
     | Thinking on | Base UD-Q4_K_M | Fast IQ4_NL | Fast IQ4_NL-16GB | Fast UD-Q8_K_XL |
     |---|---|---|---|---|
@@ -313,18 +231,11 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
     | pi | 211 s · 9/9 · 5 | 43 s · 3/9 · 2 | 34 / 61 s · 3/9, 9/9 · 4, 2 | 66 / 70 s · 9/9, 9/9 · 4, 5 |
     | Tokens written, whole first run | 90.7K | 25.1K | 23.4K | 22.7K |
 
-    With thinking on, Fast runs agent sessions 3–6× faster than base and about as fast as base with thinking off
-    (72 / 70 s). Base still reasons with `reasoning_effort: none` (1,557 tokens on the long answer; Fast: 134).
-    Reviews didn't improve: 2–7 of 8 issues against base's 4–6. The 4-bit builds skipped the commit in 4 of 10
-    sessions (thinking on or off, Cline and pi); base UD-Q4_K_M committed in all of its 4. UD-Q8_K_XL passed
-    9/9 checks in all 4 of its sessions (two Cline, two pi), 4–5 issues each time, at 107 tok/s wall-clock and 66–83 s per
-    session. That is a hint, not a result: 0 misses in 4 against 4 in 10 happens by chance about 1 time in 5
-    (Fisher's exact test, p = 0.21). The all-IQ4_NL 16GB build is the fastest (142 tok/s) for chat and single
-    answers. Base and IQ4_NL: one run each; 16GB and Q8: two agent runs.
+    Agent sessions run 3–6× faster than base; reviews are no better. The 4-bit builds skipped the commit in 4 of
+    10 sessions, Q8 in none of 4 (p = 0.21, could be chance). IQ4_NL-16GB is the fastest for chat.
 
-Before Splash (2026-11-23), the best agent setups were Inkling-2-Mini on a patched Strata (105–119 s per Cline
-session) and Tiel-Coder on llama.cpp with MTP (142–168 s, 7 of 8 issues once). Those runs and the llama.cpp settings
-that mattered (MTP n-max 1, a reasoning budget) are on the [archived agent-models page](../archive/2026-11-23-agent-models.md).
+Before Splash, the best setups were Inkling-2-Mini on a patched Strata and Tiel-Coder on llama.cpp with MTP:
+[archived agent-models page](../archive/2026-11-23-agent-models.md).
 
 ## Model sources
 
