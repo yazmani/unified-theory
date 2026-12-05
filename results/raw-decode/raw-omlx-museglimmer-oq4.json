@@ -1,0 +1,24 @@
+{
+ "label": "omlx-museglimmer-oq4",
+ "extra": "{\"chat_template_kwargs\":{\"enable_thinking\":false},\"reasoning_effort\":\"none\"}",
+ "when": "2026-12-05 07:57:33",
+ "wall_tps_best": 17.2,
+ "rows": [
+  {
+   "run": 0,
+   "completion_tokens": 1402,
+   "wall_s": 81.57,
+   "wall_tps": 17.2,
+   "visible_chars": 3155,
+   "reasoning_chars": 2386
+  },
+  {
+   "run": 1,
+   "completion_tokens": 1402,
+   "wall_s": 81.41,
+   "wall_tps": 17.2,
+   "visible_chars": 3155,
+   "reasoning_chars": 2386
+  }
+ ]
+}

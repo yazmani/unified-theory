@@ -95,8 +95,13 @@ budget 8K falling to 1K. Rows below share that setup.
 - **The smaller quant is not a shortcut**: UD-IQ4_XS decodes 22–32% faster, takes more steps, solves 8.
 - **It is also strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security
   18/18, the long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
+- **The official Qwen Code CLI does worse than the tuned pi setup** (2026-12-05, 0.29.4, stock, same server, sandbox
+  and thinking budget): 5/11 on the hard set at 29.1 min per solved bug, 8 of 11 attempts at the 15-min limit.
+  It sends a 12K-token system prompt, 75% of its output is thinking, and two attempts that had the fix kept
+  checking until the limit.
 - **Other engines are slower for it**: Splash 99–289 tok/s on replayed agent prompts, oMLX 0.8.5 with MTP 66–91,
-  llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.25 does not load it.
+  llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.27 reaches 69–110, TensorFold 1.3.10 12–14
+  ([runtimes](runtimes.md)).
 
 ## Results
 
@@ -131,6 +136,7 @@ Two values in a cell are two runs. — means not run.
 |---|---:|---|---|---|---|---|
 | **Qwen4-35B-A3B UD-Q4_K_M** (Splash 1.7.6, RadixArk DFlash2 drafter), thinking budget 8K | 174 | 10/10 | **58 s · 9/9 · 7** | 46 s · 9/9 · 5 | **18/18** · 3/3 | **2,404** / 189 · 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Q2_0**, 20 GB expert store, thinking budget 8K | 129 (130) | 8/10 | 280 s · 7/9 · **8** | — | 17/18 · 3/3 | 1,196 / 127 · 8/8 |
+| Muse-Glimmer-30B oQ4 (dense, 20 GB, oMLX 0.8.5, 2026-12-05): thinks even with thinking off; too slow for agents, not run further | 17 (wall-clock; 57 streamed) | 10/10 in 645 s | — | — | — | — |
 | same, 14 GB expert store | 96 | 9/10 | 348 s · 9/9 · **8** | 204 s · 9/9 · 7 | — | — |
 | **Swift-1.5 Qwen3.8-Flash-Next GSQ-RCO Q2_0** (ukisai, 66.5 GB), 20 GB expert store, thinking budget 8K | 125 (134) | 10/10 | 352 s · 9/9 · 7 | — | — | 250K: 1,115 / 120 · 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Coder** (256 of 512 experts, 58 GB, all in memory), thinking budget 8K | 124 (130) | 9/10 | 327 s · 8/9 · 7 | 171 s · 9/9 · 7 | **18/18** · 3/3 | 1,210 / 119 · 8/8 |

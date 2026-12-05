@@ -107,6 +107,11 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   → [models](findings/models.md), [long-context](findings/long-context.md)
 - Strata 0.2.27 with its new Qwen4 engine: Balanced tier + MTP 69–110 tok/s decode and 340–540 tok/s prompt
   read (Splash 99–289 and 2.2–5.3K). The Unsloth GGUF path swapped to 14.5 GB. → [runtimes](findings/runtimes.md)
+- Stock Qwen Code CLI 0.29.4 with Qwen4 on the hard set: 5/11 at 29.1 min per solved bug (pi + sprint config:
+  9/11 at 10.3–12.3). → [models](findings/models.md#qwen4-35b-a3b-2026-12-04)
+- TensorFold 1.3.10 with its Qwen4 TFQ Ultra pack: 12–14 tok/s decode, 26 tok/s prompt read. Not usable yet.
+  → [runtimes](findings/runtimes.md)
+- Muse-Glimmer-30B oQ4 on oMLX: 17 tok/s wall-clock, mini-eval 10/10 in 645 s. Too slow for agents.
 
 ## Open threads
 
@@ -116,7 +121,7 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - [ ] Bug-fix hard set at a 30-min limit, to see how much of the gap is speed.
 - [ ] Harder security set: every model scores 16–18/18.
 - [ ] LiveCodeBench with a 64–96K answer limit.
-- [ ] More models: Qwen3-Coder-30B-A3B, Muse Glimmer 30B, GigaChat 4 37B-A4B, LongCat-Flash-Lite-Sparse,
+- [ ] More models: Qwen3-Coder-30B-A3B, GigaChat 4 37B-A4B, LongCat-Flash-Lite-Sparse,
   Kimi-Linear, NariQ 3-bit once a stock runtime loads it.
 - [ ] LM Studio and mlx-lm on the same models; session stats for oMLX and DSpine logs.
 - [ ] Splash: Inkling tool call returned as text once; report upstream with a repro.

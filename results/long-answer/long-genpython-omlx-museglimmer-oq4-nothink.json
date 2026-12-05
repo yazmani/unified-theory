@@ -1,0 +1,28 @@
+{
+ "label": "omlx-museglimmer-oq4-nothink",
+ "wall_s": 133.41642112494446,
+ "usage": {
+  "prompt_tokens": 88,
+  "completion_tokens": 2286,
+  "total_tokens": 2374,
+  "input_tokens": 88,
+  "output_tokens": 2286,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1430
+  },
+  "time_to_first_token": 0.38,
+  "total_time": 133.4,
+  "prompt_eval_duration": 0.38,
+  "generation_duration": 133.03,
+  "prompt_tokens_per_second": 233.56,
+  "generation_tokens_per_second": 17.18
+ },
+ "finish": "stop",
+ "engine_tps": null,
+ "content_chars": 3632,
+ "reasoning_chars": 6184,
+ "content": "```python\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Optional, Tuple, Dict\n\nclass LRUCache:\n    \"\"\"Thread-safe LRU cache with optional TTL expiry and decorator support.\n\n    Example:\n        cache = LRUCache(maxsize=128, ttl=60)\n        @cache\n        def expensive(x): ...\n    \"\"\"\n\n    def __init__(self, maxsize: int = 128, ttl: Optional[float] = None) -> None:\n        if maxsize <= 0:\n            raise ValueError(\"maxsize must be > 0\")\n        self.maxsize: int = maxsize\n        self.ttl: Optional[float] = ttl\n        self._cache: OrderedDict[Any, Tuple[Any, Optional[float]]] = OrderedDict()\n        self._lock: threading.RLock = threading.RLock()\n\n    def _now(self) -> float:\n        return time.time()\n\n    def _is_expired(self, expiry: Optional[float]) -> bool:\n        if expiry is None:\n            return False\n        return self._now() > expiry\n\n    def _purge_expired(self) -> None:\n        now = self._now()\n        keys_to_remove = [k for k, (_, exp) in self._cache.items() if exp is not None and now > exp]\n        for k in keys_to_remove:\n            del self._cache[k]\n\n    def _make_expiry(self) -> Optional[float]:\n        if self.ttl is None:\n            return None\n        return self._now() + self.ttl\n\n    def _set_entry(self, key: Any, value: Any) -> None:\n        expiry = self._make_expiry()\n        self._cache[key] = (value, expiry)\n        self._cache.move_to_end(key)\n        if len(self._cache) > self.maxsize:\n            self._cache.popitem(last=False)\n\n    def get(self, key: Any, default: Any = None) -> Any:\n        with self._lock:\n            entry = self._cache.get(key)\n            if entry is None:\n                return default\n            value, expiry = entry\n            if self._is_expired(expiry):\n                del self._cache[key]\n                return default\n            self._cache.move_to_end(key)\n            return value\n\n    def set(self, key: Any, value: Any) -> None:\n        with self._lock:\n            self._set_entry(key, value)\n\n    def clear(self) -> None:\n        with self._lock:\n            self._cache.clear()\n\n    def __contains__(self, key: Any) -> bool:\n        with self._lock:\n            entry = self._cache.get(key)\n            if entry is None:\n                return False\n            _, expiry = entry\n            if self._is_expired(expiry):\n                del self._cache[key]\n                return False\n            return True\n\n    def __len__(self) -> int:\n        with self._lock:\n            self._purge_expired()\n            return len(self._cache)\n\n    def __call__(self, func: Callable[..., Any]) -> Callable[..., Any]:\n        \"\"\"Use as a decorator: @LRUCache(maxsize=..., ttl=...)\"\"\"\n        def wrapper(*args: Any, **kwargs: Any) -> Any:\n            # Create a hashable cache key\n            try:\n                key = (args, tuple(sorted(kwargs.items())))\n            except TypeError:\n                # Fallback for unhashable arguments\n                key = (id(args), id(kwargs))\n            with self._lock:\n                entry = self._cache.get(key)\n                if entry is not None:\n                    value, expiry = entry\n                    if not self._is_expired(expiry):\n                        self._cache.move_to_end(key)\n                        return value\n                    del self._cache[key]\n            result = func(*args, **kwargs)\n            with self._lock:\n                self._set_entry(key, result)\n            return result\n\n        wrapper.__name__ = func.__name__\n        wrapper.__doc__ = func.__doc__\n        return wrapper\n```"
+}

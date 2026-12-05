@@ -41,6 +41,7 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-04 | qwen4-iq4xs-hard | Qwen4 UD-IQ4_XS | 8/11 | 15.8 | 126 | 4 | 179 | 1406 |
 | 12-04 | qwen4-main | Qwen4 UD-Q4_K_M, main | 19/21 | 2.7 | 52 | 0 | 131 | 741 |
 | 12-04 | qwen4-main-2 | same | 20/21 | 2.6 | 53 | 0 | 145 | 874 |
+| 12-05 | qwen4-qwencode-hard | Qwen4 UD-Q4_K_M, stock Qwen Code CLI 0.29.4 | 5/11 | 29.1 | 146 | 8 | 128 | 692 |
 
 Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
@@ -77,5 +78,7 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - oMLX's process title is `omlx-server`; stop it by PID. Its Qwen4 MLX build needs `xgrammar` and Trust Remote Code.
 - Strata 0.2.27 serves Qwen4: `strata launch --family qwen4-35b-a3b --model balanced --context 64k --vision off
   --no-tui --yes` (its tested Mac recipe, MTP on). The Unsloth GGUF sizes swap heavily. Stop: `strata launch --stop`.
+- Qwen Code: `HARNESS=qwen HARNESS_BIN=.local/tools/harness/node_modules/.bin/qwen` with `run_bugfix.sh`.
+- TensorFold 1.3.10 is in `.local/tools/tensorfold`; its `pull` timed out, plain downloads of the pack work.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.
 - Transcripts stay in the sandbox folder; `results/` holds counts only.

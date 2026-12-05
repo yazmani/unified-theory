@@ -62,10 +62,11 @@ prefix cache keeps matching. Each change is measured alone against the baseline 
 | **Qwen4-35B-A3B** instead of KAT-Ornith | table above | **go: new best** |
 | Qwen4 UD-IQ4_XS instead of UD-Q4_K_M | 166–179 vs ~135 tok/s, but 1252–1408 requests vs 904–1126; 8/11 twice | no-go |
 | `clock` policy (time notes at 6, 9, 12 of 15 min) | Flint: more attempts end on their own, time −4%; Qwen4 Q4_K_M: no change; Qwen4 IQ4_XS: 12.1 vs 15.8 min | opt-in |
-| Other engines for Qwen4 (same replayed prompts) | Splash 99–289 tok/s; oMLX 0.8.5 + MTP 66–91; llama.cpp master 55–77, 62–89 with MTP; Strata 0.2.25 does not load it | keep Splash |
+| Other engines for Qwen4 (same replayed prompts) | Splash 99–289 tok/s; oMLX 0.8.5 + MTP 66–91; llama.cpp master 55–77, 62–89 with MTP; Strata 0.2.27 69–110; TensorFold 1.3.10 12–14 | keep Splash |
 | Splash 1.7.5 instead of 1.7.4 | 174 vs 178 tok/s, same cache hit | no gain |
 | Caveling-2-Mini instead of KAT-Ornith | level on the main set, 6/11 on the hard set, ×1.4 time | no-go |
 | Flint 1.1 instead of KAT-Ornith | 7/11 at 21.2 min; keeps verifying after the fix | no-go |
+| Stock Qwen Code CLI 0.29.4 instead of pi + sprint config (Qwen4) | 5/11 at 29.1 min vs 9/11 at 10.3–12.3; 8 attempts at the limit | keep pi |
 | Stock OpenCode or Claude Code instead of pi + sprint config (Flint 1.1) | 5/11 each at 30–33 min vs 7/11 at 21.2 | keep pi |
 | Observation masking past ~48K tokens | prompts half the size, but 4/11 vs 8/11: the agent redoes work it cannot see | no-go |
 | Preflight that finds the code before the agent starts | the agent already names the right file a median of 4 s in | no-go, not built |

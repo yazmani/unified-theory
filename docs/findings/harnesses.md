@@ -30,6 +30,7 @@ Inkling-2-Mini SQ-15, 128K context. Driver: `bench/agents/harness_bench.py`. Raw
 | Claude Code | 2.1.330 | Anthropic `/v1/messages` | `claude -p --output-format stream-json`, `--session-id` then `--resume` |
 | pi | 1.6.0 | OpenAI chat completions | `pi --mode json`, then `--continue` |
 | OpenCode | 1.19.6 | OpenAI chat completions | `opencode run --format json --auto --dir WS`, then `--session ID` |
+| Qwen Code | 0.29.4 | OpenAI chat completions | `qwen --output-format stream-json --approval-mode yolo`, `--session-id` then `--resume` (bug-fix suite only so far) |
 | Cline | 3.0.75 | OpenAI chat completions | ACP (`cline --acp`), one session (`bench/agents/cline_bench.py`) |
 
 Each turn is one headless call that continues the session, with tools auto-approved and an isolated HOME and config.

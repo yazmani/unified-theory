@@ -1,7 +1,7 @@
 #!/bin/bash
 # sprint/run_bugfix.sh LABEL [proxy --policy args...]
 #   Serve KAT-Ornith-HERO on Splash, put the sprint proxy in front of it, and run the bug-fix suite through pi.
-#   Env: HARNESS (pi; or opencode, claude, with HARNESS_BIN), TASKS (default bench/bugfix/tasks.json), RUNS (1), JOBS (4), ONLY (task ids), MODEL_GGUF, DRAFT, SPLASH_ARGS,
+#   Env: HARNESS (pi; or opencode, claude, qwen, with HARNESS_BIN), TASKS (default bench/bugfix/tasks.json), RUNS (1), JOBS (4), ONLY (task ids), MODEL_GGUF, DRAFT, SPLASH_ARGS,
 #        PI_BIN (pi binary), SANDBOX (where attempt workspaces go), PI_EXTENSIONS (pi extensions, e.g.
 #        sprint/pi-extension/sprint.ts), CAPTURE_DIR (request and answer text, default .local/sprint: keep out of git).
 #   Writes results/bugfix/bugfix-sprint-LABEL.json (scores) and results/sprint/LABEL.jsonl (one line per request).
@@ -12,7 +12,7 @@ R=$(cd "$(dirname "$0")/.." && pwd); cd "$R"
 MODEL_GGUF=${MODEL_GGUF:-$HOME/models/ornith35/KAT-Ornith-HERO-35B-A3B-Fusion.i1-Q4_K_M.gguf}
 DRAFT=${DRAFT:-$HOME/models/drafts/Qwen3.6-35B-A3B-DFlash2}
 SPLASH_ARGS=${SPLASH_ARGS:---max-context 256K --thinking-token-budget 8192}
-HARNESS=${HARNESS:-pi}   # pi, opencode or claude (Claude Code against the local server over /v1/messages)
+HARNESS=${HARNESS:-pi}   # pi, opencode, qwen or claude (Claude Code against the local server over /v1/messages)
 BIN=${HARNESS_BIN:-${PI_BIN:?set PI_BIN to the pi binary, or HARNESS_BIN for another harness}}
 SB=${SANDBOX:-${TMPDIR:-/tmp}/agent-sandbox}/bugfix
 SLOG=${SERVER_LOG:-/tmp/sprint-server-$LABEL.log}

@@ -2,8 +2,8 @@
 """Run the same multi-turn coding session through different agent harnesses against one local server.
 
 Harnesses: `claude` (Claude Code, Anthropic /v1/messages), `pi` (pi coding agent, OpenAI chat completions),
-`opencode` (OpenCode, OpenAI chat completions). With BENCH_NO_NET=1 (the bug-fix suite) the claude and opencode
-harnesses deny web tools and network commands. Cline has its own driver (cline_bench.py, over ACP).
+`opencode` (OpenCode, OpenAI chat completions), `qwen` (Qwen Code, OpenAI chat completions). With BENCH_NO_NET=1
+(the bug-fix suite) the claude, opencode and qwen harnesses deny web tools and network commands. Cline has its own driver (cline_bench.py, over ACP).
 
 Each turn is one non-interactive CLI call that continues the previous turn's session, with tools auto-approved.
 Every run gets a fresh copy of a template repo and an isolated HOME / config dir, so the user's real settings and
@@ -175,9 +175,41 @@ def parse_opencode(path, st):
     return chunks, tools, None, usage
 
 
+def setup_qwen(a, home):
+    """Qwen Code (the official Qwen CLI) against a local OpenAI-compatible server."""
+    cfg = home / ".qwen"
+    cfg.mkdir(parents=True)
+    deny = {"permissions": {"deny": ["WebFetch", "WebSearch", *(f"Bash({c})" for c in NO_NET_SHELL)]}} \
+        if os.environ.get("BENCH_NO_NET") else {}
+    (cfg / "settings.json").write_text(json.dumps({
+        "privacy": {"usageStatisticsEnabled": False}, "telemetry": {"enabled": False},
+        "general": {"disableAutoUpdate": True, "disableUpdateNag": True},
+        "security": {"auth": {"selectedType": "openai"}}, "env": {"LOCAL_API_KEY": "local"}, "model": {"name": a.model},
+        "modelProviders": {"openai": [{"id": a.model, "name": a.model, "envKey": "LOCAL_API_KEY",
+                                       "baseUrl": a.base_url.rstrip("/") + "/v1",
+                                       "generationConfig": {"timeout": 900000, "contextWindowSize": a.context,
+                                                            "samplingParams": {"max_tokens": a.max_tokens}}}]}, **deny}))
+    return {"QWEN_CODE_SUPPRESS_YOLO_WARNING": "1"}, {"session": str(uuid.uuid4())}
+
+
+def cmd_qwen(a, st, i, prompt):
+    sess = ["--session-id", st["session"]] if i == 1 else ["--resume", st["session"]]
+    return [a.bin or "qwen", "-m", a.model, "--auth-type", "openai", "--output-format", "stream-json",
+            "--approval-mode", "yolo", *sess, prompt]
+
+
+def parse_qwen(path, st):   # Claude Code's event shape; input_tokens already counts the cached part
+    chunks, tools, answer, usage = parse_claude(path, st)
+    for e in events(path):
+        if e.get("type") == "result":
+            u = e.get("usage") or {}
+            usage["prompt_tokens"] = u.get("input_tokens", 0)
+    return chunks, tools, answer, usage
+
+
 HARNESSES = {"claude": (setup_claude, cmd_claude, parse_claude), "pi": (setup_pi, cmd_pi, parse_pi),
              "claude-sub": (setup_claude_sub, cmd_claude_sub, parse_claude),
-             "opencode": (setup_opencode, cmd_opencode, parse_opencode)}
+             "opencode": (setup_opencode, cmd_opencode, parse_opencode), "qwen": (setup_qwen, cmd_qwen, parse_qwen)}
 
 
 REPO = Path(__file__).resolve().parents[2]

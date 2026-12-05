@@ -39,6 +39,7 @@ client: "streamed" from first to last token, "wall-clock" and "end-to-end" as co
 | | llama.cpp master `7a7142b`, UD-IQ4_XS, native MTP n-max 2 / none | 62–89 / 55–77 | — |
 | | Strata 0.2.27 (`strata-q4-lite` 0.1.74), its Balanced tier + MTP, 64K context (2K–45K prompts) | 69–110 | — |
 | | Strata 0.2.27, Unsloth UD-IQ4_XS, no MTP, 128K context (2K and 14K prompts) | 72–96 | — |
+| | TensorFold 1.3.10 (native Metal), TFQ Ultra 4.50 bpw, no drafter, 4K context (2K prompt, 2026-12-05) | 12–14 | — |
 
 At 100K tokens of context ([long-context](long-context.md)):
 
@@ -113,6 +114,11 @@ engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
     M5 Max only.
 16. **MTP heads add less than a trained drafter**: for Qwen4, MTP yields ~2 tokens per cycle on oMLX and llama.cpp;
     Splash's drafter 4.5–6. A public 319 tok/s figure for Qwen4 came from an RTX 3090 with CUDA-only patches.
+17. **TensorFold 1.3.10 loads Qwen4 on this Mac but is not usable yet** (2026-12-05). Its first Qwen4 release,
+    with its own TFQ Ultra pack (4.50 bpw, 63 GiB on disk, 38 GiB of that an uncompressed lookup table) and the
+    release's recipe (4K context, no drafter, no thinking): decode 12–14 tok/s, prompt read 26 tok/s (85 s for a
+    2K prompt), 12 tok/s on a fresh code prompt. Loads in 26 s; swap flat, free memory down to 32%. The release
+    was checked on an M5 Ultra with an 8-token reply. Retest when it documents a drafter and a longer context.
 
 ## Setup
 

@@ -1,0 +1,97 @@
+{
+ "label": "omlx-museglimmer-oq4-nothink",
+ "extra": {
+  "model": "gpt-4o",
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "reasoning_effort": "none"
+ },
+ "when": "2026-12-05 07:54:50",
+ "passed": 10,
+ "total": 10,
+ "wall_s_total": 645.3661946679931,
+ "tokens_total": 11072,
+ "rows": [
+  {
+   "task": "two_sum",
+   "pass": true,
+   "wall_s": 26.848753582919016,
+   "completion_tokens": 459,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "roman",
+   "pass": true,
+   "wall_s": 44.29633387492504,
+   "completion_tokens": 762,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "merge_intervals",
+   "pass": true,
+   "wall_s": 38.32090558402706,
+   "completion_tokens": 658,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "lru",
+   "pass": true,
+   "wall_s": 50.84940991702024,
+   "completion_tokens": 874,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "parse_duration",
+   "pass": true,
+   "wall_s": 128.90031550009735,
+   "completion_tokens": 2206,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "topo",
+   "pass": true,
+   "wall_s": 68.57213262503501,
+   "completion_tokens": 1178,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "flatten",
+   "pass": true,
+   "wall_s": 84.78478620899841,
+   "completion_tokens": 1454,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "rle",
+   "pass": true,
+   "wall_s": 59.19802675000392,
+   "completion_tokens": 1016,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "bank",
+   "pass": true,
+   "wall_s": 91.28093754197471,
+   "completion_tokens": 1565,
+   "finish": "stop",
+   "err": ""
+  },
+  {
+   "task": "median_stream",
+   "pass": true,
+   "wall_s": 52.31459308299236,
+   "completion_tokens": 900,
+   "finish": "stop",
+   "err": ""
+  }
+ ]
+}
