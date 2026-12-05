@@ -112,6 +112,7 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - TensorFold 1.3.10 with its Qwen4 TFQ Ultra pack: 12–14 tok/s decode, 26 tok/s prompt read. Not usable yet.
   → [runtimes](findings/runtimes.md)
 - Muse-Glimmer-30B oQ4 on oMLX: 17 tok/s wall-clock, mini-eval 10/10 in 645 s. Too slow for agents.
+- All three removed from disk; results kept so they are not repeated.
 
 ## Open threads
 

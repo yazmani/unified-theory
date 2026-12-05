@@ -78,7 +78,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - oMLX's process title is `omlx-server`; stop it by PID. Its Qwen4 MLX build needs `xgrammar` and Trust Remote Code.
 - Strata 0.2.27 serves Qwen4: `strata launch --family qwen4-35b-a3b --model balanced --context 64k --vision off
   --no-tui --yes` (its tested Mac recipe, MTP on). The Unsloth GGUF sizes swap heavily. Stop: `strata launch --stop`.
-- Qwen Code: `HARNESS=qwen HARNESS_BIN=.local/tools/harness/node_modules/.bin/qwen` with `run_bugfix.sh`.
-- TensorFold 1.3.10 is in `.local/tools/tensorfold`; its `pull` timed out, plain downloads of the pack work.
+- Tried and removed on 2026-12-05, do not repeat without a new release: Qwen Code CLI 0.29.4 (5/11 hard),
+  TensorFold 1.3.10 with Qwen4 TFQ Ultra (12–14 tok/s), Muse-Glimmer-30B oQ4 on oMLX (17 tok/s). The Qwen Code
+  adapter is in commit `a1e38ba`.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.
 - Transcripts stay in the sandbox folder; `results/` holds counts only.
