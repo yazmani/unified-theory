@@ -37,7 +37,8 @@ client: "streamed" from first to last token, "wall-clock" and "end-to-end" as co
 | **Qwen4-35B-A3B** (2026-12-04, replayed agent prompts of 2K–81K tokens) | **Splash 1.7.6**, UD-Q4_K_M, DFlash2 drafter | **99–289** | — |
 | | oMLX 0.8.5, oQ4e-mtp + MTP | 66–91 | — |
 | | llama.cpp master `7a7142b`, UD-IQ4_XS, native MTP n-max 2 / none | 62–89 / 55–77 | — |
-| | Strata 0.2.27 (`strata-q4-lite` 0.1.74), UD-IQ4_XS, no MTP (2K and 14K prompts only) | 72–96 | — |
+| | Strata 0.2.27 (`strata-q4-lite` 0.1.74), its Balanced tier + MTP, 64K context (2K–45K prompts) | 69–110 | — |
+| | Strata 0.2.27, Unsloth UD-IQ4_XS, no MTP, 128K context (2K and 14K prompts) | 72–96 | — |
 
 At 100K tokens of context ([long-context](long-context.md)):
 
@@ -102,11 +103,14 @@ engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
 
 14. **A DFlash drafter can backfire with several requests at once** (llama.cpp, MiMo 9B): 30 → 58 tok/s alone, but
     6 tok/s per attempt and a 37 GB server with 4 at once. Measure a drafter at the concurrency you will use.
-15. **Strata 0.2.27 runs Qwen4 on this Mac at about half Splash's speed, and swaps** (2026-12-05). UD-IQ4_XS at
-    128K context without MTP: 94–96 tok/s at a 2K prompt, 72–73 at 14K, 81 on a fresh code prompt (Splash, same
-    file: 188–199, 115–117, 208). Swap grew from 2 to 14.5 GB during two replays, so the larger prompts were not
-    run. With MTP on, the engine stops at load: it looks for `mtp-q2_0.gguf`, which the Mac terminal does not
-    fetch (the release notes list that fix for Windows and Linux only).
+15. **Strata 0.2.27 runs Qwen4 on this Mac at about half Splash's decode speed and a sixth of its prompt speed**
+    (2026-12-05). Its own Mac recipe (a Strata tier, 64 expert-cache slots, memory-mapped experts, its MTP draft),
+    Balanced tier at 64K context: decode 100–110 / 69–73 / 106–108 tok/s at 2K / 14K / 45K prompts, 87 on a fresh
+    code prompt, 60–88% of drafts accepted; prompt read 340–540 tok/s (Splash: 2.2–5.3K); swap flat. `--tune quick`
+    changes nothing for Qwen4, and a 4,000-slot expert cache gives the same speeds with 4 GB more swap. The Unsloth
+    GGUF path (UD-IQ4_XS, 128K) reads prompts faster (2.1K tok/s) but puts every expert in a 16 GB GPU cache: swap
+    rose from 2 to 14.5 GB, decode 72–96 tok/s, and its MTP file is not fetched on Mac. Strata tested Qwen4 on an
+    M5 Max only.
 16. **MTP heads add less than a trained drafter**: for Qwen4, MTP yields ~2 tokens per cycle on oMLX and llama.cpp;
     Splash's drafter 4.5–6. A public 319 tok/s figure for Qwen4 came from an RTX 3090 with CUDA-only patches.
 

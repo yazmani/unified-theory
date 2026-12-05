@@ -105,8 +105,8 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - Qwen4 on the other benches, one run each: security 18/18; Cline 58 s · 9/9 · 7 of 8 issues; pi 46 s · 9/9 · 5;
   long session 4/4 in 353 s (fastest); 100K read at 2,404 tok/s, 250K in 1.9 min, recall 8/8 at both.
   → [models](findings/models.md), [long-context](findings/long-context.md)
-- Strata 0.2.27 with its new Qwen4 engine, UD-IQ4_XS, no MTP: 72–96 tok/s, about half of Splash, and swap rose
-  to 14.5 GB; MTP fails to load on Mac. → [runtimes](findings/runtimes.md)
+- Strata 0.2.27 with its new Qwen4 engine: Balanced tier + MTP 69–110 tok/s decode and 340–540 tok/s prompt
+  read (Splash 99–289 and 2.2–5.3K). The Unsloth GGUF path swapped to 14.5 GB. → [runtimes](findings/runtimes.md)
 
 ## Open threads
 
