@@ -120,6 +120,11 @@ engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
     2K prompt), 12 tok/s on a fresh code prompt. Loads in 26 s; swap flat, free memory down to 32%. The release
     was checked on an M5 Ultra with an 8-token reply. Retest when it documents a drafter and a longer context.
 
+18. **Sushi 1.9.2 runs Qwen4 a little slower than Splash, and the loop adapter costs 1.7× more** (2026-12-05,
+    `Qwen4-35B-A3B-Sushi-STQ-4bpw`, native MTP, about 20 GB resident). Replayed agent prompts at 14K and 81K: 90–92
+    and 82–85 tok/s (Splash UD-Q4_K_M 109–114 and 99–102); prompt read 2.6–4.2K tok/s. With the three-pass
+    Looped-Qwen4 adapter: 51–55 and 47–52 tok/s, prompt read 1.1–1.7K. It has no per-request thinking cap.
+
 ## Setup
 
 Splash: [guides/splash](../guides/splash.md). llama.cpp: [guides/llama-cpp](../guides/llama-cpp.md). Strata:

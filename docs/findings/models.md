@@ -102,6 +102,31 @@ budget 8K falling to 1K. Rows below share that setup.
 - **Other engines are slower for it**: Splash 99–289 tok/s on replayed agent prompts, oMLX 0.8.5 with MTP 66–91,
   llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.27 reaches 69–110, TensorFold 1.3.10 12–14
   ([runtimes](runtimes.md)).
+- **The Looped-Qwen4 adapter does not help here** (2026-12-05, sushi 1.9.2, STQ 4bpw pack, three passes over
+  layers 12–27): 47–63 tok/s against 82–100 without the loop, and 1 of the first 4 hard bugs in 47.9 min (stock
+  on Splash: 3 of 4 in 31.6–38.7). Stopped there: 9/11 was out of reach. Sushi ignores the per-request thinking cap.
+- **Swift-Inkling-2-Mini Q8_0** (ukisai, Inkling drafter, same setup): 5 of the first 9 hard bugs in 116 min at
+  66 tok/s, 5 attempts at the limit. Better than Inkling-Fast (5/22), far slower than Qwen4; stopped.
+
+### Uncensored and abliterated builds (2026-12-05)
+
+Models with refusals edited out, scored on coding only, in the Qwen4 setup above. Refusal and drift figures are
+the model card's own; they were not measured here.
+
+| Model | Hard set | Min per solved bug | Decode tok/s | Card: refusals, drift from the stock quant | Stock quant, same setup |
+|---|---|---|---|---|---|
+| SC117 Qwen4-35B-A3B abliterated UD-IQ4_XS | 6/11 | 16.4 | 144 | 99% → 10%, KLD ~0.04 | 8, 8 at 12.1, 15.8 min |
+| SC117 Qwen4-35B-A3B abliterated UD-Q4_K_M | 3 of 4, stopped | 40.4 min for the four | 157 | same edit | 3 of 4 in 31.6–38.7 min; 9, 9, 9 in full |
+
+- **Neither beats the stock quant for coding.** The engine speed is unchanged (replayed prompts 112–203 tok/s
+  against 115–199 stock); the IQ4_XS build solves two fewer, the Q4_K_M build was slower on each of its first
+  three solves and was stopped.
+- **The edit is small and cheap to try**: 78 of 912 tensors differ from Unsloth's files, and the 11.5 GB lookup
+  table is byte-identical, so one copy serves both.
+- Earlier uncensored builds: Inkling-2-Mini-Unbound v3 scored 32/42 on the main set (table above); HauhauCS was
+  stopped early as too slow.
+- Looked at, not run: AtomicChat Qwen4 Uncensored (about 10 points lower top-token agreement, larger files) and
+  orcarouter Qwen4 abliterated (gated, both builds smaller than UD-Q4_K_M).
 
 ## Results
 

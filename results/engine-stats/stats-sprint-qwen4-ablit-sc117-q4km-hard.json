@@ -1,0 +1,22 @@
+{
+ "label": "sprint-qwen4-ablit-sc117-q4km-hard",
+ "requests": 405,
+ "generated_tokens": 223381,
+ "decode_peak_tps": 443.6,
+ "decode_median_tps": 136.0,
+ "decode_weighted_tps": 156.9,
+ "decode_share_over_100": 0.95,
+ "prefill_peak_tps": 2734,
+ "prefill_mean_tps": 2183,
+ "prefill_mean_tps_2k_plus": 2419,
+ "prefix_cache_hit": 0.972,
+ "ttft_p50_s": 0.3,
+ "ttft_p95_s": 2.1,
+ "largest_prompt": {
+  "input": 114274,
+  "cached": 107936,
+  "ttft_s": 3.0,
+  "decode_tps": 135.4
+ },
+ "accept_tokens_per_cycle": 4.98
+}

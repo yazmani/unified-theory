@@ -42,7 +42,10 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-04 | qwen4-main | Qwen4 UD-Q4_K_M, main | 19/21 | 2.7 | 52 | 0 | 131 | 741 |
 | 12-04 | qwen4-main-2 | same | 20/21 | 2.6 | 53 | 0 | 145 | 874 |
 | 12-05 | qwen4-qwencode-hard | Qwen4 UD-Q4_K_M, stock Qwen Code CLI 0.29.4 | 5/11 | 29.1 | 146 | 8 | 128 | 692 |
-
+| 12-05 | qwen4-ablit-sc117-iq4xs-hard | SC117 abliterated Qwen4 UD-IQ4_XS | 6/11 | 16.4 | 99 | 4 | 144 | 1007 |
+| 12-05 | qwen4-ablit-sc117-q4km-hard | SC117 abliterated Qwen4 UD-Q4_K_M, stopped after 4 | 3/4 | 13.5 | 40 | 1 | 157 | 405 |
+| 12-05 | swift-inkling2-q8-hard | Swift-Inkling-2-Mini Q8_0, stopped after 9 | 5/9 | 23.2 | 116 | 5 | 66 | 643 |
+| 12-05 | qwen4-sushi-loop3-hard | Qwen4 STQ 4bpw, sushi 1.9.2, three-pass loop, stopped after 4 | 1/4 | 47.9 | 48 | 2 | 60 | 142 |
 Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 
@@ -81,5 +84,9 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - Tried and removed on 2026-12-05, do not repeat without a new release: Qwen Code CLI 0.29.4 (5/11 hard),
   TensorFold 1.3.10 with Qwen4 TFQ Ultra (12–14 tok/s), Muse-Glimmer-30B oQ4 on oMLX (17 tok/s). The Qwen Code
   adapter is in commit `a1e38ba`.
+- Also tried on 2026-12-05, do not repeat without a new release: SC117 abliterated Qwen4 (no gain over stock),
+  Swift-Inkling-2-Mini Q8_0 (66 tok/s), the Looped-Qwen4 adapter on sushi 1.9.2 (1.7× slower, 1 of 4).
+- Sushi: `sushi serve --model <pack> --port 8000 --no-vision [--loop <adapter dir> --loop-depth 3]`; one process,
+  stop by PID; it ignores `thinking_token_budget`.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.
 - Transcripts stay in the sandbox folder; `results/` holds counts only.

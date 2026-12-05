@@ -113,6 +113,11 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   → [runtimes](findings/runtimes.md)
 - Muse-Glimmer-30B oQ4 on oMLX: 17 tok/s wall-clock, mini-eval 10/10 in 645 s. Too slow for agents.
 - All three removed from disk; results kept so they are not repeated.
+- New uncensored category: SC117 abliterated Qwen4 UD-IQ4_XS 6/11 at 16.4 min (stock 8/11); UD-Q4_K_M slower
+  than stock on its first four bugs, stopped. → [models](findings/models.md#uncensored-and-abliterated-builds-2026-12-05)
+- Swift-Inkling-2-Mini Q8_0: 5 of 9 hard bugs in 116 min, stopped.
+- Looped-Qwen4 adapter on sushi 1.9.2: 47–63 tok/s (82–100 without the loop), 1 of 4 hard bugs, stopped.
+  → [runtimes](findings/runtimes.md)
 
 ## Open threads
 

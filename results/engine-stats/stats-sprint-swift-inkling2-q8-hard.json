@@ -1,0 +1,22 @@
+{
+ "label": "sprint-swift-inkling2-q8-hard",
+ "requests": 643,
+ "generated_tokens": 404611,
+ "decode_peak_tps": 161.2,
+ "decode_median_tps": 73.6,
+ "decode_weighted_tps": 65.7,
+ "decode_share_over_100": 0.12,
+ "prefill_peak_tps": 1833,
+ "prefill_mean_tps": 1084,
+ "prefill_mean_tps_2k_plus": 1300,
+ "prefix_cache_hit": 0.98,
+ "ttft_p50_s": 0.6,
+ "ttft_p95_s": 2.3,
+ "largest_prompt": {
+  "input": 106316,
+  "cached": 105536,
+  "ttft_s": 1.1,
+  "decode_tps": 77.8
+ },
+ "accept_tokens_per_cycle": 5.57
+}
