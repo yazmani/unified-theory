@@ -1,7 +1,7 @@
 #!/bin/bash
 # sprint/run_bugfix.sh LABEL [proxy --policy args...]
 #   Serve KAT-Ornith-HERO on Splash, put the sprint proxy in front of it, and run the bug-fix suite through pi.
-#   Env: HARNESS (pi; or opencode, claude, with HARNESS_BIN), TASKS (default bench/bugfix/tasks.json), RUNS (1), JOBS (4), ONLY (task ids), MODEL_GGUF, DRAFT, SPLASH_ARGS,
+#   Env: HARNESS (pi; or opencode, claude, with HARNESS_BIN), TASKS (default bench/bugfix/tasks.json), RUNS (1), JOBS (4), ONLY (task ids), TIMEOUT (900 s per attempt), MODEL_GGUF, DRAFT, SPLASH_ARGS,
 #        PI_BIN (pi binary), SANDBOX (where attempt workspaces go), PI_EXTENSIONS (pi extensions, e.g.
 #        sprint/pi-extension/sprint.ts), CAPTURE_DIR (request and answer text, default .local/sprint: keep out of git).
 #   Writes results/bugfix/bugfix-sprint-LABEL.json (scores) and results/sprint/LABEL.jsonl (one line per request).
@@ -30,7 +30,7 @@ PPID_=$!
 MPID=$!
 sleep 1
 BENCH_NO_NET=1 BENCH_SANDBOX=1 python3 -I bench/bugfix/run.py --label "sprint-$LABEL" --harness "$HARNESS" --bin "$BIN" --base-url http://127.0.0.1:8100 \
-  --model local --runs "${RUNS:-1}" --jobs "${JOBS:-4}" --tasks "${TASKS:-bench/bugfix/tasks.json}" ${ONLY:+--only $ONLY} \
+  --model local --runs "${RUNS:-1}" --jobs "${JOBS:-4}" --tasks "${TASKS:-bench/bugfix/tasks.json}" ${ONLY:+--only $ONLY} --timeout "${TIMEOUT:-900}" \
   --private-out "$SB" --notes "$(splash --version 2>&1 | head -1); harness $HARNESS; sprint proxy $*" | grep --line-buffered -vE "^ "
 kill $PPID_ $SPID $MPID 2>/dev/null; wait $SPID 2>/dev/null
 python3 -I tools/session_stats.py "$SLOG" --label "sprint-$LABEL" >/dev/null 2>&1 || true

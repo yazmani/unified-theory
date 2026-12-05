@@ -46,6 +46,7 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-05 | qwen4-ablit-sc117-q4km-hard | SC117 abliterated Qwen4 UD-Q4_K_M, stopped after 4 | 3/4 | 13.5 | 40 | 1 | 157 | 405 |
 | 12-05 | swift-inkling2-q8-hard | Swift-Inkling-2-Mini Q8_0, stopped after 9 | 5/9 | 23.2 | 116 | 5 | 66 | 643 |
 | 12-05 | qwen4-sushi-loop3-hard | Qwen4 STQ 4bpw, sushi 1.9.2, three-pass loop, stopped after 4 | 1/4 | 47.9 | 48 | 2 | 60 | 142 |
+| 12-05 | qwen4-30min-hard | Qwen4 UD-Q4_K_M, 30-min limit | 10/11 | 10.8 | 108 | 1 | 136 | 984 |
 Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 
@@ -60,6 +61,10 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
   oMLX 0.8.5 oQ4e-mtp 91 / 78–82 / 43–82 / 66–73; llama.cpp master 74–77 / 61 / 67 / 55, with MTP
   (`--spec-draft-n-max 2`) 88 / 63–66 / 86–88 / 62. Prefill: Splash 2.2–5.3K tok/s, oMLX 2.3–3.7K, llama.cpp
   0.9–2.1K. Splash speed follows accepted tokens per draft cycle (2.7–8.2).
+- **Tool time, three Qwen4 hard runs:** model output 87.9% of wall time, pytest 7.7% (3.9 s a run), Python probes
+  3.5% (1,179 probes, 0.52 s each). Probe code is 12.8% of output and half its lines repeat an earlier probe, so a
+  persistent Python session saves at most ~8% of wall time: less than the spread between runs. Not built.
+  About 1,460 characters of thinking precede each probe; thinking is two thirds of output.
 - **Standard speed bench, Qwen4 Q4_K_M:** 174 tok/s, long answer 12.6 s, mini-eval 10/10.
 - **Best-of-N in parallel would not cut wall time:** 4 lanes make each attempt ~2.2× slower; the faster of two
   runs is ~0.8× the mean. A shorter time cap does not help either: solves cluster near the 15-minute end.
@@ -68,7 +73,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 
 ## Open
 
-- [ ] A persistent Python session tool, to cut the one-off probes (half of attempt time).
+- [x] A persistent Python session tool: not built, at most ~8% for Qwen4 (see measurements).
+- [ ] A lower thinking cap on follow-up turns for Qwen4 (`adaptive:8192/512`): caps were only compared on KAT-Ornith.
 - [x] Qwen4 on the long session and the review task: 4/4 in 353 s; Cline 7 of 8 issues in 58 s (2026-12-05).
 - [ ] A drafter trained on the agent's own output: largest possible decode gain, largest effort.
 - [ ] Tiel-Coder in the sprint setup, for a like-for-like row.

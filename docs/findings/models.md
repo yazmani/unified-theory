@@ -102,6 +102,10 @@ budget 8K falling to 1K. Rows below share that setup.
 - **Other engines are slower for it**: Splash 99–289 tok/s on replayed agent prompts, oMLX 0.8.5 with MTP 66–91,
   llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.27 reaches 69–110, TensorFold 1.3.10 12–14
   ([runtimes](runtimes.md)).
+- **A 30-minute limit adds one solve** (2026-12-05, one run): 10/11 at 10.8 min per solved bug, the cloud models'
+  score. Nine solves came inside 15 min as before; sympy-31087 passed with the fix in place when the 30 min ran
+  out, and networkx-8938 stopped at 934 s with 12 of 13 hidden tests. The gap to the cloud models on this set is
+  speed, not ability.
 - **The Looped-Qwen4 adapter does not help here** (2026-12-05, sushi 1.9.2, STQ 4bpw pack, three passes over
   layers 12–27): 47–63 tok/s against 82–100 without the loop, and 1 of the first 4 hard bugs in 47.9 min (stock
   on Splash: 3 of 4 in 31.6–38.7). Stopped there: 9/11 was out of reach. Sushi ignores the per-request thinking cap.

@@ -118,13 +118,16 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - Swift-Inkling-2-Mini Q8_0: 5 of 9 hard bugs in 116 min, stopped.
 - Looped-Qwen4 adapter on sushi 1.9.2: 47–63 tok/s (82–100 without the loop), 1 of 4 hard bugs, stopped.
   → [runtimes](findings/runtimes.md)
+- Qwen4 hard set at a 30-minute limit: 10/11 at 10.8 min per solved bug (9/11 at 15 min). `run_bugfix.sh` takes
+  `TIMEOUT`.
+- Persistent Python session tool measured and not built: probes run in 0.52 s (3.5% of wall time); at most ~8%.
+  → [sprint plan](../sprint/PLAN.md)
 
 ## Open threads
 
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
-- [ ] A persistent Python session tool for the agent (probes are half of attempt time).
+- [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).
 - [ ] Harder long session: every model fixes 4/4.
-- [ ] Bug-fix hard set at a 30-min limit, to see how much of the gap is speed.
 - [ ] Harder security set: every model scores 16–18/18.
 - [ ] LiveCodeBench with a 64–96K answer limit.
 - [ ] More models: Qwen3-Coder-30B-A3B, GigaChat 4 37B-A4B, LongCat-Flash-Lite-Sparse,
