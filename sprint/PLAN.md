@@ -49,6 +49,7 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-05 | qwen4-30min-hard | Qwen4 UD-Q4_K_M, 30-min limit | 10/11 | 10.8 | 108 | 1 | 136 | 984 |
 | 12-06 | qwen4-splash177-hard | Qwen4 UD-Q4_K_M, Splash 1.7.7 | 8/11 | 13.6 | 109 | 4 | 133 | 1010 |
 | 12-06 | qwen4-loop3-splash-quick | Qwen4 UD-Q4_K_M, Splash 1.7.7, three-pass loop, 4 quick bugs | 4/4 | 7.3 | 29 | 0 | 84 | 218 |
+| 12-06 | qwen4-gsq-iq3s-hard | Qwen4 ISTA GSQ-RCO IQ3_S + its Q8_0 table, Splash 1.7.7 | 10/11 | 10.0 | 100 | 4 | 154 | 1017 |
 Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 
@@ -68,6 +69,9 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
   3.5% (1,179 probes, 0.52 s each). Probe code is 12.8% of output and half its lines repeat an earlier probe, so a
   persistent Python session saves at most ~8% of wall time: less than the spread between runs. Not built.
   About 1,460 characters of thinking precede each probe; thinking is two thirds of output.
+- **Qwen4 GSQ-RCO IQ3_S replay** (same cuts, Splash 1.7.7): 105–138 tok/s with the lab's Q8_0 table, 102–143 with
+  Unsloth's 4.5-bit table; 2.4–3.6 tokens per cycle either way. In the hard-set run: 154 tok/s, 4.7 per cycle.
+  The replay is a poor predictor of session speed for this build.
 - **Standard speed bench, Qwen4 Q4_K_M:** 174 tok/s, long answer 12.6 s, mini-eval 10/10.
 - **Best-of-N in parallel would not cut wall time:** 4 lanes make each attempt ~2.2× slower; the faster of two
   runs is ~0.8× the mean. A shorter time cap does not help either: solves cluster near the 15-minute end.

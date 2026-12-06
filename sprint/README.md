@@ -74,6 +74,7 @@ Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10
 | Change | Result | Verdict |
 |---|---|---|
 | **Qwen4-35B-A3B** instead of KAT-Ornith | table above | **go: new best** |
+| Qwen4 ISTA GSQ-RCO IQ3_S (3.50 bpw) instead of UD-Q4_K_M, Splash 1.7.7 | 10/11 at 10.0 min, 154 tok/s, experts 14.3 vs 19.2 GB; one run | **candidate: second run pending** |
 | Qwen4 UD-IQ4_XS instead of UD-Q4_K_M | 166–179 vs ~135 tok/s, 1252–1408 requests vs 904–1126; 8/11 twice | no-go |
 | Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min; Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | no-go |
 | Looped-Qwen4 adapter, three passes (Splash 1.7.7, sushi 1.9.2) | 1.6–1.7× slower decode; 4 of 4 quick bugs in 29.1 min (stock 16.2–20.8); 1 of 4 on sushi | no-go |

@@ -129,6 +129,10 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   8/11 at 13.6 min in one run. No measurable gain. → [runtimes](findings/runtimes.md)
 - Looped-Qwen4 on Splash 1.7.7 (`--loop-adapter`, three passes): 4 of 4 quick hard bugs in 29.1 min (stock
   16.2–20.8), 84 tok/s against 133–142. No loop.
+- **Qwen4 ISTA GSQ-RCO IQ3_S** (3.50 bpw, released today) on Splash 1.7.7: hard set 10/11 at 10.0 min per solved
+  bug, 154 tok/s, 8.6 GB less memory than UD-Q4_K_M. One run; second run started. The lookup table's precision
+  (Unsloth 4.5-bit against the lab's Q8_0) changed neither speed nor drafter acceptance.
+  → [models](findings/models.md#qwen4-35b-a3b-2026-12-04)
 - Docs tidied: Qwen4 variants in one table, sprint experiments grouped by kind, engine findings shortened.
 
 ## Open threads

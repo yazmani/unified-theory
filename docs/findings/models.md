@@ -94,6 +94,11 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
 - **Strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security 18/18, the
   long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
 - **The gap to the cloud models is speed**: they solve 10/11, and so does Qwen4 given 30 min per attempt.
+- **A 3.5-bit build may match it with 8.6 GB less memory**: ISTA's GSQ-RCO IQ3_S solved 10/11 in its first run
+  (table below), sympy-31087 and sqlglot-9293 included, failing only networkx-8938. Its experts take 14.3 GB
+  against 19.2 GB. In agent sessions it decoded at 154 tok/s with 4.7 drafted tokens accepted per cycle; a
+  replayed prompt had suggested 2.4–3.6, so replays understate it. Pairing it with Unsloth's 4.5-bit lookup
+  table instead of the lab's changed neither speed nor acceptance (quality not compared).
 - Other engines: [runtimes](runtimes.md). Harness and config experiments: [sprint](../../sprint/README.md).
 
 Variants, hard set. "Stopped" runs were ended once they could not match stock; stock solved the same first four
@@ -101,6 +106,7 @@ bugs 3 of 4 in 31.6–38.7 min, and the four quick bugs 4 of 4 in 16.2–20.8 mi
 
 | Variant | Solved | Time | Decode tok/s | Result |
 |---|---|---|---:|---|
+| **ISTA GSQ-RCO IQ3_S** (3.50 bpw, 16.6 GB + the lab's 21.8 GB Q8_0 table), Splash 1.7.7 | **10/11** | 10.0 min per solved bug | 154 | one run; first 10 inside 15 min; 3 solves landed at the limit; second run pending |
 | 30-minute limit per attempt | 10/11 | 10.8 min per solved bug | 136 | sympy-31087 passed at the 30-min mark |
 | UD-IQ4_XS (smaller quant) | 8, 8 | 12.1, 15.8 min per solved bug | 166–179 | faster decode, more steps |
 | Splash 1.7.7 | 8/11 | 13.6 min per solved bug | 133 | within run-to-run spread ([runtimes](runtimes.md), finding 19) |
@@ -283,6 +289,7 @@ Before Splash, the best setups were Inkling-2-Mini on a patched Strata and Tiel-
 | Tiel-Coder | `peculiar-ragdoll/Tiel-Coder-35B-A3B` collection (UD-Q4_K_XL GGUF) |
 | KAT-Coder-V2.5-Dev | `bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF` (Q4_K_M) |
 | Qwen-AgentWorld | `unsloth/Qwen-AgentWorld-35B-A3B-GGUF` (UD-Q4_K_M) |
+| Qwen4-35B-A3B GSQ-RCO | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (IQ3_S; `ngram/…-Q8_0.gguf` linked as the second shard) |
 | Qwopus3.6-Coder | `Jackrong/Qwopus3.6-35B-A3B-Coder-MTP-GGUF` (Q4_K_M) |
 | Qwen3.8-35B-A3B-Distill | `empero-ai/Qwen3.8-35B-A3B-Distill-GGUF` (Q4_K_M) |
 | HauhauCS Aggressive | `HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive` (Q4_K_M) |
