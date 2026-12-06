@@ -100,6 +100,12 @@ Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
 
 Later:
 
+- [ ] Qwen4 four-bit MLX weights on Splash (`mlx-community/Qwen4-35B-A3B-4bit`, about 20 GB) against the GGUF
+  builds: speed replay first. A public M5 Max chart shows Splash at 196 tok/s on text and 357 on code with
+  four-bit MLX + DFlash2; untested here, and the chart does not name the model.
+- [ ] Bug-fix tasks in other languages (TypeScript, Go, Rust). Every task is Python graded by pytest, so
+  `fast.md` and the opt-in `snapshot`, `suite` and `passnote` policies are tuned to Python and unproven
+  elsewhere. Until then, treat harness results as Python results.
 - [ ] A lower thinking cap on follow-up turns (`adaptive:8192/512`): caps were only compared on KAT-Ornith.
 - [ ] Which part of `fast.md` does the work.
 - [ ] Tiel-Coder in the sprint setup, for a like-for-like row.

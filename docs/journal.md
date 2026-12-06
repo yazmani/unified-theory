@@ -143,6 +143,8 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   (ordered list in the [sprint plan](../sprint/PLAN.md#open)).
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).
+- [ ] Bug-fix tasks beyond Python: the suite and the harness tuning are Python and pytest only.
+- [ ] Qwen4 four-bit MLX weights on Splash against the GGUF builds.
 - [ ] Harder long session: every model fixes 4/4.
 - [ ] Harder security set: every model scores 16–18/18.
 - [ ] LiveCodeBench with a 64–96K answer limit.
