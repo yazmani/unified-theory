@@ -109,6 +109,8 @@ budget 8K falling to 1K. Rows below share that setup.
 - **The Looped-Qwen4 adapter does not help here** (2026-12-05, sushi 1.9.2, STQ 4bpw pack, three passes over
   layers 12–27): 47–63 tok/s against 82–100 without the loop, and 1 of the first 4 hard bugs in 47.9 min (stock
   on Splash: 3 of 4 in 31.6–38.7). Stopped there: 9/11 was out of reach. Sushi ignores the per-request thinking cap.
+  On Splash 1.7.7 (`--loop-adapter`, our UD-Q4_K_M and drafter, 2026-12-06) it solved 4 of 4 easy-for-stock hard bugs in 29.1 min (stock 16.2–20.8), 84 tok/s against 133–142:
+  slower, with no sign of better fixes.
 - **Swift-Inkling-2-Mini Q8_0** (ukisai, Inkling drafter, same setup): 5 of the first 9 hard bugs in 116 min at
   66 tok/s, 5 attempts at the limit. Better than Inkling-Fast (5/22), far slower than Qwen4; stopped.
 

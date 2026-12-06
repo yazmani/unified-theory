@@ -129,7 +129,8 @@ engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
     run). First token on tool turns: median 0.29 s against 0.36–0.41 s on 1.7.6; uncached prompt tokens per turn
     452 against 602–756; decode 133 tok/s against 135–142. That is about 0.1 s over ~1,000 requests, under 2% of a
     run. Solved 8/11 at 13.6 min (1.7.6: 9, 9, 9 at 10.3–12.3): it missed sqlglot-9293 and sqlglot-9328 and solved
-    sympy-31087 for the first time inside 15 min. It adds `--loop-adapter` for Looped Qwen4 (not run).
+    sympy-31087 for the first time inside 15 min. Its `--loop-adapter` runs Looped Qwen4 on the same GGUF and drafter: three passes decode
+    at 59–69 tok/s on replayed prompts (about 1.6× slower) and solved 4 of 4 easy-for-stock hard bugs in 29.1 min (stock 16.2–20.8), 84 tok/s against 133–142.
 
 ## Setup
 

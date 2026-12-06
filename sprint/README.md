@@ -71,6 +71,7 @@ prefix cache keeps matching. Each change is measured alone against the baseline 
 | Persistent Python session tool (measured, not built) | probes run in 0.52 s, 3.5% of wall time; at most ~8% saved | not worth building for Qwen4 |
 | Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min (stock IQ4_XS 8/11); Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | keep stock |
 | Looped-Qwen4 adapter, three passes, on sushi 1.9.2 | 47–63 tok/s (82–100 without the loop); 1 of 4 in 47.9 min, stopped | keep Splash, no loop |
+| Looped-Qwen4 adapter, three passes, on Splash 1.7.7 | 84 tok/s (133–142 without); 4 of 4 quick bugs in 29.1 min (stock 16.2–20.8) | no loop |
 | Swift-Inkling-2-Mini Q8_0 | 5 of 9 in 116 min at 66 tok/s, stopped | keep Qwen4 |
 | Stock Qwen Code CLI 0.29.4 instead of pi + sprint config (Qwen4) | 5/11 at 29.1 min vs 9/11 at 10.3–12.3; 8 attempts at the limit | keep pi |
 | Stock OpenCode or Claude Code instead of pi + sprint config (Flint 1.1) | 5/11 each at 30–33 min vs 7/11 at 21.2 | keep pi |

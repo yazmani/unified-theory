@@ -5,7 +5,7 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. Ve
 
 ## Status (2026-12-04)
 
-- **Best setup:** Qwen4-35B-A3B UD-Q4_K_M, Splash 1.7.6, RadixArk DFlash2 drafter, pi + sprint config
+- **Best setup:** Qwen4-35B-A3B UD-Q4_K_M, Splash 1.7.6 or 1.7.7, RadixArk DFlash2 drafter, pi + sprint config
   (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one attempt at a time.
 - **Result:** main set 39/42 (19 + 20) at 2.6–2.7 min per solved task; hard set 27/33 (9 + 9 + 9) at 10.3–12.3 min.
 - **Engine question closed:** Splash is ~2× llama.cpp master and oMLX for Qwen4 on this Mac. A public 319 tok/s
@@ -48,6 +48,7 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-05 | qwen4-sushi-loop3-hard | Qwen4 STQ 4bpw, sushi 1.9.2, three-pass loop, stopped after 4 | 1/4 | 47.9 | 48 | 2 | 60 | 142 |
 | 12-05 | qwen4-30min-hard | Qwen4 UD-Q4_K_M, 30-min limit | 10/11 | 10.8 | 108 | 1 | 136 | 984 |
 | 12-06 | qwen4-splash177-hard | Qwen4 UD-Q4_K_M, Splash 1.7.7 | 8/11 | 13.6 | 109 | 4 | 133 | 1010 |
+| 12-06 | qwen4-loop3-splash-quick | Qwen4 UD-Q4_K_M, Splash 1.7.7, three-pass loop, 4 quick bugs | 4/4 | 7.3 | 29 | 0 | 84 | 218 |
 Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 

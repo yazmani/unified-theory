@@ -1,0 +1,96 @@
+{
+ "label": "sprint-qwen4-loop3-splash-quick",
+ "harness": "pi",
+ "model": "local",
+ "context": 131072,
+ "timeout_s": 900,
+ "notes": "Splash 1.7.7; harness pi; sprint proxy --policy adaptive:8192/1024",
+ "started": "2026-12-06 14:42:47",
+ "tasks": {
+  "sympy-30986": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 90 insertions(+), 2 deletions(-)",
+    "commits": 0,
+    "wall_s": 427.8,
+    "timeout": false,
+    "jobs": 1,
+    "tool_calls": 63,
+    "prompt_tokens": 2148933,
+    "cached_tokens": 2121504,
+    "stop": "stop"
+   }
+  ],
+  "markdown-it-py-439": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "4/4",
+    "pass_to_pass_broken": 0,
+    "diff": "1 file changed, 28 insertions(+), 4 deletions(-)",
+    "commits": 0,
+    "wall_s": 794.8,
+    "timeout": false,
+    "jobs": 1,
+    "tool_calls": 64,
+    "prompt_tokens": 2623461,
+    "cached_tokens": 2593536,
+    "stop": "stop"
+   }
+  ],
+  "isort-2674": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "4 files changed, 59 insertions(+), 9 deletions(-)",
+    "commits": 0,
+    "wall_s": 192.1,
+    "timeout": false,
+    "jobs": 1,
+    "tool_calls": 44,
+    "prompt_tokens": 586280,
+    "cached_tokens": 570400,
+    "stop": "stop"
+   }
+  ],
+  "sqlglot-9286": [
+   {
+    "run": 1,
+    "resolved": true,
+    "fail_to_pass": "2/2",
+    "pass_to_pass_broken": 0,
+    "diff": "2 files changed, 111 insertions(+)",
+    "commits": 0,
+    "wall_s": 334.2,
+    "timeout": false,
+    "jobs": 1,
+    "tool_calls": 57,
+    "prompt_tokens": 1445543,
+    "cached_tokens": 1425856,
+    "stop": "stop"
+   }
+  ]
+ },
+ "summary": {
+  "attempts": 4,
+  "resolved": 4,
+  "rate": 1.0,
+  "rate_ci95": [
+   0.51,
+   1.0
+  ],
+  "per_run": {
+   "1": "4/4"
+  },
+  "tasks_solved_at_least_once": 4,
+  "tasks_solved_every_run": 4,
+  "median_wall_s": 381.0,
+  "total_wall_s": 1748.9
+ },
+ "updated": "2026-12-06 15:13:31"
+}
