@@ -137,7 +137,8 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 
 ## Open threads
 
-- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run, the other benches, the IQ3_XXS build.
+- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run, the IQ3_XXS build, the smaller lookup table, the other benches
+  (ordered list in the [sprint plan](../sprint/PLAN.md#open)).
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).
 - [ ] Harder long session: every model fixes 4/4.

@@ -85,14 +85,23 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 
 ## Open
 
-- [x] A persistent Python session tool: not built, at most ~8% for Qwen4 (see measurements).
-- [ ] A lower thinking cap on follow-up turns for Qwen4 (`adaptive:8192/512`): caps were only compared on KAT-Ornith.
-- [x] Qwen4 on the long session and the review task: 4/4 in 353 s; Cline 7 of 8 issues in 58 s (2026-12-05).
-- [ ] A drafter trained on the agent's own output: largest possible decode gain, largest effort.
-- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run; long session, Cline, security and 250K checks; the smaller
-  IQ3_XXS build; Unsloth's 11.5 GB table in place of the 21.8 GB one (quality).
-- [ ] Tiel-Coder in the sprint setup, for a like-for-like row.
+Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
+
+1. [ ] Second main-set run, to put the 19/21 on the same footing as the hard set (~45 min).
+2. [ ] The smaller IQ3_XXS build (15.5 GB): the lab reports it equal within noise. Speed replay, then the hard set.
+3. [ ] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: speed is the same; check that the hard
+   set holds (saves 10 GB of disk).
+4. [ ] The other benches on IQ3_S: long session, Cline and pi review, security, 250K read.
+
+Later:
+
+- [ ] A lower thinking cap on follow-up turns (`adaptive:8192/512`): caps were only compared on KAT-Ornith.
 - [ ] Which part of `fast.md` does the work.
+- [ ] Tiel-Coder in the sprint setup, for a like-for-like row.
+- [ ] A drafter trained on the agent's own output: largest possible decode gain, largest effort.
+
+Closed: persistent Python session tool (not built, at most ~8% for Qwen4); Qwen4 UD-Q4_K_M on the long session and
+review task (4/4 in 353 s; Cline 7 of 8 issues in 58 s).
 
 ## Operating notes
 
