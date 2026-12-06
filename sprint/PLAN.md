@@ -92,7 +92,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
 
 1. [ ] Second main-set run, to put the 19/21 on the same footing as the hard set (~45 min).
-2. [x] The smaller IQ3_XXS build: 7% faster decode, 9/11 (missed sympy-31087). Stay on IQ3_S (2026-12-06).
+2. [x] The smaller IQ3_XXS build: 7% faster decode, 9/11 (missed sympy-31087). A good smaller option; IQ3_S
+   stays the default (2026-12-06). Still open: a second hard-set run and the main set, to firm up the 9.
 3. [ ] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: speed is the same; check that the hard
    set holds (saves 10 GB of disk).
 4. [ ] The other benches on IQ3_S: long session, Cline and pi review, security, 250K read.
@@ -116,7 +117,7 @@ review task (4/4 in 353 s; Cline 7 of 8 issues in 58 s).
   --no-tui --yes` (its tested Mac recipe, MTP on). The Unsloth GGUF sizes swap heavily. Stop: `strata launch --stop`.
 - Tried and removed, do not repeat without a new release (results in the runs table and
   [README](README.md#what-was-tried)): Qwen Code CLI 0.29.4 (adapter in commit `a1e38ba`), TensorFold 1.3.10,
-  Muse-Glimmer-30B on oMLX, SC117 abliterated Qwen4, Swift-Inkling-2-Mini Q8_0, the Looped-Qwen4 adapter, Qwen4 GSQ-RCO IQ3_XXS.
+  Muse-Glimmer-30B on oMLX, SC117 abliterated Qwen4, Swift-Inkling-2-Mini Q8_0, the Looped-Qwen4 adapter.
 - Sushi: `sushi serve --model <pack> --port 8000 --no-vision [--loop <adapter dir> --loop-depth 3]`; one process,
   stop by PID; it ignores `thinking_token_budget`. Splash 1.7.7 takes the adapter with `--loop-adapter <dir>`.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.
