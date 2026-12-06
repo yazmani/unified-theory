@@ -4,9 +4,9 @@ Goal: less wall time per **solved** task for a coding agent on a local model, at
 Measured on the bug-fix suite ([bench/bugfix](../bench/bugfix/README.md)): real upstream bugs, graded by upstream's
 hidden tests. One user, one Mac (M5 Pro, 48 GB).
 
-## Current best (2026-12-04)
+## Current best (2026-12-06)
 
-Qwen4-35B-A3B UD-Q4_K_M on [Splash](https://github.com/incoai/splash) 1.7.6 with the RadixArk DFlash2 drafter, the
+Qwen4-35B-A3B UD-Q4_K_M on [Splash](https://github.com/incoai/splash) 1.7.6–1.7.7 with the RadixArk DFlash2 drafter, the
 [pi](https://github.com/earendil-works/pi) agent, and the sprint config: the pi extension, the prompt addition
 [`prompts/fast.md`](prompts/fast.md) and the proxy's adaptive thinking budget (`--policy adaptive:8192/1024`).
 One attempt at a time, each in a sandbox.
@@ -29,7 +29,9 @@ Every local run fails networkx-8938 or sympy-31087, mostly both. One run moves b
 - **Steps decide more than tok/s.** Qwen4 decodes at ~135 tok/s against ~176 for KAT-Ornith and still wins, with
   about 60% of the requests. Its faster quant (IQ4_XS, +22–32% tok/s) took more steps and solved fewer.
 - **Output is many short steps**: 40–100 requests per attempt at a median ~250 tokens; thinking is ~79% of the
-  characters. Half of an attempt is one-off Python probes.
+  characters.
+- **Tools are cheap for Qwen4**: pytest 7.7% of wall time, Python probes 3.5% (0.52 s each). What costs is the
+  thinking before each probe.
 - **Tools can stall a single attempt**: two whole-disk `find` calls took 192 s of a 324 s attempt.
 - **Decode is bound by memory bandwidth** (~170 tok/s for a 35B-A3B at Q4 without speculation). Splash already
   beats that with its drafter, so a new engine would not help.
@@ -52,6 +54,10 @@ prefix cache keeps matching. Each change is measured alone against the baseline 
 
 ## What was tried
 
+Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10.3–12.3 min per solved bug).
+
+**Agent config**
+
 | Change | Result | Verdict |
 |---|---|---|
 | Sprint config against the extension alone (KAT-Ornith) | main 17 vs 15 solved, 4.5 vs 5.5 min; hard 8 vs 6, 12.7 vs 19.3 min | keep |
@@ -59,25 +65,44 @@ prefix cache keeps matching. Each change is measured alone against the baseline 
 | Prompt addition | output −22%, requests −10%, peak context 27K vs 47K | keep |
 | Adaptive thinking budget | thinking −17% per request | keep |
 | Thinking capped at 4K per request | only 1% of requests reach 4K | no effect |
+| `clock` policy (time notes at 6, 9, 12 of 15 min) | Flint: time −4%; Qwen4 Q4_K_M: no change; Qwen4 IQ4_XS: 12.1 vs 15.8 min | opt-in |
+| Observation masking past ~48K tokens | prompts half the size, 4/11 vs 8/11: the agent redoes work it cannot see | no-go |
+| 30-minute limit instead of 15 (Qwen4) | 10/11 at 10.8 min; the extra solve finished at the 30-min mark | 15 min stays; the gap to cloud models is speed |
+
+**Models** ([details](../docs/findings/models.md#qwen4-35b-a3b-2026-12-04))
+
+| Change | Result | Verdict |
+|---|---|---|
 | **Qwen4-35B-A3B** instead of KAT-Ornith | table above | **go: new best** |
-| Qwen4 UD-IQ4_XS instead of UD-Q4_K_M | 166–179 vs ~135 tok/s, but 1252–1408 requests vs 904–1126; 8/11 twice | no-go |
-| `clock` policy (time notes at 6, 9, 12 of 15 min) | Flint: more attempts end on their own, time −4%; Qwen4 Q4_K_M: no change; Qwen4 IQ4_XS: 12.1 vs 15.8 min | opt-in |
-| Other engines for Qwen4 (same replayed prompts) | Splash 99–289 tok/s; oMLX 0.8.5 + MTP 66–91; llama.cpp master 55–77, 62–89 with MTP; Strata 0.2.27 69–110; TensorFold 1.3.10 12–14 | keep Splash |
-| Splash 1.7.5 instead of 1.7.4 | 174 vs 178 tok/s, same cache hit | no gain |
-| Caveling-2-Mini instead of KAT-Ornith | level on the main set, 6/11 on the hard set, ×1.4 time | no-go |
+| Qwen4 UD-IQ4_XS instead of UD-Q4_K_M | 166–179 vs ~135 tok/s, 1252–1408 requests vs 904–1126; 8/11 twice | no-go |
+| Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min; Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | no-go |
+| Looped-Qwen4 adapter, three passes (Splash 1.7.7, sushi 1.9.2) | 1.6–1.7× slower decode; 4 of 4 quick bugs in 29.1 min (stock 16.2–20.8); 1 of 4 on sushi | no-go |
+| Swift-Inkling-2-Mini Q8_0 | 5 of 9 in 116 min at 66 tok/s, stopped | no-go |
+| Caveling-2-Mini instead of KAT-Ornith | level on the main set, 6/11, ×1.4 time | no-go |
 | Flint 1.1 instead of KAT-Ornith | 7/11 at 21.2 min; keeps verifying after the fix | no-go |
-| Splash 1.7.7 instead of 1.7.6 (Qwen4, hard set, one run) | 8/11 at 13.6 min; first token on tool turns 0.29 s vs 0.36–0.41; decode unchanged | no measurable gain; stay on 1.7.7 |
-| 30-minute limit instead of 15 (Qwen4, hard set) | 10/11 at 10.8 min; the extra solve finished at the 30-min mark | 15 min stays the benchmark; the gap to cloud models is speed |
-| Persistent Python session tool (measured, not built) | probes run in 0.52 s, 3.5% of wall time; at most ~8% saved | not worth building for Qwen4 |
-| Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min (stock IQ4_XS 8/11); Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | keep stock |
-| Looped-Qwen4 adapter, three passes, on sushi 1.9.2 | 47–63 tok/s (82–100 without the loop); 1 of 4 in 47.9 min, stopped | keep Splash, no loop |
-| Looped-Qwen4 adapter, three passes, on Splash 1.7.7 | 84 tok/s (133–142 without); 4 of 4 quick bugs in 29.1 min (stock 16.2–20.8) | no loop |
-| Swift-Inkling-2-Mini Q8_0 | 5 of 9 in 116 min at 66 tok/s, stopped | keep Qwen4 |
-| Stock Qwen Code CLI 0.29.4 instead of pi + sprint config (Qwen4) | 5/11 at 29.1 min vs 9/11 at 10.3–12.3; 8 attempts at the limit | keep pi |
+
+**Engines** ([details](../docs/findings/runtimes.md))
+
+| Change | Result | Verdict |
+|---|---|---|
+| Other engines for Qwen4 (same replayed prompts, tok/s) | Splash 99–289; Strata 0.2.27 69–110; sushi 1.9.2 82–92; oMLX 0.8.5 + MTP 66–91; llama.cpp master 55–89; TensorFold 1.3.10 12–14 | keep Splash |
+| Splash 1.7.5 instead of 1.7.4 | 174 vs 178 tok/s, same cache hit | no gain |
+| Splash 1.7.7 instead of 1.7.6 (one run) | 8/11 at 13.6 min; first token on tool turns 0.29 s vs 0.36–0.41 | no measurable gain |
+
+**Harnesses**
+
+| Change | Result | Verdict |
+|---|---|---|
+| Stock Qwen Code CLI 0.29.4 instead of pi + sprint config (Qwen4) | 5/11 at 29.1 min; 8 attempts at the limit | keep pi |
 | Stock OpenCode or Claude Code instead of pi + sprint config (Flint 1.1) | 5/11 each at 30–33 min vs 7/11 at 21.2 | keep pi |
-| Observation masking past ~48K tokens | prompts half the size, but 4/11 vs 8/11: the agent redoes work it cannot see | no-go |
-| Preflight that finds the code before the agent starts | the agent already names the right file a median of 4 s in | no-go, not built |
-| Suffix-tree drafter (offline estimate) | copyable output 41% → 45% | not worth an engine fork |
+
+**Measured, not built**
+
+| Idea | Measurement | Verdict |
+|---|---|---|
+| Persistent Python session tool | probes are 3.5% of wall time; at most ~8% saved | no |
+| Preflight that finds the code before the agent starts | the agent names the right file a median of 4 s in | no |
+| Suffix-tree drafter | copyable output 41% → 45% | not worth an engine fork |
 
 ## Lessons
 

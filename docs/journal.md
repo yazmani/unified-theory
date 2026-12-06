@@ -127,8 +127,9 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 
 - Splash 1.7.7: follow-up turns start 0.1 s sooner (0.29 s against 0.36–0.41), decode unchanged; Qwen4 hard set
   8/11 at 13.6 min in one run. No measurable gain. → [runtimes](findings/runtimes.md)
-- Looped-Qwen4 on Splash 1.7.7 (`--loop-adapter`, three passes): 4 of 4 easy-for-stock hard bugs in 29.1 min (stock 16.2–20.8), 84 tok/s against 133–142.
-  No loop.
+- Looped-Qwen4 on Splash 1.7.7 (`--loop-adapter`, three passes): 4 of 4 quick hard bugs in 29.1 min (stock
+  16.2–20.8), 84 tok/s against 133–142. No loop.
+- Docs tidied: Qwen4 variants in one table, sprint experiments grouped by kind, engine findings shortened.
 
 ## Open threads
 

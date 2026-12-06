@@ -7,7 +7,7 @@ caching and the agent harness each changed session times by 2–6×. The name re
 
 ## Findings
 
-| Question | Answer (2026-12-05) | Details |
+| Question | Answer (2026-12-06) | Details |
 |---|---|---|
 | Which model fixes real bugs best? | **Qwen4-35B-A3B** (UD-Q4_K_M): 39 of 42 on 21 real upstream bugs and 27 of 33 on 11 harder ones, graded by upstream's hidden tests. Next: **KAT-Ornith-HERO** and **Tiel-Coder** (36 of 42 each). Under 10 GB: **Ternary Bonsai 2.5** (17 of 21) | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
 | Best model for long agent sessions and review? | **Qwen4-35B-A3B**: all 4 long-session bugs in 5.9 min (the fastest), 7 of 8 review issues in a 58 s Cline session, one run each. Most thorough review: **Qwen3.8-Flash-Next** (8 of 8, at 280–350 s) | [models](docs/findings/models.md) |

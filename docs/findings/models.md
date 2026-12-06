@@ -1,6 +1,6 @@
 # Which local model for coding on a 48 GB Mac?
 
-**Answer as of 2026-12-05.** M5 Pro (20-core GPU, 48 GB). Models ran on [Splash](runtimes.md), or on llama.cpp where
+**Answer as of 2026-12-06.** M5 Pro (20-core GPU, 48 GB). Models ran on [Splash](runtimes.md), or on llama.cpp where
 Splash has no drafter for them ([methodology](../methodology.md), [setup](../guides/splash.md)).
 
 | Use | Pick | Why |
@@ -80,59 +80,52 @@ isort and Black ([tasks-hard.json](../../bench/bugfix/tasks-hard.json)). Same gr
 
 ### Qwen4-35B-A3B (2026-12-04)
 
-UD-Q4_K_M (23.7 GB of weights plus an 11.5 GB lookup table read from disk) on Splash 1.7.6 with the RadixArk DFlash2
-drafter, in the tuned pi setup from the [sprint](../../sprint/README.md): one attempt at a time, sandboxed, thinking
-budget 8K falling to 1K. Rows below share that setup.
+UD-Q4_K_M (23.7 GB of weights plus an 11.5 GB lookup table read from disk), Splash 1.7.6, RadixArk DFlash2 drafter,
+tuned pi setup from the [sprint](../../sprint/README.md): one attempt at a time, sandboxed, thinking budget 8K
+falling to 1K. Everything in this section uses that setup unless a row says otherwise.
 
 | Model | Hard set (11) | Min per solved bug | Main set (21) | Min per solved bug |
 |---|---|---|---|---|
 | **Qwen4-35B-A3B UD-Q4_K_M** | **9, 9, 9** | 10.3, 12.3, 10.6 | **19, 20** | 2.7, 2.6 |
 | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M | 9, 7 | 11.7, 14.3 | 17 | 4.5 |
-| Qwen4-35B-A3B UD-IQ4_XS | 8, 8 | 12.1, 15.8 | — | — |
 
 - **Steadiest**: 9 of 11 in all three hard-set runs, failing networkx-8938 and sympy-31087 each time.
 - **It wins on steps, not speed**: ~135 tok/s against ~176 for KAT-Ornith, with about 60% of the requests.
-- **The smaller quant is not a shortcut**: UD-IQ4_XS decodes 22–32% faster, takes more steps, solves 8.
-- **It is also strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security
-  18/18, the long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
-- **The official Qwen Code CLI does worse than the tuned pi setup** (2026-12-05, 0.29.4, stock, same server, sandbox
-  and thinking budget): 5/11 on the hard set at 29.1 min per solved bug, 8 of 11 attempts at the 15-min limit.
-  It sends a 12K-token system prompt, 75% of its output is thinking, and two attempts that had the fix kept
-  checking until the limit.
-- **Other engines are slower for it**: Splash 99–289 tok/s on replayed agent prompts, oMLX 0.8.5 with MTP 66–91,
-  llama.cpp master 55–77 (62–89 with MTP). Strata 0.2.27 reaches 69–110, TensorFold 1.3.10 12–14
-  ([runtimes](runtimes.md)).
-- **A 30-minute limit adds one solve** (2026-12-05, one run): 10/11 at 10.8 min per solved bug, the cloud models'
-  score. Nine solves came inside 15 min as before; sympy-31087 passed with the fix in place when the 30 min ran
-  out, and networkx-8938 stopped at 934 s with 12 of 13 hidden tests. The gap to the cloud models on this set is
-  speed, not ability.
-- **The Looped-Qwen4 adapter does not help here** (2026-12-05, sushi 1.9.2, STQ 4bpw pack, three passes over
-  layers 12–27): 47–63 tok/s against 82–100 without the loop, and 1 of the first 4 hard bugs in 47.9 min (stock
-  on Splash: 3 of 4 in 31.6–38.7). Stopped there: 9/11 was out of reach. Sushi ignores the per-request thinking cap.
-  On Splash 1.7.7 (`--loop-adapter`, our UD-Q4_K_M and drafter, 2026-12-06) it solved 4 of 4 easy-for-stock hard bugs in 29.1 min (stock 16.2–20.8), 84 tok/s against 133–142:
-  slower, with no sign of better fixes.
-- **Swift-Inkling-2-Mini Q8_0** (ukisai, Inkling drafter, same setup): 5 of the first 9 hard bugs in 116 min at
-  66 tok/s, 5 attempts at the limit. Better than Inkling-Fast (5/22), far slower than Qwen4; stopped.
+- **Strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security 18/18, the
+  long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
+- **The gap to the cloud models is speed**: they solve 10/11, and so does Qwen4 given 30 min per attempt.
+- Other engines: [runtimes](runtimes.md). Harness and config experiments: [sprint](../../sprint/README.md).
+
+Variants, hard set. "Stopped" runs were ended once they could not match stock; stock solved the same first four
+bugs 3 of 4 in 31.6–38.7 min, and the four quick bugs 4 of 4 in 16.2–20.8 min.
+
+| Variant | Solved | Time | Decode tok/s | Result |
+|---|---|---|---:|---|
+| 30-minute limit per attempt | 10/11 | 10.8 min per solved bug | 136 | sympy-31087 passed at the 30-min mark |
+| UD-IQ4_XS (smaller quant) | 8, 8 | 12.1, 15.8 min per solved bug | 166–179 | faster decode, more steps |
+| Splash 1.7.7 | 8/11 | 13.6 min per solved bug | 133 | within run-to-run spread ([runtimes](runtimes.md), finding 19) |
+| Stock Qwen Code CLI 0.29.4 instead of pi | 5/11 | 29.1 min per solved bug | 128 | 8 attempts at the limit; 12K-token system prompt |
+| Looped-Qwen4 adapter, three passes, Splash 1.7.7 | 4 of 4 quick bugs | 29.1 min | 84 | 1.6× slower, same solves |
+| Looped-Qwen4 adapter, three passes, sushi 1.9.2 (STQ 4bpw) | 1 of 4, stopped | 47.9 min | 47–63 | slower; sushi has no thinking cap |
+| Swift-Inkling-2-Mini Q8_0 (ukisai; another model, same setup) | 5 of 9, stopped | 116 min | 66 | above Inkling-Fast (5/22), far slower than Qwen4 |
+| Abliterated builds | | | | [next section](#uncensored-and-abliterated-builds-2026-12-05) |
 
 ### Uncensored and abliterated builds (2026-12-05)
 
-Models with refusals edited out, scored on coding only, in the Qwen4 setup above. Refusal and drift figures are
-the model card's own; they were not measured here.
+Builds with refusals edited out, scored on coding only. Refusal and drift figures are the model card's, not
+measured here.
 
-| Model | Hard set | Min per solved bug | Decode tok/s | Card: refusals, drift from the stock quant | Stock quant, same setup |
-|---|---|---|---|---|---|
-| SC117 Qwen4-35B-A3B abliterated UD-IQ4_XS | 6/11 | 16.4 | 144 | 99% → 10%, KLD ~0.04 | 8, 8 at 12.1, 15.8 min |
-| SC117 Qwen4-35B-A3B abliterated UD-Q4_K_M | 3 of 4, stopped | 40.4 min for the four | 157 | same edit | 3 of 4 in 31.6–38.7 min; 9, 9, 9 in full |
+| Model | Hard set | Time | Decode tok/s | Card: refusals, drift | Stock quant |
+|---|---|---|---:|---|---|
+| SC117 Qwen4-35B-A3B abliterated UD-IQ4_XS | 6/11 | 16.4 min per solved bug | 144 | 99% → 10%, KLD ~0.04 | 8, 8 at 12.1, 15.8 min |
+| SC117 Qwen4-35B-A3B abliterated UD-Q4_K_M | 3 of 4, stopped | 40.4 min | 157 | same edit | 3 of 4 in 31.6–38.7 min |
 
-- **Neither beats the stock quant for coding.** The engine speed is unchanged (replayed prompts 112–203 tok/s
-  against 115–199 stock); the IQ4_XS build solves two fewer, the Q4_K_M build was slower on each of its first
-  three solves and was stopped.
-- **The edit is small and cheap to try**: 78 of 912 tensors differ from Unsloth's files, and the 11.5 GB lookup
-  table is byte-identical, so one copy serves both.
-- Earlier uncensored builds: Inkling-2-Mini-Unbound v3 scored 32/42 on the main set (table above); HauhauCS was
-  stopped early as too slow.
-- Looked at, not run: AtomicChat Qwen4 Uncensored (about 10 points lower top-token agreement, larger files) and
-  orcarouter Qwen4 abliterated (gated, both builds smaller than UD-Q4_K_M).
+- **Neither beats stock for coding**: same engine speed, fewer or slower solves.
+- **Cheap to try**: 78 of 912 tensors differ from Unsloth's files; the 11.5 GB lookup table is byte-identical.
+- Earlier builds: Inkling-2-Mini-Unbound v3 32/42 on the main set; HauhauCS stopped at 2 of 7; neither reviews
+  better ([security-review](security-review.md)).
+- Not run: AtomicChat Qwen4 Uncensored (top-token agreement ~10 points lower, larger files); orcarouter Qwen4
+  abliterated (gated, smaller than UD-Q4_K_M).
 
 ## Results
 
@@ -167,7 +160,6 @@ Two values in a cell are two runs. — means not run.
 |---|---:|---|---|---|---|---|
 | **Qwen4-35B-A3B UD-Q4_K_M** (Splash 1.7.6, RadixArk DFlash2 drafter), thinking budget 8K | 174 | 10/10 | **58 s · 9/9 · 7** | 46 s · 9/9 · 5 | **18/18** · 3/3 | **2,404** / 189 · 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Q2_0**, 20 GB expert store, thinking budget 8K | 129 (130) | 8/10 | 280 s · 7/9 · **8** | — | 17/18 · 3/3 | 1,196 / 127 · 8/8 |
-| Muse-Glimmer-30B oQ4 (dense, 20 GB, oMLX 0.8.5, 2026-12-05): thinks even with thinking off; too slow for agents, not run further | 17 (wall-clock; 57 streamed) | 10/10 in 645 s | — | — | — | — |
 | same, 14 GB expert store | 96 | 9/10 | 348 s · 9/9 · **8** | 204 s · 9/9 · 7 | — | — |
 | **Swift-1.5 Qwen3.8-Flash-Next GSQ-RCO Q2_0** (ukisai, 66.5 GB), 20 GB expert store, thinking budget 8K | 125 (134) | 10/10 | 352 s · 9/9 · 7 | — | — | 250K: 1,115 / 120 · 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Coder** (256 of 512 experts, 58 GB, all in memory), thinking budget 8K | 124 (130) | 9/10 | 327 s · 8/9 · 7 | 171 s · 9/9 · 7 | **18/18** · 3/3 | 1,210 / 119 · 8/8 |
@@ -187,6 +179,7 @@ Two values in a cell are two runs. — means not run.
 | Qwen3.8-27B-think-pi-adapted Q4_K_M, thinking budget 8K | 89 (99) | 10/10 | 245 s · 9/9 · 5 | 128 s · 9/9 · 4 | — | — |
 | Qwen3.8-27B TURBO-Fable (DavidAU) Q4_K_M, thinking off | 21 | 10/10 | — | — | — | — |
 | Ornith-1.5-122B UD-IQ3_XXS (49.5 GB), 24 GB expert store | 44 | 7/10 | 249 s · 9/9 · 4 | 141 s · 8/9 · 4 | — | — |
+| Muse-Glimmer-30B oQ4 (dense, 20 GB, oMLX 0.8.5): thinks even with thinking off; too slow for agents | 17 wall-clock (57 streamed) | 10/10 in 645 s | — | — | — | — |
 
 † Splash returned one tool call as text, so the commit turn ended without running it.
 ‡ The model stopped to ask for a git identity instead of setting one.
@@ -258,9 +251,10 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
 
     ‡ Over the whole server run, which also served the security, Cline, pi and 100K checks.
 
-    Qwen4 is the fastest (353 s, 63 tool calls, no access outside its sandbox). The 27B models decode at half Flash-Next's speed and finished first because they did less: pi-adapted made 57
-    requests and wrote 15K tokens, Swift-1.5 169 and 106K. The adapter halves the steps, not the result: the base
-    27B also fixed 4/4, with 122 requests. One run each; the task no longer separates models on quality.
+    Qwen4 is the fastest (63 tool calls). The 27B models decode at half Flash-Next's speed and still finished
+    before it because they did less: pi-adapted made 57 requests and wrote 15K tokens, Swift-1.5 169 and 106K. The
+    adapter halves the steps, not the result: the base 27B also fixed 4/4, with 122 requests. One run each; the
+    task no longer separates models on quality.
 15. **LiveCodeBench (partial): the 32K answer limit is binding.** KAT-Ornith, 44 of 51 problems: 22 passed; all 18
     answers that hit the limit failed; 22 of the 26 that finished passed.
     Raw data: [results/livecodebench](../../results/livecodebench/).

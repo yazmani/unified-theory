@@ -3,7 +3,7 @@
 Metric: wall time per solved task on the bug-fix suite, solve rate not lower. Verdicts and lessons:
 [README.md](README.md). The day-by-day log this page replaces is in the Git history (before 2026-12-04).
 
-## Status (2026-12-04)
+## Status (2026-12-06)
 
 - **Best setup:** Qwen4-35B-A3B UD-Q4_K_M, Splash 1.7.6 or 1.7.7, RadixArk DFlash2 drafter, pi + sprint config
   (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one attempt at a time.
@@ -54,7 +54,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 
 ## Measurements worth keeping
 
-- **Time split, 22 KAT-Ornith hard attempts:** one-off `python -c` probes 51% (68 per attempt, 4.2 s each), shell
+- **Time split, 22 KAT-Ornith hard attempts** (each step with the model time that led to it): one-off `python -c`
+  probes 51% (68 per attempt, 4.2 s each), shell
   reads and searches 16%, file reads 9%, pytest 9%, source edits 9%. The right file is named a median of 4 s in;
   the first source edit comes at ~200 s. 84% of turns carry one tool call.
 - **Wall time, Qwen4 runs:** model 83–92%, tools 8–17%. About 4.3–5.2 s and 550–590 output tokens per request.
@@ -89,12 +90,10 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - oMLX's process title is `omlx-server`; stop it by PID. Its Qwen4 MLX build needs `xgrammar` and Trust Remote Code.
 - Strata 0.2.27 serves Qwen4: `strata launch --family qwen4-35b-a3b --model balanced --context 64k --vision off
   --no-tui --yes` (its tested Mac recipe, MTP on). The Unsloth GGUF sizes swap heavily. Stop: `strata launch --stop`.
-- Tried and removed on 2026-12-05, do not repeat without a new release: Qwen Code CLI 0.29.4 (5/11 hard),
-  TensorFold 1.3.10 with Qwen4 TFQ Ultra (12–14 tok/s), Muse-Glimmer-30B oQ4 on oMLX (17 tok/s). The Qwen Code
-  adapter is in commit `a1e38ba`.
-- Also tried on 2026-12-05, do not repeat without a new release: SC117 abliterated Qwen4 (no gain over stock),
-  Swift-Inkling-2-Mini Q8_0 (66 tok/s), the Looped-Qwen4 adapter on sushi 1.9.2 (1.7× slower, 1 of 4).
+- Tried and removed, do not repeat without a new release (results in the runs table and
+  [README](README.md#what-was-tried)): Qwen Code CLI 0.29.4 (adapter in commit `a1e38ba`), TensorFold 1.3.10,
+  Muse-Glimmer-30B on oMLX, SC117 abliterated Qwen4, Swift-Inkling-2-Mini Q8_0, the Looped-Qwen4 adapter.
 - Sushi: `sushi serve --model <pack> --port 8000 --no-vision [--loop <adapter dir> --loop-depth 3]`; one process,
-  stop by PID; it ignores `thinking_token_budget`.
+  stop by PID; it ignores `thinking_token_budget`. Splash 1.7.7 takes the adapter with `--loop-adapter <dir>`.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.
 - Transcripts stay in the sandbox folder; `results/` holds counts only.

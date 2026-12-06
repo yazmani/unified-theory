@@ -1,7 +1,7 @@
 # Does the agent harness matter? Cline vs Claude Code vs pi vs OpenCode
 
-**Answer as of 2026-11-25: yes, 2–5× on the same model and task.** On Splash, **pi** is fastest; OpenCode and Cline
-found the most issues. Prompt reuse on the server matters more than the harness: without it, every harness ran
+**Answer as of 2026-12-05: yes, 2–5× on the same model and task.** On Splash, **pi** is fastest; OpenCode and Cline
+found the most issues. On real bugs, pi with the [sprint](../../sprint/README.md) config beat every stock CLI. Prompt reuse on the server matters more than the harness: without it, every harness ran
 2.5–5.7× slower ([strata-prompt-cache](strata-prompt-cache.md)).
 
 ## On Splash and oMLX (2026-11-24)
@@ -20,6 +20,18 @@ of 8.
 - **OpenCode was fastest on Strata (66 s, below) but not here.** It sends the largest prompts; with fast decode and
   working prompt reuse, pi's smaller prompts win.
 
+## On real bugs (hard set, 2026-12-03 to 12-05)
+
+Same server, sandbox and thinking budget; one attempt at a time.
+
+| Model | pi + sprint config | Stock CLI |
+|---|---|---|
+| Qwen4-35B-A3B | 9/11 at 10.3–12.3 min per solved bug | Qwen Code 0.29.4: 5/11 at 29.1 min, 8 attempts at the limit |
+| Flint 1.1 | 7/11 at 21.2 min | OpenCode 5/11 at 32.6 min; Claude Code 5/11 at 30.4 min |
+
+Qwen Code sends a 12K-token system prompt and 75% of its output is thinking; two attempts that had the fix kept
+checking until the limit. Its adapter was removed (commit `a1e38ba`).
+
 ## On Strata (2026-11-23)
 
 Inkling-2-Mini SQ-15, 128K context. Driver: `bench/agents/harness_bench.py`. Raw metrics:
@@ -30,7 +42,6 @@ Inkling-2-Mini SQ-15, 128K context. Driver: `bench/agents/harness_bench.py`. Raw
 | Claude Code | 2.1.330 | Anthropic `/v1/messages` | `claude -p --output-format stream-json`, `--session-id` then `--resume` |
 | pi | 1.6.0 | OpenAI chat completions | `pi --mode json`, then `--continue` |
 | OpenCode | 1.19.6 | OpenAI chat completions | `opencode run --format json --auto --dir WS`, then `--session ID` |
-| Qwen Code | 0.29.4 | OpenAI chat completions | `qwen --output-format stream-json --approval-mode yolo`, `--session-id` then `--resume`. Bug-fix hard set only (5/11 with Qwen4); adapter removed, see commit `a1e38ba` |
 | Cline | 3.0.75 | OpenAI chat completions | ACP (`cline --acp`), one session (`bench/agents/cline_bench.py`) |
 
 Each turn is one headless call that continues the session, with tools auto-approved and an isolated HOME and config.

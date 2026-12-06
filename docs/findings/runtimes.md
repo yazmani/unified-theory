@@ -1,6 +1,6 @@
 # Which runtime is fastest on an Apple Silicon Mac?
 
-**Answer as of 2026-12-04: [Splash](https://github.com/incoai/splash)**, about 2× llama.cpp, Strata and oMLX on the
+**Answer as of 2026-12-06: [Splash](https://github.com/incoai/splash)**, about 2× llama.cpp, Strata and oMLX on the
 same model, when it has a drafter that matches the model. M5 Pro (20-core GPU), 48 GB
 ([methodology](../methodology.md), [setup](../guides/splash.md)).
 
@@ -39,6 +39,8 @@ client: "streamed" from first to last token, "wall-clock" and "end-to-end" as co
 | | llama.cpp master `7a7142b`, UD-IQ4_XS, native MTP n-max 2 / none | 62–89 / 55–77 | — |
 | | Strata 0.2.27 (`strata-q4-lite` 0.1.74), its Balanced tier + MTP, 64K context (2K–45K prompts) | 69–110 | — |
 | | Strata 0.2.27, Unsloth UD-IQ4_XS, no MTP, 128K context (2K and 14K prompts) | 72–96 | — |
+| | sushi 1.9.2, STQ 4bpw pack, native MTP (14K and 81K prompts) | 82–92 | — |
+| | Looped-Qwen4 adapter, three passes: Splash 1.7.7 / sushi 1.9.2 (14K and 81K prompts) | 59–69 / 47–55 | — |
 | | TensorFold 1.3.10 (native Metal), TFQ Ultra 4.50 bpw, no drafter, 4K context (2K prompt, 2026-12-05) | 12–14 | — |
 
 At 100K tokens of context ([long-context](long-context.md)):
@@ -64,9 +66,10 @@ At 100K tokens of context ([long-context](long-context.md)):
 | Atomic Engine | ✅ | — | — | memory cap, not speed |
 | Basalt | — | — | — | NVIDIA Blackwell only |
 
-Qwen4-35B-A3B: Splash 1.7.6, oMLX 0.8.5 (needs `xgrammar` and Trust Remote Code) and llama.cpp master load it;
+Qwen4-35B-A3B: Splash 1.7.6–1.7.7, oMLX 0.8.5 (needs `xgrammar` and Trust Remote Code) and llama.cpp master load it;
 Homebrew llama.cpp 1.1.0 and Strata 0.2.25 on Mac do not. Strata 0.2.27 does, through its new `strata-q4-lite`
-engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
+engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M). Sushi 1.9.2 and TensorFold 1.3.10 run
+their own packs.
 
 ## Findings
 
@@ -104,33 +107,23 @@ engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
 
 14. **A DFlash drafter can backfire with several requests at once** (llama.cpp, MiMo 9B): 30 → 58 tok/s alone, but
     6 tok/s per attempt and a 37 GB server with 4 at once. Measure a drafter at the concurrency you will use.
-15. **Strata 0.2.27 runs Qwen4 on this Mac at about half Splash's decode speed and a sixth of its prompt speed**
-    (2026-12-05). Its own Mac recipe (a Strata tier, 64 expert-cache slots, memory-mapped experts, its MTP draft),
-    Balanced tier at 64K context: decode 100–110 / 69–73 / 106–108 tok/s at 2K / 14K / 45K prompts, 87 on a fresh
-    code prompt, 60–88% of drafts accepted; prompt read 340–540 tok/s (Splash: 2.2–5.3K); swap flat. `--tune quick`
-    changes nothing for Qwen4, and a 4,000-slot expert cache gives the same speeds with 4 GB more swap. The Unsloth
-    GGUF path (UD-IQ4_XS, 128K) reads prompts faster (2.1K tok/s) but puts every expert in a 16 GB GPU cache: swap
-    rose from 2 to 14.5 GB, decode 72–96 tok/s, and its MTP file is not fetched on Mac. Strata tested Qwen4 on an
-    M5 Max only.
+15. **Strata 0.2.27 runs Qwen4 at about half Splash's decode speed and a sixth of its prompt speed** (2026-12-05,
+    its Mac recipe, Balanced tier, 64K context): decode 69–110 tok/s, prompt read 340–540 tok/s (Splash 2.2–5.3K),
+    swap flat. The Unsloth GGUF path reads prompts at 2.1K tok/s but took swap from 2 to 14.5 GB. `--tune quick`
+    and a larger expert cache change nothing.
 16. **MTP heads add less than a trained drafter**: for Qwen4, MTP yields ~2 tokens per cycle on oMLX and llama.cpp;
     Splash's drafter 4.5–6. A public 319 tok/s figure for Qwen4 came from an RTX 3090 with CUDA-only patches.
-17. **TensorFold 1.3.10 loads Qwen4 on this Mac but is not usable yet** (2026-12-05). Its first Qwen4 release,
-    with its own TFQ Ultra pack (4.50 bpw, 63 GiB on disk, 38 GiB of that an uncompressed lookup table) and the
-    release's recipe (4K context, no drafter, no thinking): decode 12–14 tok/s, prompt read 26 tok/s (85 s for a
-    2K prompt), 12 tok/s on a fresh code prompt. Loads in 26 s; swap flat, free memory down to 32%. The release
-    was checked on an M5 Ultra with an 8-token reply. Retest when it documents a drafter and a longer context.
-
-18. **Sushi 1.9.2 runs Qwen4 a little slower than Splash, and the loop adapter costs 1.7× more** (2026-12-05,
-    `Qwen4-35B-A3B-Sushi-STQ-4bpw`, native MTP, about 20 GB resident). Replayed agent prompts at 14K and 81K: 90–92
-    and 82–85 tok/s (Splash UD-Q4_K_M 109–114 and 99–102); prompt read 2.6–4.2K tok/s. With the three-pass
-    Looped-Qwen4 adapter: 51–55 and 47–52 tok/s, prompt read 1.1–1.7K. It has no per-request thinking cap.
-
-19. **Splash 1.7.7 answers follow-up turns sooner, with no gain in solves** (2026-12-06, Qwen4 hard set, one
-    run). First token on tool turns: median 0.29 s against 0.36–0.41 s on 1.7.6; uncached prompt tokens per turn
-    452 against 602–756; decode 133 tok/s against 135–142. That is about 0.1 s over ~1,000 requests, under 2% of a
-    run. Solved 8/11 at 13.6 min (1.7.6: 9, 9, 9 at 10.3–12.3): it missed sqlglot-9293 and sqlglot-9328 and solved
-    sympy-31087 for the first time inside 15 min. Its `--loop-adapter` runs Looped Qwen4 on the same GGUF and drafter: three passes decode
-    at 59–69 tok/s on replayed prompts (about 1.6× slower) and solved 4 of 4 easy-for-stock hard bugs in 29.1 min (stock 16.2–20.8), 84 tok/s against 133–142.
+17. **TensorFold 1.3.10 loads Qwen4 but is not usable yet** (2026-12-05, its TFQ Ultra pack and release recipe: 4K
+    context, no drafter): decode 12–14 tok/s, prompt read 26 tok/s. Retest when it documents a drafter and a
+    longer context.
+18. **Sushi 1.9.2 is a little slower than Splash for Qwen4** (2026-12-05, about 20 GB resident): 82–92 tok/s
+    against 99–114 at 14K and 81K prompts, prompt read 2.6–4.2K tok/s. It ignores a per-request thinking cap.
+19. **Splash 1.7.7 starts follow-up turns sooner; no gain in solves** (2026-12-06, Qwen4 hard set, one run).
+    First token on tool turns 0.29 s against 0.36–0.41 s, uncached prompt tokens per turn 452 against 602–756,
+    decode unchanged: under 2% of a run. 8/11 at 13.6 min against 9, 9, 9 at 10.3–12.3.
+20. **The Looped-Qwen4 adapter costs 1.6–1.7× in decode on both engines that run it** (three passes; Splash
+    1.7.7 `--loop-adapter` on the same GGUF and drafter, sushi `--loop`). Results:
+    [models](models.md#qwen4-35b-a3b-2026-12-04).
 
 ## Setup
 
