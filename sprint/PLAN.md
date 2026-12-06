@@ -54,6 +54,7 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-06 | qwen4-gsq-iq3s-hard | Qwen4 ISTA GSQ-RCO IQ3_S + its Q8_0 table, Splash 1.7.7 | 10/11 | 10.0 | 100 | 4 | 154 | 1017 |
 | 12-06 | qwen4-gsq-iq3s-hard-2 | same | 10/11 | 8.9 | 89 | 1 | 155 | 946 |
 | 12-06 | qwen4-gsq-iq3s-main | same, main | 19/21 | 2.3 | 44 | 0 | 159 | 725 |
+| 12-06 | qwen4-gsq-iq3xxs-hard | Qwen4 ISTA GSQ-RCO IQ3_XXS + Q8_0 table, Splash 1.7.7 | 9/11 | 10.6 | 96 | 2 | 165 | 1043 |
 Qwen4 failures: IQ3_S: hard networkx-8938 (both runs), main black-5686 and black-5634. Q4_K_M: hard networkx-8938
 and sympy-31087 (every 1.7.6 run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
@@ -77,6 +78,9 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - **Qwen4 GSQ-RCO IQ3_S replay** (same cuts, Splash 1.7.7): 105–138 tok/s with the lab's Q8_0 table, 102–143 with
   Unsloth's 4.5-bit table; 2.4–3.6 tokens per cycle either way. In the hard-set run: 154 tok/s, 4.7 per cycle.
   The replay is a poor predictor of session speed for this build.
+- **IQ3_XXS against IQ3_S, back-to-back replay:** experts 12.9 vs 14.3 GB; step cost at 16 rows 21.9 vs 23.6 ms;
+  average over 11 requests 125 vs 116 tok/s; 2.5–3.1 vs 2.6–2.9 tokens per cycle. In the hard-set runs: 165 vs
+  154 tok/s. Replays rank the two builds correctly but read ~25% low.
 - **Standard speed bench, Qwen4 Q4_K_M:** 174 tok/s, long answer 12.6 s, mini-eval 10/10.
 - **Best-of-N in parallel would not cut wall time:** 4 lanes make each attempt ~2.2× slower; the faster of two
   runs is ~0.8× the mean. A shorter time cap does not help either: solves cluster near the 15-minute end.
@@ -88,7 +92,7 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
 
 1. [ ] Second main-set run, to put the 19/21 on the same footing as the hard set (~45 min).
-2. [ ] The smaller IQ3_XXS build (15.5 GB): the lab reports it equal within noise. Speed replay, then the hard set.
+2. [x] The smaller IQ3_XXS build: 7% faster decode, 9/11 (missed sympy-31087). Stay on IQ3_S (2026-12-06).
 3. [ ] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: speed is the same; check that the hard
    set holds (saves 10 GB of disk).
 4. [ ] The other benches on IQ3_S: long session, Cline and pi review, security, 250K read.
@@ -112,7 +116,7 @@ review task (4/4 in 353 s; Cline 7 of 8 issues in 58 s).
   --no-tui --yes` (its tested Mac recipe, MTP on). The Unsloth GGUF sizes swap heavily. Stop: `strata launch --stop`.
 - Tried and removed, do not repeat without a new release (results in the runs table and
   [README](README.md#what-was-tried)): Qwen Code CLI 0.29.4 (adapter in commit `a1e38ba`), TensorFold 1.3.10,
-  Muse-Glimmer-30B on oMLX, SC117 abliterated Qwen4, Swift-Inkling-2-Mini Q8_0, the Looped-Qwen4 adapter.
+  Muse-Glimmer-30B on oMLX, SC117 abliterated Qwen4, Swift-Inkling-2-Mini Q8_0, the Looped-Qwen4 adapter, Qwen4 GSQ-RCO IQ3_XXS.
 - Sushi: `sushi serve --model <pack> --port 8000 --no-vision [--loop <adapter dir> --loop-depth 3]`; one process,
   stop by PID; it ignores `thinking_token_budget`. Splash 1.7.7 takes the adapter with `--loop-adapter <dir>`.
 - Homebrew llama.cpp 1.1.0 cannot load Qwen4; master is built in `.local/tools/llama.cpp-master`.

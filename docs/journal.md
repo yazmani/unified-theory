@@ -133,11 +133,12 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   bug, then 10/11 at 8.9; main set 19/21 at 2.3 min. 154–159 tok/s, 5 GB less memory than UD-Q4_K_M. New best. The lookup table's precision
   (Unsloth 4.5-bit against the lab's Q8_0) changed neither speed nor drafter acceptance.
   → [models](findings/models.md#qwen4-35b-a3b-2026-12-04)
+- Qwen4 GSQ-RCO IQ3_XXS: 165 tok/s (IQ3_S 154), hard set 9/11 at 10.6 min. Stay on IQ3_S.
 - Docs tidied: Qwen4 variants in one table, sprint experiments grouped by kind, engine findings shortened.
 
 ## Open threads
 
-- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run, the IQ3_XXS build, the smaller lookup table, the other benches
+- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run, the smaller lookup table, the other benches
   (ordered list in the [sprint plan](../sprint/PLAN.md#open)).
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).

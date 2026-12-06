@@ -110,6 +110,7 @@ bugs 3 of 4 in 31.6–38.7 min, and the four quick bugs 4 of 4 in 16.2–20.8 mi
 
 | Variant | Solved | Time | Decode tok/s | Result |
 |---|---|---|---:|---|
+| ISTA GSQ-RCO IQ3_XXS (3.25 bpw, 15.5 GB), Splash 1.7.7 | 9/11 | 10.6 min per solved bug | 165 | 7% faster decode than IQ3_S, 1.4 GB less; missed sympy-31087; one run |
 | 30-minute limit per attempt | 10/11 | 10.8 min per solved bug | 136 | sympy-31087 passed at the 30-min mark |
 | UD-IQ4_XS (smaller quant) | 8, 8 | 12.1, 15.8 min per solved bug | 166–179 | faster decode, more steps |
 | Splash 1.7.7 | 8/11 | 13.6 min per solved bug | 133 | within run-to-run spread ([runtimes](runtimes.md), finding 19) |
