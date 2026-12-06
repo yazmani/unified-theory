@@ -5,11 +5,11 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. Ve
 
 ## Status (2026-12-06)
 
-- **Best setup:** Qwen4-35B-A3B UD-Q4_K_M, Splash 1.7.6 or 1.7.7, RadixArk DFlash2 drafter, pi + sprint config
-  (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one attempt at a time.
-- **Result:** main set 39/42 (19 + 20) at 2.6–2.7 min per solved task; hard set 27/33 (9 + 9 + 9) at 10.3–12.3 min.
-- **Candidate to replace it:** Qwen4 ISTA GSQ-RCO IQ3_S with its Q8_0 table, Splash 1.7.7: hard set 10/11 twice
-  at 10.0 and 8.9 min. Main set pending.
+- **Best setup:** Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S with its Q8_0 lookup table, Splash 1.7.7, RadixArk DFlash2
+  drafter, pi + sprint config (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one
+  attempt at a time.
+- **Result:** main set 19/21 at 2.3 min per solved task; hard set 20/22 (10 + 10) at 10.0 and 8.9 min.
+- **Before it:** Unsloth UD-Q4_K_M: main 39/42 at 2.6–2.7 min; hard 27/33 at 10.3–12.3 min (8/11 on Splash 1.7.7).
 - **Engine question closed:** Splash is ~2× llama.cpp master and oMLX for Qwen4 on this Mac. A public 319 tok/s
   figure came from an RTX 3090 with CUDA-only patches.
 
@@ -53,7 +53,9 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-06 | qwen4-loop3-splash-quick | Qwen4 UD-Q4_K_M, Splash 1.7.7, three-pass loop, 4 quick bugs | 4/4 | 7.3 | 29 | 0 | 84 | 218 |
 | 12-06 | qwen4-gsq-iq3s-hard | Qwen4 ISTA GSQ-RCO IQ3_S + its Q8_0 table, Splash 1.7.7 | 10/11 | 10.0 | 100 | 4 | 154 | 1017 |
 | 12-06 | qwen4-gsq-iq3s-hard-2 | same | 10/11 | 8.9 | 89 | 1 | 155 | 946 |
-Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
+| 12-06 | qwen4-gsq-iq3s-main | same, main | 19/21 | 2.3 | 44 | 0 | 159 | 725 |
+Qwen4 failures: IQ3_S: hard networkx-8938 (both runs), main black-5686 and black-5634. Q4_K_M: hard networkx-8938
+and sympy-31087 (every 1.7.6 run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 
 ## Measurements worth keeping
@@ -87,6 +89,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (`adaptive:8192/512`): caps were only compared on KAT-Ornith.
 - [x] Qwen4 on the long session and the review task: 4/4 in 353 s; Cline 7 of 8 issues in 58 s (2026-12-05).
 - [ ] A drafter trained on the agent's own output: largest possible decode gain, largest effort.
+- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run; long session, Cline, security and 250K checks; the smaller
+  IQ3_XXS build; Unsloth's 11.5 GB table in place of the 21.8 GB one (quality).
 - [ ] Tiel-Coder in the sprint setup, for a like-for-like row.
 - [ ] Which part of `fast.md` does the work.
 

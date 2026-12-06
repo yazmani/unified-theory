@@ -5,7 +5,7 @@ Splash has no drafter for them ([methodology](../methodology.md), [setup](../gui
 
 | Use | Pick | Why |
 |---|---|---|
-| Fixing real bugs | **Qwen4-35B-A3B** (UD-Q4_K_M, 35 GB) | 39 of 42 on the main set, 27 of 33 on the hard set. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
+| Fixing real bugs | **Qwen4-35B-A3B**: ISTA GSQ-RCO IQ3_S (16.6 GB + 21.8 GB table on disk), or Unsloth UD-Q4_K_M | IQ3_S: 19 of 21 on the main set, 20 of 22 on the hard set, the fastest per solved bug, 5 GB less memory. UD-Q4_K_M: 39 of 42 and 27 of 33. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
 | Long agent sessions and review | **Qwen4-35B-A3B** (UD-Q4_K_M) | Long session 4/4 in 5.9 min, the fastest; 7 of 8 review issues in a 58 s Cline session; reads 250K in 1.9 min; 18/18 on security. One run each |
 | Most thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 8 of 8 issues in both Cline runs (Q2_0), at 280–350 s per session; 4/4 in the long session in 20–23 min |
 | Long sessions in pi, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | The same 4 bugs in 8.6 min (Flash-Next 20–23 min) with a third of the requests. Reviews weaker: 4–5 of 8 |
@@ -31,6 +31,7 @@ the first 6).
 | Model | Solved | 95% interval | Limit | Median time |
 |---|---|---|---|---|
 | **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6 (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **39/42** (19 + 20) | 81–98% | 0 | 1.5 min |
+| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S**, same setup, Splash 1.7.7 (2026-12-06) | **19/21** | 71–97% | 0 | 1.2 min |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **36/42** (18 + 18) | 72–93% | 6 | 5.2 min |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **36/42** (17 + 19) | 72–93% | 8 | 7.4 min |
 | **Inkling-2-Mini-Fast UD-Q8_K_XL**, thinking on | **35/42** (19 + 16) | 69–92% | 9 | 5.4 min |
@@ -48,7 +49,7 @@ the first 6).
 | HauhauCS Qwen3.6-35B-A3B Aggressive (uncensored), thinking budget 8K | stopped at 2/7 | — | 1 of 7 | 8 min |
 | Gemma 4 12B agentic v2 Q8_0 (llama.cpp, 2 at once) | stopped at 0/5 | — | 4 of 5 | 15 min |
 
-- **Qwen4 leads**, with no attempt at the limit. Tiel, KAT-Ornith and Inkling-Fast are tied behind it.
+- **Qwen4 leads** in both builds, with no attempt at the limit. Tiel, KAT-Ornith and Inkling-Fast are tied behind it.
 - **One run swings by up to 3 bugs** (Inkling-Fast 19 then 16, KAT-Ornith 17 then 19). Tiel was the steadiest.
 - **Each solves bugs the others miss.** KAT-Ornith fixed sqlglot-9330 and black-5686 in both runs; Qwen4 is the
   first to fix black-5634 (once).
@@ -65,6 +66,7 @@ isort and Black ([tasks-hard.json](../../bench/bugfix/tasks-hard.json)). Same gr
 
 | Model | Solved | 95% interval | Solved in both runs | Limit | Broke other tests |
 |---|---|---|---|---|---|
+| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S**, same setup as the next row, Splash 1.7.7, two runs (2026-12-06) | **20/22** (10 + 10) | 72–97% | 10 tasks | 5 of 22 | 2 (in a failed attempt) |
 | **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6, three runs (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **27/33** (9 + 9 + 9) | 66–91% | 9 tasks | 9 of 33 | 0 |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **11/22** (7 + 4) | 31–69% | 4 tasks | 16 of 22 | 3 |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **10/22** (6 + 4) | 27–65% | 3 tasks | 16 of 22 | 2 |
@@ -75,7 +77,8 @@ isort and Black ([tasks-hard.json](../../bench/bugfix/tasks-hard.json)). Same gr
 - **The hard set splits the main set's tie**: KAT-Ornith and Tiel solve twice as many as Inkling-Fast.
 - **Time is part of the score.** With 4 at once the median attempt ran the full 15 min, and 12 of 31 solves were
   still working when time ran out.
-- **No model solves sympy-31087 or networkx-8938 reliably.** MiMo solved networkx-8938 once, with a real rewrite.
+- **No model solves networkx-8938 reliably** (MiMo once, with a real rewrite). Only Qwen4 GSQ-RCO IQ3_S solves
+  sympy-31087 every time.
 - **Bonsai 2.5 does not hold up**: 3 of 22. **MiMo 9B is too slow, not clueless**: ~19 tok/s per attempt.
 
 ### Qwen4-35B-A3B (2026-12-04)
@@ -86,6 +89,7 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
 
 | Model | Hard set (11) | Min per solved bug | Main set (21) | Min per solved bug |
 |---|---|---|---|---|
+| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S** (Splash 1.7.7) | **10, 10** | 10.0, 8.9 | **19** | 2.3 |
 | **Qwen4-35B-A3B UD-Q4_K_M** | **9, 9, 9** | 10.3, 12.3, 10.6 | **19, 20** | 2.7, 2.6 |
 | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M | 9, 7 | 11.7, 14.3 | 17 | 4.5 |
 
@@ -94,10 +98,11 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
 - **Strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security 18/18, the
   long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
 - **The gap to the cloud models is speed**: they solve 10/11, and so does Qwen4 given 30 min per attempt.
-- **A 3.5-bit build beats it on the hard set with 8.6 GB less memory**: ISTA's GSQ-RCO IQ3_S solved 10/11 in
-  both runs (table below), sympy-31087 included, failing only networkx-8938. Experts take 14.3 GB against
-  19.2 GB; decode 154 tok/s against 133–142, with the same 4.6–4.7 drafted tokens accepted per cycle. A replayed
-  prompt had suggested 2.4–3.6 per cycle: replays understate this build. Main set pending.
+- **ISTA's GSQ-RCO IQ3_S (3.50 bpw) is the better build** (2026-12-06, with the lab's Q8_0 lookup table): 10/11
+  on the hard set twice, failing only networkx-8938, and 19/21 on the main set at 2.3 min per solved bug. Experts
+  take 14.3 GB against 19.2 GB; decode 154–159 tok/s against 131–145, same 4.6–4.7 drafted tokens accepted per
+  cycle. A replayed prompt suggested 2.4–3.6 per cycle and no speed gain: replays understate this build. Not yet
+  run on the long session, Cline, security or long-context checks.
 - Other engines: [runtimes](runtimes.md). Harness and config experiments: [sprint](../../sprint/README.md).
 
 Variants, hard set. "Stopped" runs were ended once they could not match stock; stock solved the same first four
@@ -105,7 +110,6 @@ bugs 3 of 4 in 31.6–38.7 min, and the four quick bugs 4 of 4 in 16.2–20.8 mi
 
 | Variant | Solved | Time | Decode tok/s | Result |
 |---|---|---|---:|---|
-| **ISTA GSQ-RCO IQ3_S** (3.50 bpw, 16.6 GB + the lab's 21.8 GB Q8_0 table), Splash 1.7.7 | **10, 10** | 10.0, 8.9 min per solved bug | 154, 155 | best local result; fails only networkx-8938 |
 | 30-minute limit per attempt | 10/11 | 10.8 min per solved bug | 136 | sympy-31087 passed at the 30-min mark |
 | UD-IQ4_XS (smaller quant) | 8, 8 | 12.1, 15.8 min per solved bug | 166–179 | faster decode, more steps |
 | Splash 1.7.7 | 8/11 | 13.6 min per solved bug | 133 | within run-to-run spread ([runtimes](runtimes.md), finding 19) |

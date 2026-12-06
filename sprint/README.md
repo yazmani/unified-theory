@@ -6,22 +6,24 @@ hidden tests. One user, one Mac (M5 Pro, 48 GB).
 
 ## Current best (2026-12-06)
 
-Qwen4-35B-A3B UD-Q4_K_M on [Splash](https://github.com/incoai/splash) 1.7.6–1.7.7 with the RadixArk DFlash2 drafter, the
+Qwen4-35B-A3B, ISTA GSQ-RCO IQ3_S build with its Q8_0 lookup table, on [Splash](https://github.com/incoai/splash)
+1.7.7 with the RadixArk DFlash2 drafter, the
 [pi](https://github.com/earendil-works/pi) agent, and the sprint config: the pi extension, the prompt addition
 [`prompts/fast.md`](prompts/fast.md) and the proxy's adaptive thinking budget (`--policy adaptive:8192/1024`).
 One attempt at a time, each in a sandbox.
 
 | Model, sprint config | Main set (21) | Min per solved | Hard set (11) | Min per solved |
 |---|---|---|---|---|
-| **Qwen4-35B-A3B UD-Q4_K_M** | **19, 20** | 2.7, 2.6 | **9, 9, 9** | 10.3, 12.3, 10.6 |
+| **Qwen4-35B-A3B GSQ-RCO IQ3_S** (ISTA) | **19** | 2.3 | **10, 10** | 10.0, 8.9 |
+| Qwen4-35B-A3B UD-Q4_K_M (Unsloth) | 19, 20 | 2.7, 2.6 | 9, 9, 9 | 10.3, 12.3, 10.6 |
 | KAT-Ornith-HERO-35B-A3B | 17 | 4.5 | 8, 9, 7 | 12.7, 11.7, 14.3 |
-| **Qwen4-35B-A3B GSQ-RCO IQ3_S** (ISTA, Splash 1.7.7) | pending | | **10, 10** | 10.0, 8.9 |
 | Qwen4-35B-A3B UD-IQ4_XS | — | — | 8, 8 | 12.1, 15.8 |
 | Flint 1.1 | — | — | 7 | 21.2 |
 | Caveling-2-Mini | 18 | 4.6 | 6 | 20.2 |
 | Claude Haiku / Sonnet / Opus (Claude Code, cloud) | — | — | 10 each | 4.5 / 2.4 / 4.5 |
 
-Every local run fails networkx-8938 or sympy-31087, mostly both. One run moves by about one solve.
+Every local run fails networkx-8938; only the IQ3_S build solves sympy-31087 each time. One run moves by about
+one solve.
 
 ## Where an agent's time goes
 
@@ -74,8 +76,8 @@ Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10
 
 | Change | Result | Verdict |
 |---|---|---|
-| **Qwen4-35B-A3B** instead of KAT-Ornith | table above | **go: new best** |
-| Qwen4 ISTA GSQ-RCO IQ3_S (3.50 bpw) instead of UD-Q4_K_M, Splash 1.7.7 | 10/11 twice at 10.0 and 8.9 min; 154 tok/s; experts 14.3 vs 19.2 GB | **go on the hard set; main set pending** |
+| **Qwen4-35B-A3B** (UD-Q4_K_M) instead of KAT-Ornith | table above | go |
+| Qwen4 ISTA GSQ-RCO IQ3_S (3.50 bpw) instead of UD-Q4_K_M, Splash 1.7.7 | hard 10/11 twice at 10.0 and 8.9 min; main 19/21 at 2.3 min; 154–159 tok/s; experts 14.3 vs 19.2 GB | **go: new best** |
 | Qwen4 UD-IQ4_XS instead of UD-Q4_K_M | 166–179 vs ~135 tok/s, 1252–1408 requests vs 904–1126; 8/11 twice | no-go |
 | Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min; Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | no-go |
 | Looped-Qwen4 adapter, three passes (Splash 1.7.7, sushi 1.9.2) | 1.6–1.7× slower decode; 4 of 4 quick bugs in 29.1 min (stock 16.2–20.8); 1 of 4 on sushi | no-go |
