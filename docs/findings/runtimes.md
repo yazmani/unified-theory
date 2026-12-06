@@ -125,6 +125,12 @@ engine, for its own list of files (UD-IQ4_XS and UD-Q4_K_XL, not UD-Q4_K_M).
     and 82–85 tok/s (Splash UD-Q4_K_M 109–114 and 99–102); prompt read 2.6–4.2K tok/s. With the three-pass
     Looped-Qwen4 adapter: 51–55 and 47–52 tok/s, prompt read 1.1–1.7K. It has no per-request thinking cap.
 
+19. **Splash 1.7.7 answers follow-up turns sooner, with no gain in solves** (2026-12-06, Qwen4 hard set, one
+    run). First token on tool turns: median 0.29 s against 0.36–0.41 s on 1.7.6; uncached prompt tokens per turn
+    452 against 602–756; decode 133 tok/s against 135–142. That is about 0.1 s over ~1,000 requests, under 2% of a
+    run. Solved 8/11 at 13.6 min (1.7.6: 9, 9, 9 at 10.3–12.3): it missed sqlglot-9293 and sqlglot-9328 and solved
+    sympy-31087 for the first time inside 15 min. It adds `--loop-adapter` for Looped Qwen4 (not run).
+
 ## Setup
 
 Splash: [guides/splash](../guides/splash.md). llama.cpp: [guides/llama-cpp](../guides/llama-cpp.md). Strata:

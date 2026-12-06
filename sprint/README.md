@@ -66,6 +66,7 @@ prefix cache keeps matching. Each change is measured alone against the baseline 
 | Splash 1.7.5 instead of 1.7.4 | 174 vs 178 tok/s, same cache hit | no gain |
 | Caveling-2-Mini instead of KAT-Ornith | level on the main set, 6/11 on the hard set, ×1.4 time | no-go |
 | Flint 1.1 instead of KAT-Ornith | 7/11 at 21.2 min; keeps verifying after the fix | no-go |
+| Splash 1.7.7 instead of 1.7.6 (Qwen4, hard set, one run) | 8/11 at 13.6 min; first token on tool turns 0.29 s vs 0.36–0.41; decode unchanged | no measurable gain; stay on 1.7.7 |
 | 30-minute limit instead of 15 (Qwen4, hard set) | 10/11 at 10.8 min; the extra solve finished at the 30-min mark | 15 min stays the benchmark; the gap to cloud models is speed |
 | Persistent Python session tool (measured, not built) | probes run in 0.52 s, 3.5% of wall time; at most ~8% saved | not worth building for Qwen4 |
 | Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min (stock IQ4_XS 8/11); Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | keep stock |

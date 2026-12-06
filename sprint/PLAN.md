@@ -47,6 +47,7 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-05 | swift-inkling2-q8-hard | Swift-Inkling-2-Mini Q8_0, stopped after 9 | 5/9 | 23.2 | 116 | 5 | 66 | 643 |
 | 12-05 | qwen4-sushi-loop3-hard | Qwen4 STQ 4bpw, sushi 1.9.2, three-pass loop, stopped after 4 | 1/4 | 47.9 | 48 | 2 | 60 | 142 |
 | 12-05 | qwen4-30min-hard | Qwen4 UD-Q4_K_M, 30-min limit | 10/11 | 10.8 | 108 | 1 | 136 | 984 |
+| 12-06 | qwen4-splash177-hard | Qwen4 UD-Q4_K_M, Splash 1.7.7 | 8/11 | 13.6 | 109 | 4 | 133 | 1010 |
 Qwen4 failures: hard networkx-8938 and sympy-31087 (every Q4_K_M run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 

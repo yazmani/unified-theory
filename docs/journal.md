@@ -123,6 +123,11 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - Persistent Python session tool measured and not built: probes run in 0.52 s (3.5% of wall time); at most ~8%.
   → [sprint plan](../sprint/PLAN.md)
 
+## 2026-12-06
+
+- Splash 1.7.7: follow-up turns start 0.1 s sooner (0.29 s against 0.36–0.41), decode unchanged; Qwen4 hard set
+  8/11 at 13.6 min in one run. No measurable gain. → [runtimes](findings/runtimes.md)
+
 ## Open threads
 
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
