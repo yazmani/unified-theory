@@ -1,0 +1,22 @@
+{
+ "label": "sprint-qwen4-gsq-iq3s-hard-passnote-2",
+ "requests": 763,
+ "generated_tokens": 530551,
+ "decode_peak_tps": 465.8,
+ "decode_median_tps": 145.0,
+ "decode_weighted_tps": 151.0,
+ "decode_share_over_100": 0.99,
+ "prefill_peak_tps": 2817,
+ "prefill_mean_tps": 2083,
+ "prefill_mean_tps_2k_plus": 2500,
+ "prefix_cache_hit": 0.983,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.0,
+ "largest_prompt": {
+  "input": 114747,
+  "cached": 114464,
+  "ttft_s": 0.2,
+  "decode_tps": 152.5
+ },
+ "accept_tokens_per_cycle": 4.43
+}

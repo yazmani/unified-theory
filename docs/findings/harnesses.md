@@ -61,7 +61,7 @@ oh-my-pi (a fork of pi).
 Three ideas became opt-in policies in the pi extension: the two step-cutting mechanisms above, and one from our own
 time split (28% of main-set time comes after the last source edit). Each ran once on the main set against two
 baseline runs of the current best (Qwen4 GSQ-RCO IQ3_S, pi 1.6.0); the one that won was then run on the hard set,
-which the search had not seen.
+which the search had not seen, and a second time on both sets (pi 1.8.0).
 
 | Main set (21 bugs) | Solved | Minutes | Requests | Bugs faster / slower than both baselines | Fired |
 |---|---|---|---|---|---|
@@ -69,19 +69,34 @@ which the search had not seen.
 | `snapshot`: project summary before the first prompt | 18 | 51.7 | 718 | 3 / 8 | 21 sessions |
 | `suite`: block pytest runs that name no file | 20 | 49.0 | 814 | 4 / 8 | 21 blocks |
 | `passnote`: a note after a passing test run that follows a source edit | 19 | 37.1 | 644 | 9 / 6 | 19 notes |
+| `passnote`, second run | 19 | 48.1 | 718 | 6 / 8 | 19 notes |
+| Baseline on pi 1.8.0, for reference | 21 | 51.1 | 738 | | |
 
 | Hard set (11 bugs, held out) | Solved | Minutes | Requests | Bugs faster / slower than both baselines |
 |---|---|---|---|---|
 | Baseline, two runs | 10, 10 | 99.7, 88.6 | 1017, 946 | |
 | `passnote` | 9 | 78.2 | 788 | 6 / 1 |
+| `passnote`, second run | 9 | 71.7 | 763 | 7 / 2 |
 
 - **`snapshot`: no.** The first `ls` it saves costs seconds; the agent explored as before and solved one fewer.
 - **`suite`: no.** Every block cost a turn, and the agent then chose test files by hand: requests rose 12–17%.
-- **`passnote`: faster, stays opt-in.** On the bugs all three runs solved it took 25.5 min against 30.4 and 44.8
-  (main, 17 bugs) and 48.3 against 69.7 and 63.4 (hard, 9 bugs), with 8–23% fewer requests. Solves were 19 and 9
-  against 19–20 and 10. The hard-set miss (sympy-31087) got no note and made no edit in 15 minutes, so the policy
-  did not cause it. One main-set miss may be its doing: sympy-31181 was answered wrong 37 s in, after a note, and
-  the other four runs solved it. One run per set cannot tell a lost solve from spread, so it is not the default.
+- **`passnote`: faster on the hard set, about one solve lower, stays opt-in.** Two runs per set:
+  - *Time.* Hard set 78.2 and 71.7 min against 99.7 and 88.6, with 17–25% fewer requests; on the 8 bugs every
+    run solved, 45.9 and 48.2 min against 63.6 and 57.9. Main set 37.1 and 48.1 min against 44.3, 57.2 and 51.1:
+    the second run is inside the baseline range.
+  - *Solves.* 19, 19 and 9, 9 against 19, 20, 21 and 10, 10: 56 of 64 against 80 of 85. Chance alone gives a gap
+    that size about one time in four, but every `passnote` run is at or below the lowest baseline of its set.
+  - *What the note does.* Without it, the time after the first clean test pass that follows a source edit is 36%
+    of main-set time (median 16 s) and 26% of hard-set time (median 126 s). With it, 2% and 13%: the agent
+    replies within 30 s in 52 of 56 attempts. Per main-set run that is 14–21 min down to 1. The note cannot
+    act before that pass, and that earlier part took 30–37 min in the baselines and 36 and 47 min in the
+    `passnote` runs: spread between runs, which hid the gain in the second main-set run.
+  - *Where a solve goes.* On the hard set the baseline edits source again after that first pass in 12 of 19
+    attempts and solves all 19; with the note the agent stops, and 2 of the 8 misses came seconds after a note
+    on a bug every baseline solved (sympy-31181, sqlglot-9364). In the second, the agent had run its own
+    reproduction and misread the output as correct.
+  - *A stricter note was not built.* Sending it only after the agent's own reproduction would change little:
+    47 of 56 notes already followed one, including both of those misses.
 - Decode speed moved between runs (142–159 tok/s on the main set; the Mac was shared), so requests are the
   steadier measure. During three bugs of the hard-set `passnote` run other work loaded the Mac (146 tok/s
   against 154–155); that can only have slowed it.

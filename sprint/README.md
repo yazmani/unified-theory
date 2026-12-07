@@ -6,7 +6,7 @@ hidden tests. One user, one Mac (M5 Pro, 48 GB).
 
 ## Current best (2026-12-07)
 
-Qwen4-35B-A3B, ISTA GSQ-RCO IQ3_S build with its Q8_0 lookup table, on [Splash](https://github.com/incoai/splash)
+Qwen4-35B-A3B, ISTA GSQ-RCO IQ3_S build with its Q8_0 lookup table (Unsloth's smaller table scores the same), on [Splash](https://github.com/incoai/splash)
 1.7.7 with the RadixArk DFlash2 drafter, the
 [pi](https://github.com/earendil-works/pi) agent (1.8.0), and the sprint config: the pi extension, the prompt addition
 [`prompts/fast.md`](prompts/fast.md) and the proxy's adaptive thinking budget (`--policy adaptive:8192/1024`).
@@ -73,7 +73,7 @@ Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10
 | `clock` policy (time notes at 6, 9, 12 of 15 min) | Flint: time −4%; Qwen4 Q4_K_M: no change; Qwen4 IQ4_XS: 12.1 vs 15.8 min | opt-in |
 | Observation masking past ~48K tokens | prompts half the size, 4/11 vs 8/11: the agent redoes work it cannot see | no-go |
 | 30-minute limit instead of 15 (Qwen4) | 10/11 at 10.8 min; the extra solve finished at the 30-min mark | 15 min stays; the gap to cloud models is speed |
-| `passnote` policy: a note after a passing test run that follows a source edit (Qwen4 IQ3_S) | main 19/21 in 37 min (baselines 19 in 44, 20 in 57), requests −8 to −11%; hard 9/11 in 78 min (10 in 100, 10 in 89), requests −17 to −23%; one main-set miss follows a note | opt-in: faster, not shown to keep every solve |
+| `passnote` policy: a note after a passing test run that follows a source edit (Qwen4 IQ3_S), two runs per set | hard 9/11 in 78 and 72 min (baselines 10 in 100 and 89), requests −17 to −25%; main 19/21 in 37 and 48 min (baselines 19–21 in 44–57); time after the first passing run falls from 26–36% of the total to 2–13% | opt-in: faster, about one solve lower per run |
 | `snapshot` policy: project summary before the first prompt | main 18/21 in 52 min; slower than both baselines on 8 of 21 bugs | no-go |
 | `suite` policy: block whole-suite pytest runs | main 20/21 in 49 min; requests +12 to +17%; slower than both baselines on 8 bugs | no-go |
 

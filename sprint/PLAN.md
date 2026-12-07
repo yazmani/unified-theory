@@ -5,13 +5,14 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. Ve
 
 ## Status (2026-12-07)
 
-- **Best setup:** Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S with its Q8_0 lookup table, Splash 1.7.7, RadixArk DFlash2
-  drafter, pi 1.8.0 + sprint config (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one
-  attempt at a time.
+- **Best setup:** Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S (either lookup table: the lab's Q8_0 or Unsloth's 11.5 GB
+  one), Splash 1.7.7, RadixArk DFlash2 drafter, pi 1.8.0 + sprint config (extension, `prompts/fast.md`,
+  `--policy adaptive:8192/1024`), sandboxed, one attempt at a time.
 - **Result:** main set 19, 20 and 21 of 21 at 2.3, 2.9 and 2.4 min per solved task (the 21 on pi 1.8.0); hard set
   20/22 (10 + 10) at 10.0 and 8.9 min.
-- **Harness search:** of three new opt-in policies only `passnote` is faster (main 37 min, hard 78 min), at 19/21
-  and 9/11; it waits for a second run before it can be a default.
+- **Harness search:** of three new opt-in policies only `passnote` is faster, and after a second run on both
+  sets it stays opt-in: hard 78 and 72 min against 89–100, main 37 and 48 against 44–57, but 19, 19 and 9, 9
+  solved against 19–21 and 10, 10.
 - **Before it:** Unsloth UD-Q4_K_M: main 39/42 at 2.6–2.7 min; hard 27/33 at 10.3–12.3 min (8/11 on Splash 1.7.7).
 - **Engine question closed:** Splash is ~2× llama.cpp master and oMLX for Qwen4 on this Mac. A public 319 tok/s
   figure came from an RTX 3090 with CUDA-only patches.
@@ -64,8 +65,12 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-07 | qwen4-gsq-iq3s-main-passnote | same + `passnote` | 19/21 | 2.0 | 37 | 0 | 159 | 644 |
 | 12-07 | qwen4-gsq-iq3s-hard-passnote | same + `passnote`, hard (held out) | 9/11 | 8.7 | 78 | 1 | 146 | 788 |
 | 12-07 | qwen4-gsq-iq3s-main-pi18 | same, no opt-in policy, **pi 1.8.0** (rows above: 1.6.0) | 21/21 | 2.4 | 51 | 1 | 148 | 738 |
-Qwen4 failures: IQ3_S: hard networkx-8938 (every run) and sympy-31087 (`passnote` run); main black-5686 and
-black-5634 (run 1), sympy-31182 (run 2), black-5686 and sympy-31181 (`passnote`), black-5634 (`suite`),
+| 12-07 | qwen4-gsq-iq3s-main-passnote-2 | same + `passnote`, second run, pi 1.8.0 | 19/21 | 2.5 | 48 | 1 | 149 | 718 |
+| 12-07 | qwen4-gsq-iq3s-hard-passnote-2 | same + `passnote`, hard, second run, pi 1.8.0 | 9/11 | 8.0 | 72 | 0 | 151 | 763 |
+| 12-07 | qwen4-gsq-iq3s-smalltable-hard | IQ3_S with Unsloth's 11.5 GB lookup table, no opt-in policy, pi 1.8.0 | 10/11 | 9.5 | 95 | 3 | 152 | 857 |
+Qwen4 failures: IQ3_S: hard networkx-8938 (every run, either table), sympy-31087 (`passnote` run 1) and sqlglot-9364
+(`passnote` run 2); main black-5686 and black-5634 (run 1), sympy-31182 (run 2), black-5686 and sympy-31181
+(`passnote` run 1), black-5686 and black-5634 (`passnote` run 2), black-5634 (`suite`),
 sqlglot-9330, black-5686 and networkx-8936 (`snapshot`). Q4_K_M: hard networkx-8938
 and sympy-31087 (every 1.7.6 run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
@@ -95,10 +100,16 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - **Failure modes other harnesses guard against, three IQ3_S runs** (2,857 tool calls): 5 of 306 edits failed to
   match, 0 malformed calls, 0 identical consecutive calls, 3 shell timeouts, 5 repeated reads. Tool results are
   half shell output, half file reads. Edit repair, loop detectors and call repair would save almost nothing.
-- **Harness search, IQ3_S** (main set to pick, hard set held out; pi 1.6.0): of `snapshot`, `suite` and
-  `passnote`, only `passnote` was faster: main 37.1 min against 44.3 and 57.2, hard 78.2 against 99.7 and 88.6,
-  requests −8 to −23%. `snapshot` and `suite` were each slower than both baselines on 8 of 21 bugs. All three
+- **Harness search, IQ3_S** (main set to pick, hard set held out): of `snapshot`, `suite` and `passnote`, only
+  `passnote` was faster. Two runs per set: hard 78.2 and 71.7 min against 99.7 and 88.6 (requests −17 to −25%);
+  main 37.1 and 48.1 against 44.3, 57.2 and 51.1 (the second inside the baseline range). Solved 56 of 64
+  against 80 of 85. `snapshot` and `suite` were each slower than both baselines on 8 of 21 bugs. All three
   stay opt-in. → [harnesses](../docs/findings/harnesses.md#searching-our-own-harness-2026-12-06-to-12-07)
+- **Time after the first clean test pass that follows a source edit** (from the transcripts): without the note
+  36% of main-set time (median 16 s) and 26% of hard-set time (median 126 s; the agent edits source again in 12
+  of 19 attempts). With `passnote` 2% and 13% (median 1 s and 4 s). Per run: main 14–21 min → 1; hard 21–26
+  → 3 and 17. The time before that pass, which the note cannot touch, ran 30–47 min across the five main-set
+  runs: as large as the gain, so whole-run totals need more than two runs to show it.
 - **Standard speed bench, Qwen4 Q4_K_M:** 174 tok/s, long answer 12.6 s, mini-eval 10/10.
 - **Best-of-N in parallel would not cut wall time:** 4 lanes make each attempt ~2.2× slower; the faster of two
   runs is ~0.8× the mean. A shorter time cap does not help either: solves cluster near the 15-minute end.
@@ -113,12 +124,14 @@ Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
    busier Mac) (2026-12-06).
 2. [x] The smaller IQ3_XXS build: 7% faster decode, 9/11 (missed sympy-31087). A good smaller option; IQ3_S
    stays the default (2026-12-06). Still open: a second hard-set run and the main set, to firm up the 9.
-3. [ ] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: speed is the same; check that the hard
-   set holds (saves 10 GB of disk).
+3. [x] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: the hard set holds, 10/11 in 95 min
+   at 152 tok/s (89–100 min and 154–155 with the larger table), same single miss (2026-12-07). Either table
+   works; the smaller one saves 10 GB of disk, and someone who has Unsloth's Qwen4 files already has it.
 4. [ ] The other benches on IQ3_S: long session, Cline and pi review, security, 250K read.
-5. [ ] `passnote`, second run on both sets: is 19 and 9 against 19–20 and 10 a cost in solves or spread?
-   Then a stricter note: only once the agent has run its own reproduction since the edit (the one miss that
-   followed a note, sympy-31181, was answered 37 s in).
+5. [x] `passnote`, second run on both sets (2026-12-07): 19/21 in 48 min and 9/11 in 72 min. Four runs now
+   solve 19, 19, 9, 9 against 19, 20, 21 and 10, 10: about one solve lower each time, so it stays opt-in.
+   The stricter note (only after the agent's own reproduction) is dropped: 47 of 56 notes already followed
+   one, including both misses that came seconds after a note (sympy-31181, sqlglot-9364).
 
 Later:
 

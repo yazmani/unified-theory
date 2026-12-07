@@ -152,11 +152,19 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - pi 1.6.0 → 1.8.0; the bench now tracks pi's latest release. Main-set baseline on 1.8.0: **21/21** in 51 min
   (2.4 min per solved bug; on 1.6.0: 19 in 44, 20 in 57), 738 requests, 148 tok/s. The first clean main set for
   a local model; within one solve of the earlier runs, so no measurable change from the upgrade.
+- **`passnote`, second run on both sets:** main 19/21 in 48 min (first run 37; baselines 44–57), hard 9/11 in
+  72 min (first run 78; baselines 89–100). Four runs solve 56 of 64 against 80 of 85 for the baselines. The note
+  does what it was built for (time after the first passing test run: 26–36% of the total down to 2–13%), but two
+  misses came seconds after a note on bugs every baseline solved. It stays opt-in; the stricter variant is
+  dropped (47 of 56 notes already followed the agent's own reproduction).
+  → [harnesses](findings/harnesses.md#searching-our-own-harness-2026-12-06-to-12-07)
+- Qwen4 IQ3_S with Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: hard set 10/11 in 95 min at
+  152 tok/s, the same as with the larger table. Either works; the smaller saves 10 GB of disk.
 
 ## Open threads
 
-- [ ] Qwen4 GSQ-RCO IQ3_S: the smaller lookup table, the other benches, a second `passnote` run on both sets
-  (ordered list in the [sprint plan](../sprint/PLAN.md#open)).
+- [ ] Qwen4 GSQ-RCO IQ3_S on the other benches: long session, Cline and pi review, security, 250K read
+  ([sprint plan](../sprint/PLAN.md#open)).
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).
 - [ ] Bug-fix tasks beyond Python: the suite and the harness tuning are Python and pytest only.
