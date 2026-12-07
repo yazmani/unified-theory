@@ -17,6 +17,7 @@ Flash-Next ran with its 20 GB expert store and `--max-memory 36G`, as in the age
 | Model | Prompt read: tok/s (time) | Decode at 250K | at 100K | short prompt | Recall |
 |---|---|---:|---:|---:|---|
 | **Qwen4-35B-A3B UD-Q4_K_M** (Splash 1.7.6, 2026-12-05) | **2,218 (1.9 min)** | 273† | 189 | 174 | 8/8 |
+| **Qwen4-35B-A3B GSQ-RCO IQ3_S** (Splash 1.7.7, 2026-12-07) | **2,243 (1.9 min)** | 290† | 302† | 186 | 8/8 |
 | **Swift-1.5 Qwen3.8-Flash-Next Q2_0** | 1,115 (3.7 min) | 120 | — | 125 | 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Q2_0** | **1,118 (3.7 min)** | 104 | 127 | 129 | 8/8 |
 | KAT-Ornith-HERO fusion | 951 (4.4 min) | **145** | 160 | 235 | 8/8 |
@@ -25,8 +26,8 @@ Flash-Next ran with its 20 GB expert store and `--max-memory 36G`, as in the age
 
 - **Qwen4 reads a 250K prompt twice as fast as Flash-Next** (1.9 min) and does not slow with depth: 2,404 tok/s
   at 100K, 2,218 at 250K. Like Flash-Next it uses sparse full-attention layers.
-  † 439-token answer that mostly repeats prompt text (9.7 tokens accepted per draft cycle); in the long session it
-  decoded at 153 tok/s at a 122K prompt.
+  † Answers of 439–470 tokens that mostly repeat prompt text (8.7–9.7 tokens accepted per draft cycle); in the
+  long session Qwen4 decoded at 153 tok/s (UD-Q4_K_M) and 167 tok/s (IQ3_S) at a 122–124K prompt.
 - **Flash-Next slows least among the Qwen3.x models.** From 100K to 250K its prompt read drops 7% and its decode 18%. KAT-Ornith's prompt
   read drops 46%; the 27B models' drop 33–37%, from a much lower start.
 - **The 27B models are not usable at full depth.** 13–15 min to read 250K, and 61–69 tok/s after that.

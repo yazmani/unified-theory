@@ -1,0 +1,32 @@
+{
+ "label": "splash-qwen4-gsq-iq3s",
+ "model": "gpt-4o",
+ "base_url": "http://127.0.0.1:8000/v1",
+ "context": 131072,
+ "when": "2026-12-07 15:31:59",
+ "turns": 3,
+ "total_wall_s": 139.8,
+ "rows": [
+  {
+   "turn": 1,
+   "wall_s": 18.0,
+   "stop": "end_turn",
+   "tool_calls": 4,
+   "answer_chars": 3721
+  },
+  {
+   "turn": 2,
+   "wall_s": 38.5,
+   "stop": "end_turn",
+   "tool_calls": 10,
+   "answer_chars": 2938
+  },
+  {
+   "turn": 3,
+   "wall_s": 83.3,
+   "stop": "end_turn",
+   "tool_calls": 8,
+   "answer_chars": 7978
+  }
+ ]
+}

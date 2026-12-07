@@ -110,7 +110,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
   of 19 attempts). With `passnote` 2% and 13% (median 1 s and 4 s). Per run: main 14–21 min → 1; hard 21–26
   → 3 and 17. The time before that pass, which the note cannot touch, ran 30–47 min across the five main-set
   runs: as large as the gain, so whole-run totals need more than two runs to show it.
-- **Standard speed bench, Qwen4 Q4_K_M:** 174 tok/s, long answer 12.6 s, mini-eval 10/10.
+- **Standard speed bench, Qwen4:** Q4_K_M 174 tok/s, long answer 12.6 s, mini-eval 10/10; IQ3_S 186 tok/s,
+  11.4 s, 10/10.
 - **Best-of-N in parallel would not cut wall time:** 4 lanes make each attempt ~2.2× slower; the faster of two
   runs is ~0.8× the mean. A shorter time cap does not help either: solves cluster near the 15-minute end.
 - **Drafting from earlier text:** prompt lookup could copy 41% of the output, every earlier answer 45%.
@@ -120,18 +121,25 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 
 Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
 
-1. [x] Second main-set run: 20/21 in 57 min (19/21 in 44 the first time; decode 144 against 159 tok/s on a
-   busier Mac) (2026-12-06).
-2. [x] The smaller IQ3_XXS build: 7% faster decode, 9/11 (missed sympy-31087). A good smaller option; IQ3_S
-   stays the default (2026-12-06). Still open: a second hard-set run and the main set, to firm up the 9.
-3. [x] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: the hard set holds, 10/11 in 95 min
-   at 152 tok/s (89–100 min and 154–155 with the larger table), same single miss (2026-12-07). Either table
-   works; the smaller one saves 10 GB of disk, and someone who has Unsloth's Qwen4 files already has it.
-4. [ ] The other benches on IQ3_S: long session, Cline and pi review, security, 250K read.
-5. [x] `passnote`, second run on both sets (2026-12-07): 19/21 in 48 min and 9/11 in 72 min. Four runs now
-   solve 19, 19, 9, 9 against 19, 20, 21 and 10, 10: about one solve lower each time, so it stays opt-in.
-   The stricter note (only after the agent's own reproduction) is dropped: 47 of 56 notes already followed
-   one, including both misses that came seconds after a note (sympy-31181, sqlglot-9364).
+1. [ ] IQ3_XXS, main set and a second hard-set run: it is 7% faster in decode and scored 9/11 once (missed
+   sympy-31087). If it holds 10/11 and the main set, it is the faster default.
+2. [ ] A lower thinking cap on follow-up turns (`adaptive:8192/512`): thinking is 72–76% of output characters,
+   and caps were only compared on KAT-Ornith.
+
+Done 2026-12-06 and 12-07:
+
+- Second and third main-set runs: 20/21 in 57 min, 21/21 in 51 (pi 1.8.0), after 19/21 in 44.
+- IQ3_XXS, first hard-set run: 9/11 at 165 tok/s.
+- Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: the hard set holds, 10/11 in 95 min at
+  152 tok/s (89–100 min and 154–155 with the larger table), same single miss. Either table works; the smaller
+  one saves 10 GB of disk, and someone who has Unsloth's Qwen4 files already has it.
+- The other benches on IQ3_S (one run each): security 18/18, long session 4/4 in 330 s, 250K read in 1.9 min
+  with 8/8 recalled, speed bench 186 tok/s and 10/10. Review task: 7 of 8 issues with both Cline (140 s) and pi
+  (81 s); UD-Q4_K_M found 7 and 5 in 58 s and 46 s.
+- `passnote`, second run on both sets: 19/21 in 48 min and 9/11 in 72 min. Four runs solve 19, 19, 9, 9 against
+  19, 20, 21 and 10, 10: about one solve lower each time, so it stays opt-in. The stricter note (only after the
+  agent's own reproduction) is dropped: 47 of 56 notes already followed one, including both misses that came
+  seconds after a note (sympy-31181, sqlglot-9364).
 
 Later:
 
@@ -141,7 +149,6 @@ Later:
 - [ ] Bug-fix tasks in other languages (TypeScript, Go, Rust). Every task is Python graded by pytest, so
   `fast.md` and the opt-in `snapshot`, `suite` and `passnote` policies are tuned to Python and unproven
   elsewhere. Until then, treat harness results as Python results.
-- [ ] A lower thinking cap on follow-up turns (`adaptive:8192/512`): caps were only compared on KAT-Ornith.
 - [ ] Which part of `fast.md` does the work.
 - [ ] Tiel-Coder in the sprint setup, for a like-for-like row.
 - [ ] A drafter trained on the agent's own output: largest possible decode gain, largest effort.

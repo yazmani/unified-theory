@@ -160,11 +160,13 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   → [harnesses](findings/harnesses.md#searching-our-own-harness-2026-12-06-to-12-07)
 - Qwen4 IQ3_S with Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: hard set 10/11 in 95 min at
   152 tok/s, the same as with the larger table. Either works; the smaller saves 10 GB of disk.
+- Qwen4 IQ3_S on the other benches (one run each): security 18/18, long session 4/4 in 330 s (UD-Q4_K_M 353 s),
+  250K read in 1.9 min with 8/8, speed bench 186 tok/s and 10/10. Review task: 7 of 8 issues with Cline and
+  with pi, in 140 s and 81 s (UD-Q4_K_M: 7 and 5 in 58 s and 46 s). Nothing lost against the larger build.
+  → [models](findings/models.md#qwen4-35b-a3b-2026-12-04)
 
 ## Open threads
 
-- [ ] Qwen4 GSQ-RCO IQ3_S on the other benches: long session, Cline and pi review, security, 250K read
-  ([sprint plan](../sprint/PLAN.md#open)).
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).
 - [ ] Bug-fix tasks beyond Python: the suite and the harness tuning are Python and pytest only.

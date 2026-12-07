@@ -6,7 +6,7 @@ Splash has no drafter for them ([methodology](../methodology.md), [setup](../gui
 | Use | Pick | Why |
 |---|---|---|
 | Fixing real bugs | **Qwen4-35B-A3B**: ISTA GSQ-RCO IQ3_S (16.6 GB + a 21.8 or 11.5 GB table on disk), or Unsloth UD-Q4_K_M | IQ3_S: 60 of 63 on the main set (19, 20, 21), 20 of 22 on the hard set, the fastest per solved bug, 5 GB less memory. Tighter on memory: IQ3_XXS (15.5 GB), 9 of 11 on the hard set in one run, 7% faster decode, 1.4 GB less again. UD-Q4_K_M: 39 of 42 and 27 of 33. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
-| Long agent sessions and review | **Qwen4-35B-A3B** (UD-Q4_K_M) | Long session 4/4 in 5.9 min, the fastest; 7 of 8 review issues in a 58 s Cline session; reads 250K in 1.9 min; 18/18 on security. One run each |
+| Long agent sessions and review | **Qwen4-35B-A3B** (GSQ-RCO IQ3_S or UD-Q4_K_M) | Long session 4/4 in 5.5 min (IQ3_S) and 5.9 min (UD-Q4_K_M), the two fastest; 7 of 8 review issues with Cline (140 s and 58 s); both read 250K in 1.9 min and score 18/18 on security. One run each |
 | Most thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 8 of 8 issues in both Cline runs (Q2_0), at 280–350 s per session; 4/4 in the long session in 20–23 min |
 | Long sessions in pi, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | The same 4 bugs in 8.6 min (Flash-Next 20–23 min) with a third of the requests. Reviews weaker: 4–5 of 8 |
 | Fast agent for short tasks, 22 GB | **KAT-Ornith-HERO-35B-A3B** (i1-Q4_K_M, 21.7 GB) | 235 tok/s; 6 of 8 issues in both Cline runs (52–79 s). Qwen4 matches the time and finds 7, at 35 GB |
@@ -95,7 +95,7 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
 
 - **Steadiest**: 9 of 11 in all three hard-set runs, failing networkx-8938 and sympy-31087 each time.
 - **It wins on steps, not speed**: ~135 tok/s against ~176 for KAT-Ornith, with about 60% of the requests.
-- **Strong beyond bug fixing** (one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security 18/18, the
+- **Strong beyond bug fixing** (UD-Q4_K_M, one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security 18/18, the
   long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
 - **IQ3_XXS is a good smaller option**: 9/11 at 165 tok/s with 12.9 GB of experts, which equals UD-Q4_K_M's
   score with 6.3 GB less memory. Pick it when memory is tight; IQ3_S when it is not.
@@ -104,8 +104,11 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
   on the hard set twice, failing only networkx-8938, and 19, 20 and 21 of 21 on the main set at 2.3–2.9 min per
   solved bug. Experts
   take 14.3 GB against 19.2 GB; decode 154–159 tok/s against 131–145, same 4.6–4.7 drafted tokens accepted per
-  cycle. A replayed prompt suggested 2.4–3.6 per cycle and no speed gain: replays understate this build. Not yet
-  run on the long session, Cline, security or long-context checks.
+  cycle. A replayed prompt suggested 2.4–3.6 per cycle and no speed gain: replays understate this build.
+- **IQ3_S holds beyond bug fixing** (2026-12-07, one run each, pi 1.8.0): security 18/18; long session 4/4 in
+  330 s (UD-Q4_K_M 353 s); 250K read in 1.9 min, 8/8 recalled; standard speed bench 186 tok/s (174), mini-eval
+  10/10. On the review task it finds 7 of 8 issues with both Cline and pi (UD-Q4_K_M: 7 and 5) but takes longer:
+  140 s against 58 s with Cline, 81 s against 46 s with pi, on more tool calls.
 - **The smaller lookup table works as well** (2026-12-07): IQ3_S paired with Unsloth's 11.5 GB table (the second
   file of its Qwen4 GGUF builds) in place of the lab's 21.8 GB Q8_0 one solved 10/11 on the hard set in 95 min at
   152 tok/s, with the same single miss. One run; it saves 10 GB of disk and no memory, since Splash reads the
@@ -176,6 +179,7 @@ Two values in a cell are two runs. — means not run.
 | Model | Decode | Mini-eval | Cline | pi | Security | 100K |
 |---|---:|---|---|---|---|---|
 | **Qwen4-35B-A3B UD-Q4_K_M** (Splash 1.7.6, RadixArk DFlash2 drafter), thinking budget 8K | 174 | 10/10 | **58 s · 9/9 · 7** | 46 s · 9/9 · 5 | **18/18** · 3/3 | **2,404** / 189 · 8/8 |
+| **Qwen4-35B-A3B GSQ-RCO IQ3_S** (Splash 1.7.7, same drafter, pi 1.8.0, 2026-12-07), thinking budget 8K | 186 | 10/10 | 140 s · 9/9 · 7 | 81 s · 9/9 · **7** | **18/18** · 3/3 | **2,427** / 302 · 8/8 |
 | **Qwen3.8-Flash-Next GSQ-RCO Q2_0**, 20 GB expert store, thinking budget 8K | 129 (130) | 8/10 | 280 s · 7/9 · **8** | — | 17/18 · 3/3 | 1,196 / 127 · 8/8 |
 | same, 14 GB expert store | 96 | 9/10 | 348 s · 9/9 · **8** | 204 s · 9/9 · 7 | — | — |
 | **Swift-1.5 Qwen3.8-Flash-Next GSQ-RCO Q2_0** (ukisai, 66.5 GB), 20 GB expert store, thinking budget 8K | 125 (134) | 10/10 | 352 s · 9/9 · 7 | — | — | 250K: 1,115 / 120 · 8/8 |
@@ -257,7 +261,8 @@ Engine stats per run (`tools/session_stats.py`; decode peak / token-weighted mea
 
     | Model | Session | Bugs fixed | Tests added | Largest prompt | Prompt from cache | Decode mean |
     |---|---|---|---|---|---|---|
-    | **Qwen4-35B-A3B UD-Q4_K_M**, thinking budget 8K (Splash 1.7.6, 2026-12-05) | **353 s** | **4/4** | 5 | 122K (TTFT 0.6 s, 153 tok/s) | 96%‡ | 123 tok/s‡ |
+    | **Qwen4-35B-A3B GSQ-RCO IQ3_S**, thinking budget 8K (Splash 1.7.7, pi 1.8.0, 2026-12-07) | **330 s** | **4/4** | 5 | 124K (TTFT 0.4 s, 167 tok/s) | 96%‡ | 136 tok/s‡ |
+    | **Qwen4-35B-A3B UD-Q4_K_M**, thinking budget 8K (Splash 1.7.6, 2026-12-05) | 353 s | **4/4** | 5 | 122K (TTFT 0.6 s, 153 tok/s) | 96%‡ | 123 tok/s‡ |
     | Qwen3.8-27B-pi-adapted Q4_K_M, thinking off | 515 s | **4/4** | 4 | 107K (TTFT 0.8 s, 46 tok/s) | 98% | 53 tok/s |
     | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M, thinking budget 8K | 566 s | **4/4** | 5 | 128K (TTFT 0.8 s, 109 tok/s) | 97% | 134 tok/s |
     | same, through oMLX + Splash | 754 s | **4/4** | 6 | 172K (TTFT 0.2 s, 109 tok/s) | 99% | 121 tok/s |

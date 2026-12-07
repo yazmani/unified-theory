@@ -1,0 +1,72 @@
+{
+ "label": "splash-qwen4-gsq-iq3s-ctx256k",
+ "when": "2026-12-07 15:41:40",
+ "target_tokens": 250000,
+ "prompt_tokens_local": 247930,
+ "usage": {
+  "prompt_tokens": 248028,
+  "completion_tokens": 460,
+  "total_tokens": 248488,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "prefix_tokens": 0,
+   "state_source": null,
+   "lost_state": false,
+   "reuse_end": "nothing_matched",
+   "reuse_end_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 256
+  }
+ },
+ "timings": {
+  "prompt_n": 248028,
+  "prompt_ms": 110554.492,
+  "prompt_per_second": 2243.490929341885,
+  "predicted_n": 460,
+  "predicted_ms": 1583.327,
+  "predicted_per_second": 289.895896425691,
+  "cache_n": 0,
+  "draft_n": 625,
+  "draft_n_accepted": 406
+ },
+ "wall_s": 112.32229325000662,
+ "first_visible_s": 111.86266199999955,
+ "needles_found": 8,
+ "needles_total": 8,
+ "answer": "KINTSUGI_PROBE_00 = \"2b12efcc-95ef\"\nKINTSUGI_PROBE_01 = \"eafbccf3-60c4\"\nKINTSUGI_PROBE_02 = \"5053b665-dd51\"\nKINTSUGI_PROBE_03 = \"1ce17b6f-6bb4\"\nKINTSUGI_PROBE_04 = \"296c86e1-afe1\"\nKINTSUGI_PROBE_05 = \"2c45b961-c9e0\"\nKINTSUGI_PROBE_06 = \"a034d561-897b\"\nKINTSUGI_PROBE_07 = \"90d5b635-8e46\"",
+ "needles": [
+  [
+   "KINTSUGI_PROBE_00",
+   "2b12efcc-95ef"
+  ],
+  [
+   "KINTSUGI_PROBE_01",
+   "eafbccf3-60c4"
+  ],
+  [
+   "KINTSUGI_PROBE_02",
+   "5053b665-dd51"
+  ],
+  [
+   "KINTSUGI_PROBE_03",
+   "1ce17b6f-6bb4"
+  ],
+  [
+   "KINTSUGI_PROBE_04",
+   "296c86e1-afe1"
+  ],
+  [
+   "KINTSUGI_PROBE_05",
+   "2c45b961-c9e0"
+  ],
+  [
+   "KINTSUGI_PROBE_06",
+   "a034d561-897b"
+  ],
+  [
+   "KINTSUGI_PROBE_07",
+   "90d5b635-8e46"
+  ]
+ ]
+}

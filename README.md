@@ -33,6 +33,7 @@ are noise ([methodology](docs/methodology.md#agent-benchmarks)). The public bug-
 | KAT-Ornith-HERO-35B-A3B Fusion i1-Q4_K_M | Splash 1.7.2 | 235 | 9 s | 9/10 |
 | Ornith-1.5-35B-A3B Q4_K_M | Splash 1.7.2 | 219 | 8 s | 7/10 |
 | Tiel-Coder-35B-A3B UD-Q4_K_XL | Splash 1.7.2 | 191 | 8 s | 9/10 |
+| Qwen4-35B-A3B GSQ-RCO IQ3_S (16.6 GB + a lookup table on disk) | Splash 1.7.7 | 186 | 11 s | 10/10 |
 | Qwen4-35B-A3B UD-Q4_K_M (23.7 GB + 11.5 GB lookup table on disk) | Splash 1.7.6 | 174 | 13 s | 10/10 |
 | Flint UD-Q4_K_XL (thinks even with effort none) | Splash 1.7.2 | 139 | 42 s | 10/10 |
 | Swift-1.5 Qwen3.8-Flash-Next GSQ-RCO Q2_0 (66.5 GB, 20 GB expert store) | Splash 1.7.2 | 125 | 7 s | 10/10 |
