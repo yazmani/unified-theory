@@ -136,10 +136,26 @@ What was done, by day, one line each. Results live under [findings/](findings/);
 - Qwen4 GSQ-RCO IQ3_XXS: 165 tok/s (IQ3_S 154), hard set 9/11 at 10.6 min, experts 12.9 GB. The smaller option;
   IQ3_S stays the default.
 - Docs tidied: Qwen4 variants in one table, sprint experiments grouped by kind, engine findings shortened.
+- Read how OpenCode 2.4.5, goose and oh-my-pi are built. None names a language in its prompt, and their guards
+  (edit repair, loop detectors, call repair) target failures Qwen4 rarely makes: 5 of 306 edits failed, no
+  malformed or repeated call in 2,857 tool calls. → [harnesses](findings/harnesses.md#how-other-harnesses-are-built-source-read-2026-12-06)
+- Second main-set baseline for IQ3_S: 20/21 in 57 min (19/21 in 44 before).
+
+## 2026-12-07
+
+- **Harness search on the pi extension** (main set to pick, hard set held out, Qwen4 IQ3_S): three opt-in
+  policies. `snapshot` (project summary up front) 18/21 in 52 min and `suite` (no whole-suite pytest) 20/21 in
+  49 min with 12–17% more requests: both no-go. `passnote` (a note after a passing test run that follows an
+  edit): main 19/21 in 37 min, hard 9/11 in 78 min against 10/11 in 89–100, requests −8 to −23%. Faster, but one
+  main-set miss follows a note, so it stays opt-in until a second run.
+  → [harnesses](findings/harnesses.md#searching-our-own-harness-2026-12-06-to-12-07)
+- pi 1.6.0 → 1.8.0; the bench now tracks pi's latest release. Main-set baseline on 1.8.0: **21/21** in 51 min
+  (2.4 min per solved bug; on 1.6.0: 19 in 44, 20 in 57), 738 requests, 148 tok/s. The first clean main set for
+  a local model; within one solve of the earlier runs, so no measurable change from the upgrade.
 
 ## Open threads
 
-- [ ] Qwen4 GSQ-RCO IQ3_S: second main-set run, the smaller lookup table, the other benches
+- [ ] Qwen4 GSQ-RCO IQ3_S: the smaller lookup table, the other benches, a second `passnote` run on both sets
   (ordered list in the [sprint plan](../sprint/PLAN.md#open)).
 - [ ] Second runs of Qwen4 on the Cline, pi and long-session tasks; Tiel-Coder in the sprint setup.
 - [ ] A lower thinking cap on follow-up turns for Qwen4 (thinking is two thirds of output).

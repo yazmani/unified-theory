@@ -3,12 +3,15 @@
 Metric: wall time per solved task on the bug-fix suite, solve rate not lower. Verdicts and lessons:
 [README.md](README.md). The day-by-day log this page replaces is in the Git history (before 2026-12-04).
 
-## Status (2026-12-06)
+## Status (2026-12-07)
 
 - **Best setup:** Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S with its Q8_0 lookup table, Splash 1.7.7, RadixArk DFlash2
-  drafter, pi + sprint config (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one
+  drafter, pi 1.8.0 + sprint config (extension, `prompts/fast.md`, `--policy adaptive:8192/1024`), sandboxed, one
   attempt at a time.
-- **Result:** main set 19/21 at 2.3 min per solved task; hard set 20/22 (10 + 10) at 10.0 and 8.9 min.
+- **Result:** main set 19, 20 and 21 of 21 at 2.3, 2.9 and 2.4 min per solved task (the 21 on pi 1.8.0); hard set
+  20/22 (10 + 10) at 10.0 and 8.9 min.
+- **Harness search:** of three new opt-in policies only `passnote` is faster (main 37 min, hard 78 min), at 19/21
+  and 9/11; it waits for a second run before it can be a default.
 - **Before it:** Unsloth UD-Q4_K_M: main 39/42 at 2.6–2.7 min; hard 27/33 at 10.3–12.3 min (8/11 on Splash 1.7.7).
 - **Engine question closed:** Splash is ~2× llama.cpp master and oMLX for Qwen4 on this Mac. A public 319 tok/s
   figure came from an RTX 3090 with CUDA-only patches.
@@ -55,7 +58,15 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-06 | qwen4-gsq-iq3s-hard-2 | same | 10/11 | 8.9 | 89 | 1 | 155 | 946 |
 | 12-06 | qwen4-gsq-iq3s-main | same, main | 19/21 | 2.3 | 44 | 0 | 159 | 725 |
 | 12-06 | qwen4-gsq-iq3xxs-hard | Qwen4 ISTA GSQ-RCO IQ3_XXS + Q8_0 table, Splash 1.7.7 | 9/11 | 10.6 | 96 | 2 | 165 | 1043 |
-Qwen4 failures: IQ3_S: hard networkx-8938 (both runs), main black-5686 and black-5634. Q4_K_M: hard networkx-8938
+| 12-06 | qwen4-gsq-iq3s-main-2 | Qwen4 GSQ-RCO IQ3_S, main, second baseline | 20/21 | 2.9 | 57 | 0 | 144 | 698 |
+| 12-06 | qwen4-gsq-iq3s-main-snapshot | same + `snapshot` | 18/21 | 2.9 | 52 | 0 | 142 | 718 |
+| 12-07 | qwen4-gsq-iq3s-main-suite | same + `suite` | 20/21 | 2.4 | 49 | 0 | 149 | 814 |
+| 12-07 | qwen4-gsq-iq3s-main-passnote | same + `passnote` | 19/21 | 2.0 | 37 | 0 | 159 | 644 |
+| 12-07 | qwen4-gsq-iq3s-hard-passnote | same + `passnote`, hard (held out) | 9/11 | 8.7 | 78 | 1 | 146 | 788 |
+| 12-07 | qwen4-gsq-iq3s-main-pi18 | same, no opt-in policy, **pi 1.8.0** (rows above: 1.6.0) | 21/21 | 2.4 | 51 | 1 | 148 | 738 |
+Qwen4 failures: IQ3_S: hard networkx-8938 (every run) and sympy-31087 (`passnote` run); main black-5686 and
+black-5634 (run 1), sympy-31182 (run 2), black-5686 and sympy-31181 (`passnote`), black-5634 (`suite`),
+sqlglot-9330, black-5686 and networkx-8936 (`snapshot`). Q4_K_M: hard networkx-8938
 and sympy-31087 (every 1.7.6 run); main isort-2750 and black-5686 (run 1),
 black-5634 (run 2). Audits: every search outside the attempt's folder was blocked.
 
@@ -81,6 +92,13 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 - **IQ3_XXS against IQ3_S, back-to-back replay:** experts 12.9 vs 14.3 GB; step cost at 16 rows 21.9 vs 23.6 ms;
   average over 11 requests 125 vs 116 tok/s; 2.5–3.1 vs 2.6–2.9 tokens per cycle. In the hard-set runs: 165 vs
   154 tok/s. Replays rank the two builds correctly but read ~25% low.
+- **Failure modes other harnesses guard against, three IQ3_S runs** (2,857 tool calls): 5 of 306 edits failed to
+  match, 0 malformed calls, 0 identical consecutive calls, 3 shell timeouts, 5 repeated reads. Tool results are
+  half shell output, half file reads. Edit repair, loop detectors and call repair would save almost nothing.
+- **Harness search, IQ3_S** (main set to pick, hard set held out; pi 1.6.0): of `snapshot`, `suite` and
+  `passnote`, only `passnote` was faster: main 37.1 min against 44.3 and 57.2, hard 78.2 against 99.7 and 88.6,
+  requests −8 to −23%. `snapshot` and `suite` were each slower than both baselines on 8 of 21 bugs. All three
+  stay opt-in. → [harnesses](../docs/findings/harnesses.md#searching-our-own-harness-2026-12-06-to-12-07)
 - **Standard speed bench, Qwen4 Q4_K_M:** 174 tok/s, long answer 12.6 s, mini-eval 10/10.
 - **Best-of-N in parallel would not cut wall time:** 4 lanes make each attempt ~2.2× slower; the faster of two
   runs is ~0.8× the mean. A shorter time cap does not help either: solves cluster near the 15-minute end.
@@ -91,12 +109,16 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 
 Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
 
-1. [ ] Second main-set run, to put the 19/21 on the same footing as the hard set (~45 min).
+1. [x] Second main-set run: 20/21 in 57 min (19/21 in 44 the first time; decode 144 against 159 tok/s on a
+   busier Mac) (2026-12-06).
 2. [x] The smaller IQ3_XXS build: 7% faster decode, 9/11 (missed sympy-31087). A good smaller option; IQ3_S
    stays the default (2026-12-06). Still open: a second hard-set run and the main set, to firm up the 9.
 3. [ ] Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: speed is the same; check that the hard
    set holds (saves 10 GB of disk).
 4. [ ] The other benches on IQ3_S: long session, Cline and pi review, security, 250K read.
+5. [ ] `passnote`, second run on both sets: is 19 and 9 against 19–20 and 10 a cost in solves or spread?
+   Then a stricter note: only once the agent has run its own reproduction since the edit (the one miss that
+   followed a note, sympy-31181, was answered 37 s in).
 
 Later:
 
@@ -117,6 +139,8 @@ review task (4/4 in 353 s; Cline 7 of 8 issues in 58 s).
 ## Operating notes
 
 - One model and one run at a time; watch swap. `run_bugfix.sh` refuses to start while another server runs.
+- pi tracks its latest release (1.8.0 since 2026-12-07; 1.6.0 before). Upgrade between comparisons, never
+  during one, then rerun one main-set baseline.
 - Splash is a supervisor (`server.server`) plus an engine (`serve-native`); stop both, supervisor first.
 - oMLX's process title is `omlx-server`; stop it by PID. Its Qwen4 MLX build needs `xgrammar` and Trust Remote Code.
 - Strata 0.2.27 serves Qwen4: `strata launch --family qwen4-35b-a3b --model balanced --context 64k --vision off

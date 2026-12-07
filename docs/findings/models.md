@@ -5,7 +5,7 @@ Splash has no drafter for them ([methodology](../methodology.md), [setup](../gui
 
 | Use | Pick | Why |
 |---|---|---|
-| Fixing real bugs | **Qwen4-35B-A3B**: ISTA GSQ-RCO IQ3_S (16.6 GB + 21.8 GB table on disk), or Unsloth UD-Q4_K_M | IQ3_S: 19 of 21 on the main set, 20 of 22 on the hard set, the fastest per solved bug, 5 GB less memory. Tighter on memory: IQ3_XXS (15.5 GB), 9 of 11 on the hard set in one run, 7% faster decode, 1.4 GB less again. UD-Q4_K_M: 39 of 42 and 27 of 33. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
+| Fixing real bugs | **Qwen4-35B-A3B**: ISTA GSQ-RCO IQ3_S (16.6 GB + 21.8 GB table on disk), or Unsloth UD-Q4_K_M | IQ3_S: 60 of 63 on the main set (19, 20, 21), 20 of 22 on the hard set, the fastest per solved bug, 5 GB less memory. Tighter on memory: IQ3_XXS (15.5 GB), 9 of 11 on the hard set in one run, 7% faster decode, 1.4 GB less again. UD-Q4_K_M: 39 of 42 and 27 of 33. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
 | Long agent sessions and review | **Qwen4-35B-A3B** (UD-Q4_K_M) | Long session 4/4 in 5.9 min, the fastest; 7 of 8 review issues in a 58 s Cline session; reads 250K in 1.9 min; 18/18 on security. One run each |
 | Most thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 8 of 8 issues in both Cline runs (Q2_0), at 280–350 s per session; 4/4 in the long session in 20–23 min |
 | Long sessions in pi, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | The same 4 bugs in 8.6 min (Flash-Next 20–23 min) with a third of the requests. Reviews weaker: 4–5 of 8 |
@@ -31,7 +31,7 @@ the first 6).
 | Model | Solved | 95% interval | Limit | Median time |
 |---|---|---|---|---|
 | **Qwen4-35B-A3B UD-Q4_K_M**, tuned pi setup, one attempt at a time, Splash 1.7.6 (2026-12-04, [below](#qwen4-35b-a3b-2026-12-04)) | **39/42** (19 + 20) | 81–98% | 0 | 1.5 min |
-| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S**, same setup, Splash 1.7.7 (2026-12-06) | **19/21** | 71–97% | 0 | 1.2 min |
+| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S**, same setup, Splash 1.7.7, three runs (2026-12-06 and 12-07; the third on pi 1.8.0) | **60/63** (19 + 20 + 21) | 87–98% | 1 | 1.4 min |
 | **Tiel-Coder-35B-A3B UD-Q4_K_XL**, thinking budget 8K | **36/42** (18 + 18) | 72–93% | 6 | 5.2 min |
 | **KAT-Ornith-HERO-35B-A3B i1-Q4_K_M**, thinking budget 8K | **36/42** (17 + 19) | 72–93% | 8 | 7.4 min |
 | **Inkling-2-Mini-Fast UD-Q8_K_XL**, thinking on | **35/42** (19 + 16) | 69–92% | 9 | 5.4 min |
@@ -89,7 +89,7 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
 
 | Model | Hard set (11) | Min per solved bug | Main set (21) | Min per solved bug |
 |---|---|---|---|---|
-| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S** (Splash 1.7.7) | **10, 10** | 10.0, 8.9 | **19** | 2.3 |
+| **Qwen4-35B-A3B ISTA GSQ-RCO IQ3_S** (Splash 1.7.7) | **10, 10** | 10.0, 8.9 | **19, 20, 21** | 2.3, 2.9, 2.4 |
 | **Qwen4-35B-A3B UD-Q4_K_M** | **9, 9, 9** | 10.3, 12.3, 10.6 | **19, 20** | 2.7, 2.6 |
 | KAT-Ornith-HERO-35B-A3B i1-Q4_K_M | 9, 7 | 11.7, 14.3 | 17 | 4.5 |
 
@@ -101,7 +101,8 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
   score with 6.3 GB less memory. Pick it when memory is tight; IQ3_S when it is not.
 - **The gap to the cloud models is speed**: they solve 10/11, and so does Qwen4 given 30 min per attempt.
 - **ISTA's GSQ-RCO IQ3_S (3.50 bpw) is the better build** (2026-12-06, with the lab's Q8_0 lookup table): 10/11
-  on the hard set twice, failing only networkx-8938, and 19/21 on the main set at 2.3 min per solved bug. Experts
+  on the hard set twice, failing only networkx-8938, and 19, 20 and 21 of 21 on the main set at 2.3–2.9 min per
+  solved bug. Experts
   take 14.3 GB against 19.2 GB; decode 154–159 tok/s against 131–145, same 4.6–4.7 drafted tokens accepted per
   cycle. A replayed prompt suggested 2.4–3.6 per cycle and no speed gain: replays understate this build. Not yet
   run on the long session, Cline, security or long-context checks.

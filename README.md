@@ -9,7 +9,7 @@ caching and the agent harness each changed session times by 2–6×. The name re
 
 | Question | Answer (2026-12-06) | Details |
 |---|---|---|
-| Which model fixes real bugs best? | **Qwen4-35B-A3B**. ISTA's GSQ-RCO IQ3_S build (16.6 GB): 19 of 21 real upstream bugs and 20 of 22 on 11 harder ones, graded by upstream's hidden tests. Unsloth's UD-Q4_K_M: 39 of 42 and 27 of 33. Next: **KAT-Ornith-HERO** and **Tiel-Coder** (36 of 42 each). Under 10 GB: **Ternary Bonsai 2.5** (17 of 21) | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
+| Which model fixes real bugs best? | **Qwen4-35B-A3B**. ISTA's GSQ-RCO IQ3_S build (16.6 GB): 60 of 63 on 21 real upstream bugs (three runs) and 20 of 22 on 11 harder ones, graded by upstream's hidden tests. Unsloth's UD-Q4_K_M: 39 of 42 and 27 of 33. Next: **KAT-Ornith-HERO** and **Tiel-Coder** (36 of 42 each). Under 10 GB: **Ternary Bonsai 2.5** (17 of 21) | [models](docs/findings/models.md#real-bugs-the-bug-fix-suite) |
 | Best model for long agent sessions and review? | **Qwen4-35B-A3B**: all 4 long-session bugs in 5.9 min (the fastest), 7 of 8 review issues in a 58 s Cline session, one run each. Most thorough review: **Qwen3.8-Flash-Next** (8 of 8, at 280–350 s) | [models](docs/findings/models.md) |
 | Fastest good agent for short tasks? | **KAT-Ornith-HERO-35B-A3B on Splash** at 22 GB: 235 tok/s, Cline session 52–79 s, 6 of 8 review issues. Qwen4 matches it at 35 GB | [models](docs/findings/models.md) |
 | Best dense model? | **Qwen3.8-27B GSQ-RCO IQ3_S** (11.8 GB): 96 tok/s, but slow past ~64K context. On real bugs **Ternary Bonsai 2.5** (7.5 GB) did better | [models](docs/findings/models.md) |

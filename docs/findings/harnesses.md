@@ -32,6 +32,61 @@ Same server, sandbox and thinking budget; one attempt at a time.
 Qwen Code sends a 12K-token system prompt and 75% of its output is thinking; two attempts that had the fix kept
 checking until the limit. Its adapter was removed (commit `a1e38ba`).
 
+## How other harnesses are built (source read, 2026-12-06)
+
+Read from source, not run: OpenCode 2.4.5 (`anomalyco/opencode`), goose (`aaif-goose/goose`, HEAD of 4 Dec),
+oh-my-pi (a fork of pi).
+
+| | OpenCode | goose | oh-my-pi | pi + sprint (ours) |
+|---|---|---|---|---|
+| Base prompt | ~150 words, plus a prompt per model family | ~1.2 KB, plus each extension's notes | names no language | pi's, plus `fast.md` (names pytest) |
+| Shell time limit | 2 min, then the command moves to the background | 300 s | 300 s | 120 s, then killed |
+| Long output | head and tail kept, full text saved to a file | last 50 lines, full text saved to a file | rules per program, file above 50 KB | head and tail kept |
+| Failed edit | retries the match ignoring whitespace and quote style | returns the nearest match with line numbers | — | error only |
+| Repeated calls | none in v2 (v1 asked after 3) | detector exists, off | interrupts after 5 | none |
+| Context | summary when 15% of the window is left | summary at 80% | drops superseded reads | none |
+| Project awareness | folder, git, platform; formatter by file type | time and folder; hint files loaded per folder | check, lint and test commands from the project manifest; LSP after writes | opt-in `snapshot` |
+| Knows "done" | optional judge model | shell checks by exit code (recipes) | — | prompt rule |
+
+- **None of them names a language in its prompt.** Language knowledge sits in data tables keyed by file type or
+  marker file (formatters, LSP servers, test commands). Ours is the only one with a test runner in the prompt.
+- **Their guards target failures Qwen4 rarely makes.** In three IQ3_S runs (2,857 tool calls): 5 of 306 edits
+  failed, no malformed call, no identical call twice in a row, 3 shell timeouts, 5 repeated reads.
+- **Most of their savings are prompt tokens**, which cost little here (the prefix cache serves 97–99%). The model's
+  own steps are what cost, and only two of their mechanisms cut steps: an environment summary up front, and
+  taking the check command from the project instead of leaving the model to choose.
+
+## Searching our own harness (2026-12-06 to 12-07)
+
+Three ideas became opt-in policies in the pi extension: the two step-cutting mechanisms above, and one from our own
+time split (28% of main-set time comes after the last source edit). Each ran once on the main set against two
+baseline runs of the current best (Qwen4 GSQ-RCO IQ3_S, pi 1.6.0); the one that won was then run on the hard set,
+which the search had not seen.
+
+| Main set (21 bugs) | Solved | Minutes | Requests | Bugs faster / slower than both baselines | Fired |
+|---|---|---|---|---|---|
+| Baseline, two runs | 19, 20 | 44.3, 57.2 | 725, 698 | | |
+| `snapshot`: project summary before the first prompt | 18 | 51.7 | 718 | 3 / 8 | 21 sessions |
+| `suite`: block pytest runs that name no file | 20 | 49.0 | 814 | 4 / 8 | 21 blocks |
+| `passnote`: a note after a passing test run that follows a source edit | 19 | 37.1 | 644 | 9 / 6 | 19 notes |
+
+| Hard set (11 bugs, held out) | Solved | Minutes | Requests | Bugs faster / slower than both baselines |
+|---|---|---|---|---|
+| Baseline, two runs | 10, 10 | 99.7, 88.6 | 1017, 946 | |
+| `passnote` | 9 | 78.2 | 788 | 6 / 1 |
+
+- **`snapshot`: no.** The first `ls` it saves costs seconds; the agent explored as before and solved one fewer.
+- **`suite`: no.** Every block cost a turn, and the agent then chose test files by hand: requests rose 12–17%.
+- **`passnote`: faster, stays opt-in.** On the bugs all three runs solved it took 25.5 min against 30.4 and 44.8
+  (main, 17 bugs) and 48.3 against 69.7 and 63.4 (hard, 9 bugs), with 8–23% fewer requests. Solves were 19 and 9
+  against 19–20 and 10. The hard-set miss (sympy-31087) got no note and made no edit in 15 minutes, so the policy
+  did not cause it. One main-set miss may be its doing: sympy-31181 was answered wrong 37 s in, after a note, and
+  the other four runs solved it. One run per set cannot tell a lost solve from spread, so it is not the default.
+- Decode speed moved between runs (142–159 tok/s on the main set; the Mac was shared), so requests are the
+  steadier measure. During three bugs of the hard-set `passnote` run other work loaded the Mac (146 tok/s
+  against 154–155); that can only have slowed it.
+- All of this is Python graded by pytest; the note matches pytest's summary line only.
+
 ## On Strata (2026-11-23)
 
 Inkling-2-Mini SQ-15, 128K context. Driver: `bench/agents/harness_bench.py`. Raw metrics:

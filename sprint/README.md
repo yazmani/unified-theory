@@ -4,17 +4,17 @@ Goal: less wall time per **solved** task for a coding agent on a local model, at
 Measured on the bug-fix suite ([bench/bugfix](../bench/bugfix/README.md)): real upstream bugs, graded by upstream's
 hidden tests. One user, one Mac (M5 Pro, 48 GB).
 
-## Current best (2026-12-06)
+## Current best (2026-12-07)
 
 Qwen4-35B-A3B, ISTA GSQ-RCO IQ3_S build with its Q8_0 lookup table, on [Splash](https://github.com/incoai/splash)
 1.7.7 with the RadixArk DFlash2 drafter, the
-[pi](https://github.com/earendil-works/pi) agent, and the sprint config: the pi extension, the prompt addition
+[pi](https://github.com/earendil-works/pi) agent (1.8.0), and the sprint config: the pi extension, the prompt addition
 [`prompts/fast.md`](prompts/fast.md) and the proxy's adaptive thinking budget (`--policy adaptive:8192/1024`).
 One attempt at a time, each in a sandbox.
 
 | Model, sprint config | Main set (21) | Min per solved | Hard set (11) | Min per solved |
 |---|---|---|---|---|
-| **Qwen4-35B-A3B GSQ-RCO IQ3_S** (ISTA) | **19** | 2.3 | **10, 10** | 10.0, 8.9 |
+| **Qwen4-35B-A3B GSQ-RCO IQ3_S** (ISTA) | **19, 20, 21** | 2.3, 2.9, 2.4 | **10, 10** | 10.0, 8.9 |
 | Qwen4-35B-A3B GSQ-RCO IQ3_XXS (ISTA) | — | — | 9 | 10.6 |
 | Qwen4-35B-A3B UD-Q4_K_M (Unsloth) | 19, 20 | 2.7, 2.6 | 9, 9, 9 | 10.3, 12.3, 10.6 |
 | KAT-Ornith-HERO-35B-A3B | 17 | 4.5 | 8, 9, 7 | 12.7, 11.7, 14.3 |
@@ -23,8 +23,8 @@ One attempt at a time, each in a sandbox.
 | Caveling-2-Mini | 18 | 4.6 | 6 | 20.2 |
 | Claude Haiku / Sonnet / Opus (Claude Code, cloud) | — | — | 10 each | 4.5 / 2.4 / 4.5 |
 
-Every local run fails networkx-8938; only the IQ3_S build solves sympy-31087 each time. One run moves by about
-one solve.
+Every local run fails networkx-8938; only the IQ3_S build solves sympy-31087 each time in this config. One run
+moves by about one solve. The 21 is on pi 1.8.0, the other rows on 1.6.0.
 
 ## Where an agent's time goes
 
@@ -44,7 +44,8 @@ one solve.
 
 - [`run_bugfix.sh`](run_bugfix.sh): Splash + proxy + the bug-fix suite through pi, one command.
 - [`pi-extension/sprint.ts`](pi-extension/sprint.ts): time cap on shell commands, no whole-disk searches, no
-  network, tool output cut to head and tail; `clock` (time notes) is opt-in.
+  network, tool output cut to head and tail. Opt-in: `clock` (time notes), `passnote` (a note once tests pass
+  after an edit), and the two that did not help, `snapshot` and `suite`.
 - [`proxy.py`](proxy.py) and [`policies.py`](policies.py): OpenAI-compatible pass-through that logs every request
   and applies request policies. Standard library only.
 - [`prompts/fast.md`](prompts/fast.md): reproduce first, narrow reads and tests, stop when the fix is verified.
@@ -72,6 +73,12 @@ Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10
 | `clock` policy (time notes at 6, 9, 12 of 15 min) | Flint: time −4%; Qwen4 Q4_K_M: no change; Qwen4 IQ4_XS: 12.1 vs 15.8 min | opt-in |
 | Observation masking past ~48K tokens | prompts half the size, 4/11 vs 8/11: the agent redoes work it cannot see | no-go |
 | 30-minute limit instead of 15 (Qwen4) | 10/11 at 10.8 min; the extra solve finished at the 30-min mark | 15 min stays; the gap to cloud models is speed |
+| `passnote` policy: a note after a passing test run that follows a source edit (Qwen4 IQ3_S) | main 19/21 in 37 min (baselines 19 in 44, 20 in 57), requests −8 to −11%; hard 9/11 in 78 min (10 in 100, 10 in 89), requests −17 to −23%; one main-set miss follows a note | opt-in: faster, not shown to keep every solve |
+| `snapshot` policy: project summary before the first prompt | main 18/21 in 52 min; slower than both baselines on 8 of 21 bugs | no-go |
+| `suite` policy: block whole-suite pytest runs | main 20/21 in 49 min; requests +12 to +17%; slower than both baselines on 8 bugs | no-go |
+
+The last three rows are a search on our own harness: main set to pick, hard set to confirm
+([details](../docs/findings/harnesses.md#searching-our-own-harness-2026-12-06-to-12-07)).
 
 **Models** ([details](../docs/findings/models.md#qwen4-35b-a3b-2026-12-04))
 
@@ -109,6 +116,7 @@ Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10
 | Persistent Python session tool | probes are 3.5% of wall time; at most ~8% saved | no |
 | Preflight that finds the code before the agent starts | the agent names the right file a median of 4 s in | no |
 | Suffix-tree drafter | copyable output 41% → 45% | not worth an engine fork |
+| Guards other harnesses ship (edit repair, loop detectors, call repair) | 5 of 306 edits failed to match, no malformed call, no repeated call in 2,857 tool calls | no |
 
 ## Lessons
 
@@ -119,5 +127,8 @@ Hard set unless noted; the baseline is the current best above (Qwen4: 9/11 at 10
 - **A loaded Mac slows a 4-lane server badly**: requests waited ~4 min for a first token under memory pressure.
 - **A shorter prompt is not a cheaper session**: masked context gets re-fetched.
 - **Spread is large** (the same task ×0.4 to ×4.5 between attempts): small sets resolve only big effects.
+- **Pick on one set, confirm on another.** Of three harness ideas tried on the main set, one was faster; the
+  hard set, unseen by the search, confirmed the speed and showed the cost in solves is still open.
+- **Count requests as well as minutes.** Decode speed moved 142–159 tok/s between runs on a shared Mac.
 
 Run log: [PLAN.md](PLAN.md).
