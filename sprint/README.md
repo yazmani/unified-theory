@@ -15,7 +15,7 @@ One attempt at a time, each in a sandbox.
 | Model, sprint config | Main set (21) | Min per solved | Hard set (11) | Min per solved |
 |---|---|---|---|---|
 | **Qwen4-35B-A3B GSQ-RCO IQ3_S** (ISTA) | **19, 20, 21** | 2.3, 2.9, 2.4 | **10, 10** | 10.0, 8.9 |
-| Qwen4-35B-A3B GSQ-RCO IQ3_XXS (ISTA) | — | — | 9 | 10.6 |
+| Qwen4-35B-A3B GSQ-RCO IQ3_XXS (ISTA) | 19 | 2.6 | 9, 8 | 10.6, 10.7 |
 | Qwen4-35B-A3B UD-Q4_K_M (Unsloth) | 19, 20 | 2.7, 2.6 | 9, 9, 9 | 10.3, 12.3, 10.6 |
 | KAT-Ornith-HERO-35B-A3B | 17 | 4.5 | 8, 9, 7 | 12.7, 11.7, 14.3 |
 | Qwen4-35B-A3B UD-IQ4_XS | — | — | 8, 8 | 12.1, 15.8 |
@@ -86,7 +86,7 @@ The last three rows are a search on our own harness: main set to pick, hard set 
 |---|---|---|
 | **Qwen4-35B-A3B** (UD-Q4_K_M) instead of KAT-Ornith | table above | go |
 | Qwen4 ISTA GSQ-RCO IQ3_S (3.50 bpw) instead of UD-Q4_K_M, Splash 1.7.7 | hard 10/11 twice at 10.0 and 8.9 min; main 19/21 at 2.3 min; 154–159 tok/s; experts 14.3 vs 19.2 GB | **go: new best** |
-| Qwen4 GSQ-RCO IQ3_XXS (3.25 bpw) instead of IQ3_S | 165 vs 154 tok/s, experts 12.9 vs 14.3 GB; 9/11 at 10.6 min (IQ3_S 10, 10 at 10.0, 8.9); one run | good smaller option; IQ3_S stays the default |
+| Qwen4 GSQ-RCO IQ3_XXS (3.25 bpw) instead of IQ3_S | 165–174 vs 152–155 tok/s, experts 12.9 vs 14.3 GB; hard 9 and 8 of 11 at 10.6 and 10.7 min (IQ3_S 10, 10, 10 at 8.9–10.0); main 19/21 with one attempt stuck repeating a call | for tight memory only; IQ3_S stays the default |
 | Qwen4 UD-IQ4_XS instead of UD-Q4_K_M | 166–179 vs ~135 tok/s, 1252–1408 requests vs 904–1126; 8/11 twice | no-go |
 | Abliterated Qwen4 (SC117 UD-IQ4_XS, UD-Q4_K_M) | 6/11 at 16.4 min; Q4_K_M 3 of 4 in 40.4 min (stock 31.6–38.7), stopped | no-go |
 | Looped-Qwen4 adapter, three passes (Splash 1.7.7, sushi 1.9.2) | 1.6–1.7× slower decode; 4 of 4 quick bugs in 29.1 min (stock 16.2–20.8); 1 of 4 on sushi | no-go |

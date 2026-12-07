@@ -13,6 +13,8 @@ Metric: wall time per solved task on the bug-fix suite, solve rate not lower. Ve
 - **Harness search:** of three new opt-in policies only `passnote` is faster, and after a second run on both
   sets it stays opt-in: hard 78 and 72 min against 89–100, main 37 and 48 against 44–57, but 19, 19 and 9, 9
   solved against 19–21 and 10, 10.
+- **Smaller build, not the default:** IQ3_XXS decodes 7–13% faster but solves fewer: hard 9 and 8 of 11
+  (IQ3_S 10, 10, 10), main 19 of 21 with one attempt stuck repeating a call.
 - **Before it:** Unsloth UD-Q4_K_M: main 39/42 at 2.6–2.7 min; hard 27/33 at 10.3–12.3 min (8/11 on Splash 1.7.7).
 - **Engine question closed:** Splash is ~2× llama.cpp master and oMLX for Qwen4 on this Mac. A public 319 tok/s
   figure came from an RTX 3090 with CUDA-only patches.
@@ -68,7 +70,13 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-07 | qwen4-gsq-iq3s-main-passnote-2 | same + `passnote`, second run, pi 1.8.0 | 19/21 | 2.5 | 48 | 1 | 149 | 718 |
 | 12-07 | qwen4-gsq-iq3s-hard-passnote-2 | same + `passnote`, hard, second run, pi 1.8.0 | 9/11 | 8.0 | 72 | 0 | 151 | 763 |
 | 12-07 | qwen4-gsq-iq3s-smalltable-hard | IQ3_S with Unsloth's 11.5 GB lookup table, no opt-in policy, pi 1.8.0 | 10/11 | 9.5 | 95 | 3 | 152 | 857 |
-Qwen4 failures: IQ3_S: hard networkx-8938 (every run, either table), sympy-31087 (`passnote` run 1) and sqlglot-9364
+| 12-07 | qwen4-gsq-iq3xxs-main | IQ3_XXS + Q8_0 table, main, pi 1.8.0 | 19/21 | 2.6 | 49 | 1 | 311* | 2238* |
+| 12-07 | qwen4-gsq-iq3xxs-hard-2 | IQ3_XXS + Q8_0 table, hard, second run, pi 1.8.0 | 8/11 | 10.7 | 86 | 2 | 174 | 1193 |
+\* One attempt (sqlglot-9330) repeated one shell command 1,440 times until the limit: 1,493 of the requests and
+the speed figure come from it. Outside it: 745 requests, and 162 tok/s on the proxy's clock (IQ3_S main runs:
+138–150 on that clock, which reads 5–6% below the Splash log).
+Qwen4 failures: IQ3_XXS: hard networkx-8938 and sympy-31087 (both runs), sqlglot-9293 (run 2); main sqlglot-9330
+(the loop) and networkx-8936. IQ3_S: hard networkx-8938 (every run, either table), sympy-31087 (`passnote` run 1) and sqlglot-9364
 (`passnote` run 2); main black-5686 and black-5634 (run 1), sympy-31182 (run 2), black-5686 and sympy-31181
 (`passnote` run 1), black-5686 and black-5634 (`passnote` run 2), black-5634 (`suite`),
 sqlglot-9330, black-5686 and networkx-8936 (`snapshot`). Q4_K_M: hard networkx-8938
@@ -95,8 +103,8 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
   Unsloth's 4.5-bit table; 2.4–3.6 tokens per cycle either way. In the hard-set run: 154 tok/s, 4.7 per cycle.
   The replay is a poor predictor of session speed for this build.
 - **IQ3_XXS against IQ3_S, back-to-back replay:** experts 12.9 vs 14.3 GB; step cost at 16 rows 21.9 vs 23.6 ms;
-  average over 11 requests 125 vs 116 tok/s; 2.5–3.1 vs 2.6–2.9 tokens per cycle. In the hard-set runs: 165 vs
-  154 tok/s. Replays rank the two builds correctly but read ~25% low.
+  average over 11 requests 125 vs 116 tok/s; 2.5–3.1 vs 2.6–2.9 tokens per cycle. In the hard-set runs: 165 and 174
+  vs 152–155 tok/s. Replays rank the two builds correctly but read ~25% low.
 - **Failure modes other harnesses guard against, three IQ3_S runs** (2,857 tool calls): 5 of 306 edits failed to
   match, 0 malformed calls, 0 identical consecutive calls, 3 shell timeouts, 5 repeated reads. Tool results are
   half shell output, half file reads. Edit repair, loop detectors and call repair would save almost nothing.
@@ -121,15 +129,19 @@ black-5634 (run 2). Audits: every search outside the attempt's folder was blocke
 
 Next, in order (Qwen4 GSQ-RCO IQ3_S, the current best):
 
-1. [ ] IQ3_XXS, main set and a second hard-set run: it is 7% faster in decode and scored 9/11 once (missed
-   sympy-31087). If it holds 10/11 and the main set, it is the faster default.
-2. [ ] A lower thinking cap on follow-up turns (`adaptive:8192/512`): thinking is 72–76% of output characters,
+1. [ ] A lower thinking cap on follow-up turns (`adaptive:8192/512`): thinking is 72–76% of output characters,
    and caps were only compared on KAT-Ornith.
 
 Done 2026-12-06 and 12-07:
 
 - Second and third main-set runs: 20/21 in 57 min, 21/21 in 51 (pi 1.8.0), after 19/21 in 44.
 - IQ3_XXS, first hard-set run: 9/11 at 165 tok/s.
+- IQ3_XXS, main set and second hard-set run: 19/21 in 49 min and 8/11 in 86 min at 174 tok/s. Over three runs
+  36 of 43 against IQ3_S's 90 of 96 (chance gives a gap that size one time in nine); sympy-31087 missed in both
+  hard runs (IQ3_S solved it in 3 of 3 without `passnote`). Time per solved hard bug 10.6 and 10.7 min against
+  8.9–10.0: the faster decode does not pay for the lost solves. Not the default; it stays the pick when memory
+  is tight. One main-set attempt looped on an identical call 1,440 times; IQ3_S has never repeated a call
+  back-to-back. A repeat guard in the extension is not built: one event in 43 attempts of a build we do not use.
 - Unsloth's 11.5 GB lookup table in place of the lab's 21.8 GB one: the hard set holds, 10/11 in 95 min at
   152 tok/s (89–100 min and 154–155 with the larger table), same single miss. Either table works; the smaller
   one saves 10 GB of disk, and someone who has Unsloth's Qwen4 files already has it.

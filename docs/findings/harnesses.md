@@ -51,7 +51,9 @@ oh-my-pi (a fork of pi).
 - **None of them names a language in its prompt.** Language knowledge sits in data tables keyed by file type or
   marker file (formatters, LSP servers, test commands). Ours is the only one with a test runner in the prompt.
 - **Their guards target failures Qwen4 rarely makes.** In three IQ3_S runs (2,857 tool calls): 5 of 306 edits
-  failed, no malformed call, no identical call twice in a row, 3 shell timeouts, 5 repeated reads.
+  failed, no malformed call, no identical call twice in a row, 3 shell timeouts, 5 repeated reads. The smaller
+  IQ3_XXS build did loop once in 43 attempts: one shell command 1,440 times, until the 15-minute limit. A
+  repeat guard would have cut that attempt short; for IQ3_S it would never have fired.
 - **Most of their savings are prompt tokens**, which cost little here (the prefix cache serves 97–99%). The model's
   own steps are what cost, and only two of their mechanisms cut steps: an environment summary up front, and
   taking the check command from the project instead of leaving the model to choose.

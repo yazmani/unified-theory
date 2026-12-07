@@ -5,7 +5,7 @@ Splash has no drafter for them ([methodology](../methodology.md), [setup](../gui
 
 | Use | Pick | Why |
 |---|---|---|
-| Fixing real bugs | **Qwen4-35B-A3B**: ISTA GSQ-RCO IQ3_S (16.6 GB + a 21.8 or 11.5 GB table on disk), or Unsloth UD-Q4_K_M | IQ3_S: 60 of 63 on the main set (19, 20, 21), 20 of 22 on the hard set, the fastest per solved bug, 5 GB less memory. Tighter on memory: IQ3_XXS (15.5 GB), 9 of 11 on the hard set in one run, 7% faster decode, 1.4 GB less again. UD-Q4_K_M: 39 of 42 and 27 of 33. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
+| Fixing real bugs | **Qwen4-35B-A3B**: ISTA GSQ-RCO IQ3_S (16.6 GB + a 21.8 or 11.5 GB table on disk), or Unsloth UD-Q4_K_M | IQ3_S: 60 of 63 on the main set (19, 20, 21), 20 of 22 on the hard set, the fastest per solved bug, 5 GB less memory. Tighter on memory: IQ3_XXS (15.5 GB), 1.4 GB less again and 7–13% faster decode, but fewer solves: 19 of 21, and 9 and 8 of 11 on the hard set. UD-Q4_K_M: 39 of 42 and 27 of 33. Then KAT-Ornith-HERO or Tiel-Coder (36 of 42 each). Under 10 GB: Ternary Bonsai 2.5 (17 of 21, but 3 of 22 on the hard set) |
 | Long agent sessions and review | **Qwen4-35B-A3B** (GSQ-RCO IQ3_S or UD-Q4_K_M) | Long session 4/4 in 5.5 min (IQ3_S) and 5.9 min (UD-Q4_K_M), the two fastest; 7 of 8 review issues with Cline (140 s and 58 s); both read 250K in 1.9 min and score 18/18 on security. One run each |
 | Most thorough review | **Qwen3.8-Flash-Next**: Swift-1.5 Q2_0 (66.5 GB), ISTA Q2_0 (66 GB) or Coder (58 GB) | 8 of 8 issues in both Cline runs (Q2_0), at 280–350 s per session; 4/4 in the long session in 20–23 min |
 | Long sessions in pi, fastest | **Qwen3.8-27B-pi-adapted** (Q4_K_M, 15 GB), thinking off | The same 4 bugs in 8.6 min (Flash-Next 20–23 min) with a third of the requests. Reviews weaker: 4–5 of 8 |
@@ -97,8 +97,12 @@ falling to 1K. Everything in this section uses that setup unless a row says othe
 - **It wins on steps, not speed**: ~135 tok/s against ~176 for KAT-Ornith, with about 60% of the requests.
 - **Strong beyond bug fixing** (UD-Q4_K_M, one run each): Cline 58 s with 7 of 8 issues, pi 46 s with 5, security 18/18, the
   long session 4/4 in 353 s, a 250K prompt read in 1.9 min ([Results](#results), finding 14).
-- **IQ3_XXS is a good smaller option**: 9/11 at 165 tok/s with 12.9 GB of experts, which equals UD-Q4_K_M's
-  score with 6.3 GB less memory. Pick it when memory is tight; IQ3_S when it is not.
+- **IQ3_XXS is the option when memory is tight, not the default** (three runs, 2026-12-06 and 12-07): hard set
+  9 and 8 of 11 at 165 and 174 tok/s, main set 19 of 21, with 12.9 GB of experts. That is 36 of 43 against
+  IQ3_S's 90 of 96, and 10.6–10.7 min per solved hard bug against 8.9–10.0: decoding 7–13% faster does not make
+  up for the solves. It missed sympy-31087 in both hard runs (IQ3_S solved it in all three of its plain runs). In one
+  main-set attempt it repeated one shell command 1,440 times until the time limit; IQ3_S has not repeated a
+  call back-to-back in about 9,000.
 - **The gap to the cloud models is speed**: they solve 10/11, and so does Qwen4 given 30 min per attempt.
 - **ISTA's GSQ-RCO IQ3_S (3.50 bpw) is the better build** (2026-12-06, with the lab's Q8_0 lookup table): 10/11
   on the hard set twice, failing only networkx-8938, and 19, 20 and 21 of 21 on the main set at 2.3–2.9 min per
@@ -120,7 +124,7 @@ bugs 3 of 4 in 31.6–38.7 min, and the four quick bugs 4 of 4 in 16.2–20.8 mi
 
 | Variant | Solved | Time | Decode tok/s | Result |
 |---|---|---|---:|---|
-| **ISTA GSQ-RCO IQ3_XXS** (3.25 bpw, 15.5 GB), Splash 1.7.7 | 9/11 | 10.6 min per solved bug | **165** | the fastest decode and smallest footprint (experts 12.9 GB); level with UD-Q4_K_M, one solve behind IQ3_S (sympy-31087); one run |
+| **ISTA GSQ-RCO IQ3_XXS** (3.25 bpw, 15.5 GB), Splash 1.7.7 | 9, 8 | 10.6, 10.7 min per solved bug | **165–174** | the fastest decode and smallest footprint (experts 12.9 GB); one to two solves behind IQ3_S (sympy-31087 both times, sqlglot-9293 once) |
 | 30-minute limit per attempt | 10/11 | 10.8 min per solved bug | 136 | sympy-31087 passed at the 30-min mark |
 | UD-IQ4_XS (smaller quant) | 8, 8 | 12.1, 15.8 min per solved bug | 166–179 | faster decode, more steps |
 | Splash 1.7.7 | 8/11 | 13.6 min per solved bug | 133 | within run-to-run spread ([runtimes](runtimes.md), finding 19) |

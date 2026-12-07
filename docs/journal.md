@@ -164,6 +164,9 @@ What was done, by day, one line each. Results live under [findings/](findings/);
   250K read in 1.9 min with 8/8, speed bench 186 tok/s and 10/10. Review task: 7 of 8 issues with Cline and
   with pi, in 140 s and 81 s (UD-Q4_K_M: 7 and 5 in 58 s and 46 s). Nothing lost against the larger build.
   → [models](findings/models.md#qwen4-35b-a3b-2026-12-04)
+- Qwen4 IQ3_XXS, main set and a second hard-set run: 19/21 in 49 min and 8/11 in 86 min (174 tok/s). With the
+  first hard run, 36 of 43 against IQ3_S's 90 of 96; faster decode, slower per solved bug. One attempt repeated
+  a shell command 1,440 times until the limit. IQ3_S stays the default.
 
 ## Open threads
 
