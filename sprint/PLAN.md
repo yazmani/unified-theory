@@ -72,9 +72,31 @@ All through pi unless noted. `jobs` is attempts at once. tok/s is the weighted d
 | 12-07 | qwen4-gsq-iq3s-smalltable-hard | IQ3_S with Unsloth's 11.5 GB lookup table, no opt-in policy, pi 1.8.0 | 10/11 | 9.5 | 95 | 3 | 152 | 857 |
 | 12-07 | qwen4-gsq-iq3xxs-main | IQ3_XXS + Q8_0 table, main, pi 1.8.0 | 19/21 | 2.6 | 49 | 1 | 311* | 2238* |
 | 12-07 | qwen4-gsq-iq3xxs-hard-2 | IQ3_XXS + Q8_0 table, hard, second run, pi 1.8.0 | 8/11 | 10.7 | 86 | 2 | 174 | 1193 |
+| 12-10 | gsqxxs-base-main | IQ3_XXS + Q8_0 table, main, **Splash 1.8.0, pi 1.9.0, Inco DFlash2** (rows above: 1.7.7, 1.8.0, RadixArk) | 18/21 | 6.2 | 111 | 2 | 152 | 989 |
+| 12-10 | gsqxxs-omp-main | same + omp-v3 LoRA merged (Q8_0) | 19/21 | 5.7 | 109 | 2 | 136 | 798 |
+| 12-10 | gsqxxs-leanqwen-main | same + LeanQwen tensors transplanted (Q8_0) | 18/21 | 5.1 | 92 | 2 | 161 | 888 |
+| 12-10 | gsqxxs-piagent-main | same + Pi-Agent v4 LoRA merged (Q8_0) | 13/21 | 11.3 | 147 | 5 | 147 | 719 |
+| 12-11 | gsqxxs-leanqwen-hard | LeanQwen transplant, hard | 6/11 | 22.0 | 132 | 6 | 111 | 657 |
+| 12-11 | gsqxxs-base-hard | IQ3_XXS base, hard, same 12-10 setup | 7/11 | 19.5 | 136 | 6 | 151 | 773 |
+| 12-11 | gsqxxs-base-main-radix | base, main, Splash 1.8.0 + pi 1.9.0 + **RadixArk** drafter | 21/21 | 4.0 | 85 | 1 | 100 | 787 |
+| 12-11 | gsqxxs-base-main-pi180 | base, main, Splash 1.8.0 + **pi 1.8.0** + Inco drafter | 19/21 | 4.3 | 82 | 1 | 94 | 808 |
+| 12-11 | gsqxxs-base-main-dec7setup | base, main, the 12-07 setup again (Splash 1.7.7, pi 1.8.0, RadixArk) | 17/21 | 4.1 | 69 | 0 | 92 | 741 |
+| 12-11 | gsqxxs-base-main-clean | base, main, Splash 1.8.0 + pi 1.9.0 + RadixArk, background crash loop gone | 20/21 | 3.1 | 63 | 0 | 91 | 647 |
 \* One attempt (sqlglot-9330) repeated one shell command 1,440 times until the limit: 1,493 of the requests and
 the speed figure come from it. Outside it: 745 requests, and 162 tok/s on the proxy's clock (IQ3_S main runs:
 138–150 on that clock, which reads 5–6% below the Splash log).
+**2026-12-10 setup change:** pi 1.9.0 (harness and global), Splash 1.8.0, Inco DFlash2 drafter, and **jobs 4**
+(12-07 and earlier IQ3 rows ran jobs 1). Total min and tok/s are not comparable across that line: Total min sums
+each attempt's own time, and tok/s is per request, which both drop when four attempts share the GPU. Wall clock
+is the fair measure: 12-07 IQ3_XXS main took 50 min wall (jobs 1, 143-165 tok/s aggregate); 12-11 clean took
+18.5 min wall (jobs 4, ~3 requests decoding at once, 243 tok/s aggregate), 2.7x faster.
+The one real slowdown: pi 1.9.0 + Inco together make requests wait on each other (Splash claim wait ~2.5 s per
+request, TTFT p50 1.0 s against 0.2 s): 12-10 base main 30.8 min wall against 18.5-21.2 min with either swapped
+(12-11 isolation rows; dec7setup row ran jobs 4, so it is not the 12-07 run repeated). One request at a time the
+two drafters decode the same (strict bench seeds 1-3, two alternating rounds: RadixArk 177/182 tok/s, Inco
+175/180), so the default setup went back to the RadixArk drafter (12-11). A background app's crash loop (12-11 night,
+removed 05:40) changed little: aggregate 224-255 tok/s during it, 243 after.
+
 Qwen4 failures: IQ3_XXS: hard networkx-8938 and sympy-31087 (both runs), sqlglot-9293 (run 2); main sqlglot-9330
 (the loop) and networkx-8936. IQ3_S: hard networkx-8938 (every run, either table), sympy-31087 (`passnote` run 1) and sqlglot-9364
 (`passnote` run 2); main black-5686 and black-5634 (run 1), sympy-31182 (run 2), black-5686 and sympy-31181

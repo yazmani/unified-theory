@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-leanqwen-main",
+ "requests": 888,
+ "generated_tokens": 301708,
+ "decode_peak_tps": 515.8,
+ "decode_median_tps": 152.9,
+ "decode_weighted_tps": 161.4,
+ "decode_share_over_100": 0.73,
+ "prefill_peak_tps": 2770,
+ "prefill_mean_tps": 295,
+ "prefill_mean_tps_2k_plus": 1018,
+ "prefix_cache_hit": 0.977,
+ "ttft_p50_s": 0.8,
+ "ttft_p95_s": 10.9,
+ "largest_prompt": {
+  "input": 114774,
+  "cached": 114176,
+  "ttft_s": 0.3,
+  "decode_tps": 493.5
+ },
+ "accept_tokens_per_cycle": 6.62
+}

@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-piagent-main",
+ "requests": 719,
+ "generated_tokens": 390135,
+ "decode_peak_tps": 454.8,
+ "decode_median_tps": 152.9,
+ "decode_weighted_tps": 147.3,
+ "decode_share_over_100": 0.78,
+ "prefill_peak_tps": 2470,
+ "prefill_mean_tps": 121,
+ "prefill_mean_tps_2k_plus": 170,
+ "prefix_cache_hit": 0.967,
+ "ttft_p50_s": 2.8,
+ "ttft_p95_s": 24.9,
+ "largest_prompt": {
+  "input": 90535,
+  "cached": 90144,
+  "ttft_s": 8.3,
+  "decode_tps": 215.1
+ },
+ "accept_tokens_per_cycle": 4.82
+}

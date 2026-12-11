@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-base-main-pi180",
+ "requests": 808,
+ "generated_tokens": 322037,
+ "decode_peak_tps": 359.0,
+ "decode_median_tps": 97.7,
+ "decode_weighted_tps": 94.3,
+ "decode_share_over_100": 0.48,
+ "prefill_peak_tps": 2678,
+ "prefill_mean_tps": 1413,
+ "prefill_mean_tps_2k_plus": 1297,
+ "prefix_cache_hit": 0.985,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.0,
+ "largest_prompt": {
+  "input": 92335,
+  "cached": 92224,
+  "ttft_s": 0.1,
+  "decode_tps": 293.5
+ },
+ "accept_tokens_per_cycle": 4.76
+}
