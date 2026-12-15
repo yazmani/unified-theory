@@ -1,0 +1,254 @@
+"""The bug-fix suite's helpers and task files (bench/bugfix)."""
+import json
+import os
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+import support
+import clear
+import common
+
+BUGFIX = support.ROOT / "bench" / "bugfix"
+
+
+def ids(name):
+    return [t["id"] for t in json.loads((BUGFIX / name).read_text())]
+
+
+class ParseOutcomesTest(unittest.TestCase):
+    def test_summary_lines(self):
+        log = "\n".join([
+            "PASSED tests/test_a.py::test_one",
+            "FAILED tests/test_a.py::test_two - AssertionError: 1 != 2",
+            "ERROR tests/test_b.py::test_three - ImportError: no module",
+            "SKIPPED [1] tests/test_a.py:10: needs network",
+            "===== 1 failed, 1 passed in 0.10s =====",
+        ])
+        self.assertEqual(common.parse_outcomes(log), {
+            "tests/test_a.py::test_one": "PASSED",
+            "tests/test_a.py::test_two": "FAILED",
+            "tests/test_b.py::test_three": "ERROR",
+        })
+
+    def test_a_parametrized_id_keeps_its_brackets(self):
+        out = common.parse_outcomes("PASSED tests/test_a.py::test_p[a - b]\nFAILED tests/test_a.py::test_p[c] - boom")
+        self.assertEqual(out, {"tests/test_a.py::test_p[a - b]": "PASSED", "tests/test_a.py::test_p[c]": "FAILED"})
+
+    def test_a_failed_subtest_fails_its_test(self):
+        log = "SUBFAILED[case with spaces] tests/test_a.py::test_sub - AssertionError\nPASSED tests/test_a.py::test_sub"
+        self.assertEqual(common.parse_outcomes(log), {"tests/test_a.py::test_sub": "FAILED"})
+
+    def test_other_output_is_ignored(self):
+        self.assertEqual(common.parse_outcomes("PASSED\nFAILED to import\nrandom PASSED tests/x.py::t\n\nTIMEOUT"), {})
+
+
+class PathsTest(unittest.TestCase):
+    def test_is_test_path(self):
+        for p in ("tests/test_x.py", "pkg/tests/data/case.json", "pkg/test_x.py", "pkg/x_test.py", "Testing/helper.py"):
+            self.assertTrue(common.is_test_path(p), p)
+        for p in ("pkg/x.py", "pkg/testing.py", "docs/contest/x.py", "latest/x.py"):
+            self.assertFalse(common.is_test_path(p), p)
+
+    def test_targets_for(self):
+        tests = [("M", "tests/test_a.py"), ("D", "tests/test_gone.py"), ("A", "tests/data/x.json"), ("M", "tests/conftest.py")]
+        self.assertEqual(common.targets_for({}, tests), ["tests/test_a.py"])
+        self.assertEqual(common.targets_for({"targets": ["tests/test_b.py::test_one"]}, tests), ["tests/test_b.py::test_one"])
+
+
+class TaskFilesTest(unittest.TestCase):
+    FILES = {"tasks.json": 21, "tasks-hard.json": 11, "tasks-fresh.json": 93, "tasks-fresh-core.json": 81,
+             "tasks-fresh-dev.json": 20, "tasks-fresh-rest.json": 61, "tasks-fresh-fair.json": 41,
+             "tasks-rebench.json": 35}
+
+    def test_sizes_and_unique_ids(self):
+        for name, n in self.FILES.items():
+            got = ids(name)
+            self.assertEqual(len(got), n, name)
+            self.assertEqual(len(set(got)), n, name)
+
+    def test_every_task_has_what_build_and_run_need(self):
+        for name in self.FILES:
+            for t in common.load_tasks(path=BUGFIX / name):
+                for key in ("id", "repo", "pr", "merged", "fix", "prompt"):
+                    self.assertTrue(t.get(key), f"{name}: {t.get('id')} lacks {key}")
+                self.assertRegex(t["fix"], r"^[0-9a-f]{7,40}$", t["id"])
+
+    def test_the_fresh_sets_nest(self):
+        fresh, core = set(ids("tasks-fresh.json")), set(ids("tasks-fresh-core.json"))
+        quick, held_out = set(ids("tasks-fresh-dev.json")), set(ids("tasks-fresh-rest.json"))
+        self.assertLess(core, fresh)
+        self.assertEqual(quick | held_out, core)
+        self.assertFalse(quick & held_out)
+
+    def test_the_fair_set_is_the_held_out_set_without_the_unfair_tasks(self):
+        unfair = json.loads((BUGFIX / "unfair.json").read_text())
+        held_out, fair = ids("tasks-fresh-rest.json"), ids("tasks-fresh-fair.json")
+        self.assertEqual(len(unfair), 20)
+        self.assertLess(set(unfair), set(held_out))
+        self.assertEqual(fair, [i for i in held_out if i not in unfair])   # same order as the held-out file
+        for task, reason in unfair.items():
+            self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
+
+    def test_the_hand_picked_sets_do_not_overlap(self):
+        main, hard, fresh = set(ids("tasks.json")), set(ids("tasks-hard.json")), set(ids("tasks-fresh.json"))
+        self.assertFalse(main & hard)
+        self.assertFalse((main | hard) & fresh)
+
+    def test_a_subset_holds_the_same_task_as_the_full_set(self):
+        full = {t["id"]: t for t in common.load_tasks(path=BUGFIX / "tasks-fresh.json")}
+        for name in ("tasks-fresh-core.json", "tasks-fresh-dev.json", "tasks-fresh-rest.json", "tasks-fresh-fair.json"):
+            for t in common.load_tasks(path=BUGFIX / name):
+                self.assertEqual(t, full[t["id"]], f"{name}: {t['id']} differs from tasks-fresh.json")
+
+    def test_load_tasks_selects_and_rejects(self):
+        first = ids("tasks.json")[0]
+        self.assertEqual([t["id"] for t in common.load_tasks(ids=[first])], [first])
+        with self.assertRaises(SystemExit):
+            common.load_tasks(ids=["no-such-task"])
+
+
+def make_repo(ws: Path):
+    """A one-commit project like a task template: a tracked source file, a test file and an ignored virtualenv."""
+    (ws / "src").mkdir(parents=True)
+    (ws / "tests").mkdir()
+    (ws / "src" / "lib.py").write_text("def f():\n    return 1\n")
+    (ws / "tests" / "test_lib.py").write_text("def test_f():\n    assert True\n")
+    (ws / ".gitignore").write_text("ignored.txt\n")
+    git = lambda *a: subprocess.run(["git", "-C", str(ws), "-c", "user.name=t", "-c", "user.email=t@t", *a],  # noqa: E731
+                                    check=True, capture_output=True, text=True).stdout
+    git("init", "-q", "-b", "main")
+    git("add", "-A")
+    git("commit", "-qm", "template")
+    return git
+
+
+class SavePatchTest(unittest.TestCase):
+    def test_patch_has_commits_edits_and_new_files_and_leaves_the_copy_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, dest = Path(tmp) / "ws", Path(tmp) / "agent.patch"
+            git = make_repo(ws)
+            (ws / "src" / "lib.py").write_text("def f():\n    return 2\n")
+            git("commit", "-qam", "the agent committed although told not to")
+            (ws / "tests" / "test_lib.py").write_text("def test_f():\n    assert 1 + 1 == 2\n")
+            (ws / "src" / "new_module.py").write_text("NEW = True\n")
+            (ws / "ignored.txt").write_text("ignored by the project\n")
+            for env_dir in (".venv/lib", "pkg/__pycache__", "node_modules/x", "demo.egg-info"):
+                (ws / env_dir).mkdir(parents=True)
+                (ws / env_dir / "junk.py").write_text("JUNK = 1\n")
+            status = git("status", "--short")
+
+            self.assertTrue(common.save_patch(ws, dest))
+            patch = dest.read_text()
+            self.assertIn("+    return 2", patch)             # a committed change
+            self.assertIn("+    assert 1 + 1 == 2", patch)    # an uncommitted edit
+            self.assertIn("+NEW = True", patch)               # a new, untracked file
+            self.assertNotIn("JUNK", patch)
+            self.assertNotIn("ignored by the project", patch)
+            self.assertEqual(git("status", "--short"), status)   # the copy's own index is untouched
+
+    def test_patch_applies_to_a_fresh_template(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, fresh, dest = Path(tmp) / "ws", Path(tmp) / "fresh", Path(tmp) / "agent.patch"
+            git = make_repo(ws)
+            subprocess.run(["git", "clone", "-q", str(ws), str(fresh)], check=True, capture_output=True)
+            (ws / "src" / "lib.py").write_text("def f():\n    return 3\n")
+            (ws / "src" / "added.py").write_text("X = 1\n")
+            self.assertTrue(common.save_patch(ws, dest))
+            subprocess.run(["git", "-C", str(fresh), "apply", str(dest)], check=True, capture_output=True)
+            self.assertEqual((fresh / "src" / "lib.py").read_text(), "def f():\n    return 3\n")
+            self.assertEqual((fresh / "src" / "added.py").read_text(), "X = 1\n")
+            del git
+
+    def test_an_edit_in_the_same_second_as_the_commit_is_in_the_patch(self):
+        # git trusts a file whose size and whole-second times match the index, unless the index file itself is as
+        # old as the file. A copy of the index must keep that age, or a same-size edit made right after a commit is
+        # read as "unchanged". The times are set by hand so the test does not depend on the clock.
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, dest, then = Path(tmp) / "ws", Path(tmp) / "agent.patch", time.time() - 3600
+            (ws / "src").mkdir(parents=True)
+            lib = ws / "src" / "lib.py"
+            lib.write_text("def f():\n    return 1\n")
+            os.utime(lib, (then, then))
+            git = lambda *a: subprocess.run(["git", "-C", str(ws), "-c", "user.name=t", "-c", "user.email=t", *a],  # noqa: E731
+                                            check=True, capture_output=True, text=True).stdout
+            git("init", "-q", "-b", "main")
+            git("config", "core.trustctime", "false")
+            git("add", "-A")
+            git("commit", "-qm", "template")
+            lib.write_text("def f():\n    return 3\n")          # same size, and the same time as the commit:
+            os.utime(lib, (then, then))
+            os.utime(ws / ".git" / "index", (then, then))
+            self.assertTrue(common.save_patch(ws, dest))
+            self.assertIn("+    return 3", dest.read_text())
+
+    def test_no_repository_means_no_patch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "ws"
+            ws.mkdir()
+            self.assertFalse(common.save_patch(ws, Path(tmp) / "agent.patch"))
+            self.assertFalse((Path(tmp) / "agent.patch").exists())
+
+
+class ClearTest(unittest.TestCase):
+    def sandbox(self, tmp):
+        """Three attempts: graded, stopped before grading (a real repository), and one with a linked project copy."""
+        root = Path(tmp) / "bugfix"
+        for name in ("graded", "stopped", "linked"):
+            (root / name / "tmp").mkdir(parents=True)
+            (root / name / "turn1.jsonl").write_text("{}\n")
+        make_repo(root / "graded" / "ws")
+        (root / "graded" / "grade.json").write_text("{}")
+        (root / "graded" / "agent.patch").write_text("")
+        make_repo(root / "stopped" / "ws")
+        (root / "stopped" / "ws" / "src" / "lib.py").write_text("def f():\n    return 9\n")
+        outside = Path(tmp) / "outside"
+        outside.mkdir()
+        (outside / "keep.txt").write_text("not the bench's to delete\n")
+        (root / "linked" / "ws").symlink_to(outside)
+        (root / "graded.metrics.json").write_text("{}")
+        return root, outside
+
+    def test_default_clears_graded_attempts_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, outside = self.sandbox(tmp)
+            cleared, kept = clear.clear(root)
+            self.assertEqual((cleared, kept), (["graded"], ["stopped"]))
+            self.assertFalse((root / "graded" / "ws").exists())
+            self.assertFalse((root / "graded" / "tmp").exists())
+            for kept_file in ("turn1.jsonl", "grade.json", "agent.patch"):
+                self.assertTrue((root / "graded" / kept_file).exists())
+            self.assertTrue((root / "stopped" / "ws").is_dir())
+            self.assertTrue((outside / "keep.txt").exists())
+
+    def test_all_saves_a_patch_first_and_never_follows_a_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, outside = self.sandbox(tmp)
+            cleared, kept = clear.clear(root, everything=True)
+            self.assertEqual((cleared, kept), (["graded", "stopped"], []))
+            self.assertIn("+    return 9", (root / "stopped" / "agent.patch").read_text())
+            self.assertFalse((root / "stopped" / "ws").exists())
+            self.assertTrue((root / "linked" / "ws").is_symlink())
+            self.assertTrue((outside / "keep.txt").exists())
+
+    def test_all_keeps_a_copy_no_patch_can_be_made_from(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "bugfix"
+            (root / "husk" / "ws").mkdir(parents=True)
+            (root / "husk" / "ws" / "file.py").write_text("x = 1\n")
+            self.assertEqual(clear.clear(root, everything=True), ([], ["husk"]))
+            self.assertTrue((root / "husk" / "ws" / "file.py").exists())
+
+    def test_dry_run_deletes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = self.sandbox(tmp)
+            cleared, _ = clear.clear(root, everything=True, dry_run=True)
+            self.assertEqual(cleared, ["graded", "stopped"])
+            self.assertTrue((root / "graded" / "ws").is_dir())
+            self.assertFalse((root / "stopped" / "agent.patch").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

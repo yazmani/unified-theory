@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-swift-fresh-dev-stack2-codemode-only",
+ "requests": 2131,
+ "generated_tokens": 422239,
+ "decode_peak_tps": 496.1,
+ "decode_median_tps": 266.2,
+ "decode_weighted_tps": 163.1,
+ "decode_share_over_100": 0.77,
+ "prefill_peak_tps": 2710,
+ "prefill_mean_tps": 796,
+ "prefill_mean_tps_2k_plus": 1417,
+ "prefix_cache_hit": 0.996,
+ "ttft_p50_s": 0.1,
+ "ttft_p95_s": 0.8,
+ "largest_prompt": {
+  "input": 114573,
+  "cached": 114528,
+  "ttft_s": 0.1,
+  "decode_tps": 280.1
+ },
+ "accept_tokens_per_cycle": 9.86
+}

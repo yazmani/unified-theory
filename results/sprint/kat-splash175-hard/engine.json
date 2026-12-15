@@ -1,0 +1,22 @@
+{
+ "label": "sprint-kat-splash175-hard",
+ "requests": 1601,
+ "generated_tokens": 793394,
+ "decode_peak_tps": 383.5,
+ "decode_median_tps": 169.7,
+ "decode_weighted_tps": 173.8,
+ "decode_share_over_100": 1.0,
+ "prefill_peak_tps": 3629,
+ "prefill_mean_tps": 1737,
+ "prefill_mean_tps_2k_plus": 2592,
+ "prefix_cache_hit": 0.989,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 0.9,
+ "largest_prompt": {
+  "input": 115326,
+  "cached": 113632,
+  "ttft_s": 1.7,
+  "decode_tps": 198.0
+ },
+ "accept_tokens_per_cycle": 5.64
+}

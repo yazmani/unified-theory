@@ -1,0 +1,22 @@
+{
+ "label": "sprint-thinkcap-fresh-dev-stack2",
+ "requests": 795,
+ "generated_tokens": 319521,
+ "decode_peak_tps": 373.5,
+ "decode_median_tps": 97.4,
+ "decode_weighted_tps": 102.6,
+ "decode_share_over_100": 0.47,
+ "prefill_peak_tps": 2675,
+ "prefill_mean_tps": 1368,
+ "prefill_mean_tps_2k_plus": 1489,
+ "prefix_cache_hit": 0.984,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 0.9,
+ "largest_prompt": {
+  "input": 112918,
+  "cached": 112576,
+  "ttft_s": 0.3,
+  "decode_tps": 74.0
+ },
+ "accept_tokens_per_cycle": 4.25
+}

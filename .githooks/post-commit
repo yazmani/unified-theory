@@ -1,0 +1,6 @@
+#!/bin/sh
+# Installed by `make hooks`: a commit keeps its day and drops its time of day (history is public).
+[ -n "$DATE_ONLY_RUNNING" ] && exit 0
+case "$(git log -1 --format='%ad %cd' --date=format:'%H:%M:%S%z')" in "00:00:00+0000 00:00:00+0000") exit 0 ;; esac
+day="$(git log -1 --format=%ad --date=format:%Y-%m-%d) 00:00:00 +0000"
+DATE_ONLY_RUNNING=1 GIT_COMMITTER_DATE="$day" git commit -q --amend --no-edit --no-verify --allow-empty --date="$day"

@@ -1,0 +1,22 @@
+{
+ "label": "sprint-oq3h-fresh-dev-stack2",
+ "requests": 803,
+ "generated_tokens": 327512,
+ "decode_peak_tps": 346.9,
+ "decode_median_tps": 86.8,
+ "decode_weighted_tps": 93.2,
+ "decode_share_over_100": 0.38,
+ "prefill_peak_tps": 2398,
+ "prefill_mean_tps": 1088,
+ "prefill_mean_tps_2k_plus": 1526,
+ "prefix_cache_hit": 0.981,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.3,
+ "largest_prompt": {
+  "input": 114399,
+  "cached": 114304,
+  "ttft_s": 0.1,
+  "decode_tps": 123.9
+ },
+ "accept_tokens_per_cycle": 4.2
+}

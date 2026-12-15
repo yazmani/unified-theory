@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-omp-fresh-dev-review",
+ "requests": 1313,
+ "generated_tokens": 465184,
+ "decode_peak_tps": 454.7,
+ "decode_median_tps": 91.0,
+ "decode_weighted_tps": 97.8,
+ "decode_share_over_100": 0.41,
+ "prefill_peak_tps": 2704,
+ "prefill_mean_tps": 879,
+ "prefill_mean_tps_2k_plus": 1149,
+ "prefix_cache_hit": 0.983,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 2.2,
+ "largest_prompt": {
+  "input": 114233,
+  "cached": 114208,
+  "ttft_s": 0.1,
+  "decode_tps": 168.1
+ },
+ "accept_tokens_per_cycle": 4.29
+}

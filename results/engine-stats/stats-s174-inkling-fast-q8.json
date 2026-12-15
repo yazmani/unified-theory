@@ -1,0 +1,22 @@
+{
+ "label": "s174-inkling-fast-q8",
+ "requests": 18,
+ "generated_tokens": 7882,
+ "decode_peak_tps": 120.8,
+ "decode_median_tps": 93.1,
+ "decode_weighted_tps": 93.5,
+ "decode_share_over_100": 0.35,
+ "prefill_peak_tps": 1157,
+ "prefill_mean_tps": 621,
+ "prefill_mean_tps_2k_plus": null,
+ "prefix_cache_hit": 0.211,
+ "ttft_p50_s": 0.1,
+ "ttft_p95_s": 0.2,
+ "largest_prompt": {
+  "input": 347,
+  "cached": 0,
+  "ttft_s": 0.3,
+  "decode_tps": 85.4
+ },
+ "accept_tokens_per_cycle": 5.36
+}

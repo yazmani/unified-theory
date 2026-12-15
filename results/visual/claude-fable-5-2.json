@@ -1,0 +1,372 @@
+{
+ "label": "claude-fable-5-2",
+ "model": null,
+ "when": "2026-12-14",
+ "notes": "one attempt per task by a Claude Code subagent that wrote each file without rendering it; no time or token counts",
+ "summary": {
+  "tasks": 12,
+  "score": 0.93,
+  "perfect": 10,
+  "checks_passed": 197,
+  "checks": 209,
+  "families": {
+   "svg": 1.0,
+   "3d": 0.974,
+   "simulation": 1.0,
+   "shader": 0.607,
+   "design": 1.0,
+   "game": 1.0
+  }
+ },
+ "tasks": {
+  "svg-heron-unicycle": {
+   "family": "svg",
+   "passed": 16,
+   "total": 16,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 21363,
+    "nodes": 276,
+    "svg_shapes": 159,
+    "paints": 73,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 231,
+     "dominant": 0.0699,
+     "mean": 0.4111,
+     "top": 0.2628,
+     "bottom": 0.4786,
+     "warm": 0.1668,
+     "hues": 8,
+     "diff": 0.0019
+    }
+   }
+  },
+  "svg-pencil-exploded": {
+   "family": "svg",
+   "passed": 15,
+   "total": 15,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 12561,
+    "nodes": 161,
+    "svg_shapes": 85,
+    "paints": 29,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 107,
+     "dominant": 0.8508,
+     "mean": 0.9112,
+     "top": 0.9268,
+     "bottom": 0.9134,
+     "warm": 0.0551,
+     "hues": 2,
+     "diff": 0
+    }
+   }
+  },
+  "3d-lighthouse": {
+   "family": "3d",
+   "passed": 18,
+   "total": 19,
+   "failed": [
+    "night_sky"
+   ],
+   "why": {
+    "night_sky": "sky brightness 0.44, 2200 stars"
+   },
+   "metrics": {
+    "source_chars": 26456,
+    "nodes": 13,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "meshes": 104,
+    "triangles": 85494,
+    "lights": 7,
+    "lamps": 3,
+    "shadowLights": 2,
+    "casters": 50,
+    "receivers": 49,
+    "materials": 23,
+    "console_errors": 0,
+    "image": {
+     "colors": 124,
+     "dominant": 0.1751,
+     "mean": 0.5036,
+     "top": 0.4402,
+     "bottom": 0.5363,
+     "warm": 0.0001,
+     "hues": 2,
+     "diff": 0.3816
+    }
+   }
+  },
+  "3d-desk-lamp": {
+   "family": "3d",
+   "passed": 22,
+   "total": 22,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 21094,
+    "nodes": 28,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "meshes": 55,
+    "triangles": 20196,
+    "lights": 4,
+    "lamps": 2,
+    "shadowLights": 1,
+    "casters": 44,
+    "receivers": 52,
+    "materials": 19,
+    "console_errors": 0,
+    "image": {
+     "colors": 146,
+     "dominant": 0.6187,
+     "mean": 0.0843,
+     "top": 0.0493,
+     "bottom": 0.1351,
+     "warm": 0.0232,
+     "hues": 3,
+     "diff": 0
+    }
+   }
+  },
+  "sim-hexagon": {
+   "family": "simulation",
+   "passed": 16,
+   "total": 16,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 15380,
+    "nodes": 22,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 200,
+     "dominant": 0.3387,
+     "mean": 0.0831,
+     "top": 0.078,
+     "bottom": 0.0866,
+     "warm": 0.0019,
+     "hues": 8,
+     "diff": 0.0413
+    }
+   }
+  },
+  "sim-orrery": {
+   "family": "simulation",
+   "passed": 18,
+   "total": 18,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 23207,
+    "nodes": 55,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 104,
+     "dominant": 0.3083,
+     "mean": 0.0687,
+     "top": 0.0644,
+     "bottom": 0.0672,
+     "warm": 0.0016,
+     "hues": 5,
+     "diff": 0.0141
+    }
+   }
+  },
+  "shader-ocean": {
+   "family": "shader",
+   "passed": 3,
+   "total": 14,
+   "failed": [
+    "not_blank",
+    "moves",
+    "canvas",
+    "program",
+    "uniforms",
+    "octaves",
+    "deterministic",
+    "horizon",
+    "sky_grades",
+    "sun_and_glitter",
+    "mouse_turns"
+   ],
+   "why": {
+    "program": "no linked shader program on #gl",
+    "uniforms": "TypeError: Cannot read properties of null (reading 'names')",
+    "octaves": "TypeError: Cannot read properties of null (reading 'fragment')",
+    "deterministic": "time does not change the image",
+    "horizon": "sky and water look alike",
+    "sky_grades": "the sky is not blue overhead and warmer at the horizon",
+    "sun_and_glitter": "warm bright samples: 0 in the sky, 0 on the water",
+    "mouse_turns": "the mouse changes nothing"
+   },
+   "metrics": {
+    "source_chars": 9982,
+    "nodes": 14,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 25,
+     "dominant": 0.9968,
+     "mean": 0.0013,
+     "top": 0,
+     "bottom": 0.0015,
+     "warm": 0,
+     "hues": 0,
+     "diff": 0
+    }
+   }
+  },
+  "shader-raymarch": {
+   "family": "shader",
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 12318,
+    "nodes": 17,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 146,
+     "dominant": 0.1635,
+     "mean": 0.7545,
+     "top": 0.8118,
+     "bottom": 0.7086,
+     "warm": 0.0168,
+     "hues": 4,
+     "diff": 0.4387
+    }
+   }
+  },
+  "ui-landing": {
+   "family": "design",
+   "passed": 21,
+   "total": 21,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 37865,
+    "nodes": 288,
+    "svg_shapes": 60,
+    "paints": 18,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 119,
+     "dominant": 0.6835,
+     "mean": 0.7898,
+     "top": 0.8477,
+     "bottom": 0.8148,
+     "warm": 0.0024,
+     "hues": 3,
+     "diff": 0.0092
+    }
+   }
+  },
+  "ui-dashboard": {
+   "family": "design",
+   "passed": 19,
+   "total": 19,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 23433,
+    "nodes": 205,
+    "svg_shapes": 31,
+    "paints": 10,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 64,
+     "dominant": 0.5981,
+     "mean": 0.9572,
+     "top": 0.9445,
+     "bottom": 0.9789,
+     "warm": 0,
+     "hues": 2,
+     "diff": 0
+    }
+   }
+  },
+  "game-dodge": {
+   "family": "game",
+   "passed": 15,
+   "total": 15,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 26535,
+    "nodes": 20,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 183,
+     "dominant": 0.0642,
+     "mean": 0.6304,
+     "top": 0.5722,
+     "bottom": 0.5223,
+     "warm": 0.0943,
+     "hues": 6,
+     "diff": 0.055
+    }
+   }
+  },
+  "game-runner-3d": {
+   "family": "game",
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 31534,
+    "nodes": 43,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "meshes": 320,
+    "triangles": 5624,
+    "lights": 3,
+    "lamps": 0,
+    "shadowLights": 1,
+    "casters": 95,
+    "receivers": 2,
+    "materials": 12,
+    "console_errors": 0,
+    "image": {
+     "colors": 349,
+     "dominant": 0.1751,
+     "mean": 0.2543,
+     "top": 0.2909,
+     "bottom": 0.2338,
+     "warm": 0.1039,
+     "hues": 8,
+     "diff": 0.368
+    }
+   }
+  }
+ }
+}

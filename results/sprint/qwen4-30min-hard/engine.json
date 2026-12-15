@@ -1,0 +1,22 @@
+{
+ "label": "sprint-qwen4-30min-hard",
+ "requests": 984,
+ "generated_tokens": 629975,
+ "decode_peak_tps": 427.1,
+ "decode_median_tps": 133.6,
+ "decode_weighted_tps": 135.7,
+ "decode_share_over_100": 0.96,
+ "prefill_peak_tps": 2760,
+ "prefill_mean_tps": 2171,
+ "prefill_mean_tps_2k_plus": 2408,
+ "prefix_cache_hit": 0.974,
+ "ttft_p50_s": 0.4,
+ "ttft_p95_s": 1.1,
+ "largest_prompt": {
+  "input": 116759,
+  "cached": 110560,
+  "ttft_s": 2.9,
+  "decode_tps": 140.1
+ },
+ "accept_tokens_per_cycle": 4.53
+}

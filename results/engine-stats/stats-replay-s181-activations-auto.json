@@ -1,0 +1,22 @@
+{
+ "label": "replay-s181-activations-auto",
+ "requests": 120,
+ "generated_tokens": 17511,
+ "decode_peak_tps": 215.5,
+ "decode_median_tps": 91.5,
+ "decode_weighted_tps": 97.2,
+ "decode_share_over_100": 0.33,
+ "prefill_peak_tps": 2616,
+ "prefill_mean_tps": 967,
+ "prefill_mean_tps_2k_plus": 982,
+ "prefix_cache_hit": 0.843,
+ "ttft_p50_s": 0.1,
+ "ttft_p95_s": 21.2,
+ "largest_prompt": {
+  "input": 63842,
+  "cached": 1632,
+  "ttft_s": 87.1,
+  "decode_tps": 122.7
+ },
+ "accept_tokens_per_cycle": 3.16
+}

@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-fable5lora-fresh-dev-stack2",
+ "requests": 7248,
+ "generated_tokens": 480552,
+ "decode_peak_tps": 506.1,
+ "decode_median_tps": 257.7,
+ "decode_weighted_tps": 235.9,
+ "decode_share_over_100": 0.84,
+ "prefill_peak_tps": 2610,
+ "prefill_mean_tps": 525,
+ "prefill_mean_tps_2k_plus": 1582,
+ "prefix_cache_hit": 0.995,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.4,
+ "largest_prompt": {
+  "input": 114691,
+  "cached": 114656,
+  "ttft_s": 0.2,
+  "decode_tps": 112.5
+ },
+ "accept_tokens_per_cycle": 12.26
+}

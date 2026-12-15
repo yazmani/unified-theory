@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-omp-fresh-core",
+ "requests": 3365,
+ "generated_tokens": 1049945,
+ "decode_peak_tps": 533.7,
+ "decode_median_tps": 148.5,
+ "decode_weighted_tps": 150.5,
+ "decode_share_over_100": 0.85,
+ "prefill_peak_tps": 2890,
+ "prefill_mean_tps": 186,
+ "prefill_mean_tps_2k_plus": 293,
+ "prefix_cache_hit": 0.976,
+ "ttft_p50_s": 1.6,
+ "ttft_p95_s": 13.7,
+ "largest_prompt": {
+  "input": 102685,
+  "cached": 102176,
+  "ttft_s": 0.3,
+  "decode_tps": 169.5
+ },
+ "accept_tokens_per_cycle": 4.77
+}

@@ -1,0 +1,22 @@
+{
+ "label": "sprint-quasarxxs-swift-fresh-fair-stack2",
+ "requests": 1402,
+ "generated_tokens": 536705,
+ "decode_peak_tps": 420.9,
+ "decode_median_tps": 88.8,
+ "decode_weighted_tps": 96.0,
+ "decode_share_over_100": 0.38,
+ "prefill_peak_tps": 2772,
+ "prefill_mean_tps": 348,
+ "prefill_mean_tps_2k_plus": 439,
+ "prefix_cache_hit": 0.982,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 3.3,
+ "largest_prompt": {
+  "input": 106726,
+  "cached": 104832,
+  "ttft_s": 39.7,
+  "decode_tps": 146.0
+ },
+ "accept_tokens_per_cycle": 3.92
+}

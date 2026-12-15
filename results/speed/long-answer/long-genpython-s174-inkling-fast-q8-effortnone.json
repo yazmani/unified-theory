@@ -1,0 +1,25 @@
+{
+ "label": "s174-inkling-fast-q8-effortnone",
+ "wall_s": 11.304037708003307,
+ "usage": {
+  "prompt_tokens": 49,
+  "completion_tokens": 1046,
+  "total_tokens": 1095,
+  "prompt_tokens_details": {
+   "cached_tokens": 32,
+   "prefix_tokens": 32,
+   "state_source": "memory",
+   "lost_state": false,
+   "reuse_end": "prefix_end",
+   "reuse_end_tokens": 32
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 85
+  }
+ },
+ "finish": "stop",
+ "engine_tps": 93.05668870997071,
+ "content_chars": 2939,
+ "reasoning_chars": 336,
+ "content": "```python\n\"\"\"Thread-safe LRU cache with TTL expiry and decorator interface.\"\"\"\n\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Callable, Hashable, TypeVar\n\nF = TypeVar(\"F\", bound=Callable[..., Any])\n\n\nclass LRUCache:\n    \"\"\"A thread-safe least-recently-used cache with per-entry TTL.\"\"\"\n\n    def __init__(self, maxsize: int = 128, ttl: float = 60.0) -> None:\n        if maxsize <= 0:\n            raise ValueError(\"maxsize must be positive\")\n        if ttl <= 0:\n            raise ValueError(\"ttl must be positive\")\n        self.maxsize = maxsize\n        self.ttl = ttl\n        self._data: OrderedDict[Hashable, tuple[Any, float]] = OrderedDict()\n        self._lock = threading.RLock()\n\n    def _is_expired(self, expires_at: float) -> bool:\n        return time.monotonic() >= expires_at\n\n    def _purge_expired_locked(self) -> None:\n        expired = [k for k, (_, exp) in self._data.items() if self._is_expired(exp)]\n        for k in expired:\n            del self._data[k]\n\n    def get(self, key: Hashable) -> Any | None:\n        \"\"\"Return cached value for key, or None if missing/expired.\"\"\"\n        with self._lock:\n            self._purge_expired_locked()\n            item = self._data.get(key)\n            if item is None:\n                return None\n            value, _ = item\n            self._data.move_to_end(key)\n            return value\n\n    def set(self, key: Hashable, value: Any) -> None:\n        \"\"\"Store value under key, evicting least-recently-used entries as needed.\"\"\"\n        with self._lock:\n            self._purge_expired_locked()\n            self._data[key] = (value, time.monotonic() + self.ttl)\n            self._data.move_to_end(key)\n            while len(self._data) > self.maxsize:\n                self._data.popitem(last=False)\n\n    def clear(self) -> None:\n        \"\"\"Remove all entries.\"\"\"\n        with self._lock:\n            self._data.clear()\n\n    def __len__(self) -> int:\n        with self._lock:\n            self._purge_expired_locked()\n            return len(self._data)\n\n\ndef _make_key(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Hashable:\n    return (args, tuple(sorted(kwargs.items())))\n\n\ndef lru_cache(maxsize: int = 128, ttl: float = 60.0) -> Callable[[F], F]:\n    \"\"\"Decorator caching function results by arguments with TTL expiry.\"\"\"\n\n    def decorator(func: F) -> F:\n        cache = LRUCache(maxsize=maxsize, ttl=ttl)\n\n        @functools.wraps(func)\n        def wrapper(*args: Any, **kwargs: Any) -> Any:\n            key = _make_key(args, kwargs)\n            cached = cache.get(key)\n            if cached is not None:\n                return cached\n            result = func(*args, **kwargs)\n            cache.set(key, result)\n            return result\n\n        wrapper.cache = cache  # type: ignore[attr-defined]\n        return wrapper  # type: ignore[return-value]\n\n    return decorator\n```"
+}

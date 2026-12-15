@@ -1,0 +1,22 @@
+{
+ "label": "hard-katornith-hero",
+ "requests": 1687,
+ "generated_tokens": 1080626,
+ "decode_peak_tps": 350.2,
+ "decode_median_tps": 70.1,
+ "decode_weighted_tps": 76.3,
+ "decode_share_over_100": 0.19,
+ "prefill_peak_tps": 3602,
+ "prefill_mean_tps": 832,
+ "prefill_mean_tps_2k_plus": 1258,
+ "prefix_cache_hit": 0.988,
+ "ttft_p50_s": 0.3,
+ "ttft_p95_s": 2.8,
+ "largest_prompt": {
+  "input": 114693,
+  "cached": 114624,
+  "ttft_s": 0.1,
+  "decode_tps": 184.0
+ },
+ "accept_tokens_per_cycle": 5.36
+}

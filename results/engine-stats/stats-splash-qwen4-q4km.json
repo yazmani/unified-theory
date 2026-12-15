@@ -1,0 +1,22 @@
+{
+ "label": "splash-qwen4-q4km",
+ "requests": 112,
+ "generated_tokens": 49376,
+ "decode_peak_tps": 336.6,
+ "decode_median_tps": 122.2,
+ "decode_weighted_tps": 122.9,
+ "decode_share_over_100": 0.96,
+ "prefill_peak_tps": 2648,
+ "prefill_mean_tps": 2259,
+ "prefill_mean_tps_2k_plus": 2375,
+ "prefix_cache_hit": 0.957,
+ "ttft_p50_s": 0.3,
+ "ttft_p95_s": 2.5,
+ "largest_prompt": {
+  "input": 121561,
+  "cached": 120416,
+  "ttft_s": 0.6,
+  "decode_tps": 153.4
+ },
+ "accept_tokens_per_cycle": 4.25
+}

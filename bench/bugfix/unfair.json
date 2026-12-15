@@ -1,0 +1,22 @@
+{
+ "tox-4552": "exact text: the error must read \"has an empty factor - did you mean\", and only selected environments are checked",
+ "xarray-11857": "exact text: the TypeError must match \"unsupported operand type for invert\"",
+ "sqlglot-9569": "exact text: a reworded warning, \"Can't push down alias column names for star queries.\"",
+ "build-1269": "exact text: \"Invalid build requirement\", raised from DefaultIsolatedEnv.install",
+ "build-1270": "exact text: \"invalid basename\"",
+ "pygithub-3630": "exact text: a DeprecationWarning \"Argument name is deprecated\" the issue never asks for",
+ "nox-1248": "new name: the tests read runner.start_dir",
+ "hatch-2257": "new name: the tests call add_additional_dependencies",
+ "starlette-3544": "new name: the tests call append_query_params; the method the issue names is unchanged upstream",
+ "sympy-29272": "opposite: the issue asks for a subset of symbols to work, the tests require a ValueError",
+ "more-itertools-1383": "opposite: the issue expects a list from the slice, the tests a deque",
+ "black-5805": "opposite: the issue asks for the old stable output, upstream kept the new one",
+ "ipython-15387": "opposite: the issue expects a fallback to the earlier provider, the tests a UsageError",
+ "packaging-1403": "opposite: the issue asks to escape backslashes, upstream rejects them when parsing",
+ "tox-4540": "opposite: of the issue's two options upstream took the other, plus an unstated -a flag",
+ "moto-10611": "opposite: the issue implies a 200 reply, the tests check real AWS 400 and 403 bodies",
+ "xarray-11965": "beyond the issue: 9 of 19 tests check ns precision, mean overflow and timedelta behaviour",
+ "sqlglot-9591": "beyond the issue: every test also checks a fallback for the ->> operator",
+ "build-1306": "beyond the issue: 31 tests fail in a fixture on an attribute renamed by an unrelated refactor",
+ "xarray-11979": "beyond the issue: which edge each 3d axis label goes on is an upstream layout choice"
+}

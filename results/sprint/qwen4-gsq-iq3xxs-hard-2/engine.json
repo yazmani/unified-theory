@@ -1,0 +1,22 @@
+{
+ "label": "sprint-qwen4-gsq-iq3xxs-hard-2",
+ "requests": 1193,
+ "generated_tokens": 612493,
+ "decode_peak_tps": 518.2,
+ "decode_median_tps": 179.9,
+ "decode_weighted_tps": 173.8,
+ "decode_share_over_100": 1.0,
+ "prefill_peak_tps": 2856,
+ "prefill_mean_tps": 2077,
+ "prefill_mean_tps_2k_plus": 2474,
+ "prefix_cache_hit": 0.984,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 0.9,
+ "largest_prompt": {
+  "input": 114552,
+  "cached": 113728,
+  "ttft_s": 0.4,
+  "decode_tps": 129.7
+ },
+ "accept_tokens_per_cycle": 5.37
+}

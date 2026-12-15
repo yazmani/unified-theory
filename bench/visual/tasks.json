@@ -1,0 +1,14 @@
+[
+ {"id": "svg-heron-unicycle", "family": "svg", "title": "A heron riding a unicycle", "builtins": ["loads", "self_contained", "not_blank"]},
+ {"id": "svg-pencil-exploded", "family": "svg", "title": "Exploded view of a pencil, labelled", "builtins": ["loads", "self_contained", "not_blank"]},
+ {"id": "3d-lighthouse", "family": "3d", "title": "A lighthouse at night with a sweeping beam", "three": true, "builtins": ["loads", "self_contained", "not_blank", "moves"]},
+ {"id": "3d-desk-lamp", "family": "3d", "title": "A desk lamp that can be posed", "three": true, "builtins": ["loads", "self_contained", "not_blank"]},
+ {"id": "sim-hexagon", "family": "simulation", "title": "Balls bouncing in a turning hexagon", "builtins": ["loads", "self_contained", "not_blank", "moves"]},
+ {"id": "sim-orrery", "family": "simulation", "title": "An orrery that obeys Kepler's third law", "builtins": ["loads", "self_contained", "not_blank", "moves"]},
+ {"id": "shader-ocean", "family": "shader", "title": "The ocean at sunset, one fragment shader", "builtins": ["loads", "self_contained", "not_blank", "moves"]},
+ {"id": "shader-raymarch", "family": "shader", "title": "A ray-marched still life", "builtins": ["loads", "self_contained", "not_blank", "moves"]},
+ {"id": "ui-landing", "family": "design", "title": "A landing page for a tide clock app", "builtins": ["loads", "self_contained", "not_blank"]},
+ {"id": "ui-dashboard", "family": "design", "title": "A sales dashboard with hand-drawn charts", "builtins": ["loads", "self_contained", "not_blank"]},
+ {"id": "game-dodge", "family": "game", "title": "A dodge-the-rocks arcade game", "builtins": ["loads", "self_contained", "not_blank", "moves"]},
+ {"id": "game-runner-3d", "family": "game", "title": "A three-lane endless runner in 3D", "three": true, "builtins": ["loads", "self_contained", "not_blank", "moves"]}
+]

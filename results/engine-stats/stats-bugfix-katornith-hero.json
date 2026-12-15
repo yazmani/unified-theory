@@ -1,0 +1,22 @@
+{
+ "label": "bugfix-katornith-hero",
+ "requests": 1043,
+ "generated_tokens": 479620,
+ "decode_peak_tps": 228.8,
+ "decode_median_tps": 79.6,
+ "decode_weighted_tps": 81.7,
+ "decode_share_over_100": 0.3,
+ "prefill_peak_tps": 3648,
+ "prefill_mean_tps": 1162,
+ "prefill_mean_tps_2k_plus": 1638,
+ "prefix_cache_hit": 0.988,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.2,
+ "largest_prompt": {
+  "input": 95056,
+  "cached": 94784,
+  "ttft_s": 0.3,
+  "decode_tps": 145.3
+ },
+ "accept_tokens_per_cycle": 5.17
+}

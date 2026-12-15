@@ -1,0 +1,112 @@
+# Bug-fix suite: real upstream bugs, hidden upstream tests
+
+Can an agent fix a real bug from its report? The agent gets the code as it was before the fix and a bug report
+(never the cause or the fix). It is graded with the regression tests upstream added with the fix, which it never
+sees. Results: [models](../../docs/findings/models.md#real-bugs-the-bug-fix-suite).
+
+## Task sets
+
+| File | Tasks | What |
+|---|---|---|
+| [`tasks.json`](tasks.json) | 21 | main set: hand-picked bugs fixed in October–November 2026 in 10 pure-Python libraries, hand-written prompts |
+| [`tasks-hard.json`](tasks-hard.json) | 11 | hard set: changes across several files, or rules the agent has to work out |
+| [`tasks-fresh.json`](tasks-fresh.json) | 93 | fresh set: mined from pull requests merged 2026-10-21 to 2026-12-11 in 33 repositories |
+| [`tasks-rebench.json`](tasks-rebench.json) | 35 | public tasks from SWE-rebench, 27 repositories |
+
+The fixes are recent so that few models can have seen them in training: check a model's cutoff against the fix
+dates. The main and hard sets are near their ceiling for the best local models (60 of 63 and 20 of 22), which is
+why the fresh set exists.
+
+### Fresh set (mined)
+
+[`mine.py`](mine.py) takes merged pull requests that close an issue and change a test module and 1–4 library
+files (at most 150 changed lines). The prompt is the issue text as reported, with home directories replaced by
+`/home/USER/`. `build.py` keeps a task only if its hidden tests fail before the fix and pass after it: 93 of 150
+candidates.
+
+| File | Tasks | Use |
+|---|---|---|
+| [`tasks-fresh-core.json`](tasks-fresh-core.json) | 81 | comparing models: the 93 without the 12 a screening run solved in under a minute |
+| [`tasks-fresh-dev.json`](tasks-fresh-dev.json) | 20 | the quick set, for trying ideas: the core tasks on which four runs disagreed |
+| [`tasks-fresh-rest.json`](tasks-fresh-rest.json) | 61 | the other core tasks, held out: no setting is picked on them |
+| [`tasks-fresh-fair.json`](tasks-fresh-fair.json) | 41 | the held-out tasks that can be solved from their prompt |
+
+- **Core:** runs before 2026-12-12 never showed nox-1223 to the agent (its prompt starts with `--` and was read
+  as an option): count them out of 80.
+- **Quick set:** every task is close to a coin flip, so one run varies by about ±2 solves and it only shows large
+  differences. Use it to rank setups, then confirm a winner on the held-out tasks.
+- **Held out:** steady where the quick set is not. Four setups of the same model each solved exactly 23 of the
+  61. Read 21–25 as the same model and 27 or more as a gain.
+- **Fair:** 20 of the 61 cannot be passed from the issue text. Their hidden tests need an exact message or a new
+  name the issue does not give, or upstream decided the opposite of what the issue asks
+  ([`unfair.json`](unfair.json) lists each with its reason). No run solved one, a cloud model included, and they
+  took 32–47% of a run's attempt time. A task is dropped for what its tests need, never for who solved it.
+
+**Limit of a mined set.** `build.py` checks that upstream's fix passes the hidden tests, not that the issue says
+enough to pass them. Read each mined task with that question; only the 33 held-out tasks no run solved have been
+read so far.
+
+### SWE-rebench set (public tasks)
+
+35 tasks from the `2026_03` split of the
+[SWE-rebench leaderboard set](https://huggingface.co/datasets/nebius/SWE-rebench-leaderboard) (Nebius, CC-BY-4.0;
+issues created 2026-03-02 to 2026-05-12), converted by [`rebench.py`](rebench.py). SWE-rebench grades in x86
+Docker images; here the tasks are built natively like the others, so they run in the same sandbox.
+
+Of the split's 110 tasks, 60 fit this suite (Python, pytest, a plain issue text, a fix of 1–4 files and at most
+150 lines, no system packages). 35 of those build natively with exactly SWE-rebench's own fail-to-pass list. The
+other 25: 15 run no fail-to-pass test natively, 8 do not build, 2 give a different list.
+
+- **A score here is not a leaderboard score**: the tasks are the same; the agent, the time limit and the
+  selection (the 35 easiest to build) are not.
+- **The issues can be inside a model's training data**: check its cutoff.
+- **Five tasks need more than their issue gives**: a class name (sqlglot-7479), an error message (hats-648), a
+  behaviour the issue never mentions (eodag-2176) or a choice it leaves open (pygraphistry-1277,
+  schemathesis-4087). Only the 14 tasks the baseline missed have been read for this.
+- **Baseline**: the [fast setup](../../sprint/README.md) solved 21 of 35 (95% interval 44–74%) in 131 attempt-min,
+  with no attempt at the time limit
+  ([result](../../results/sprint/gsqxxs-swift-rebench-stack2/bugfix.json)).
+
+The task file holds commit ids that `rebench.py convert` creates in the local clones (SWE-rebench gives patches,
+`build.py` needs a commit; the ids are the same on any machine). Run it once before building:
+
+```sh
+python3 -I bench/bugfix/rebench.py convert --split 2026_03 --cache .local/bugfix --out .local/bugfix/rebench/candidates.json
+python3 -I bench/bugfix/build.py --cache .local/bugfix --tasks bench/bugfix/tasks-rebench.json
+```
+
+## Grading
+
+As in SWE-bench: with the hidden tests in place, a task is **resolved** when every *fail-to-pass* test passes
+(tests the template fails and the upstream fix passes) and no *pass-to-pass* test breaks. `build.py` computes
+both lists and rejects a task with no fail-to-pass test. Hand-written prompts give exact expected outputs where
+the hidden tests check exact strings.
+
+## Run
+
+```sh
+python3 -I bench/bugfix/build.py --cache .local/bugfix [--tasks bench/bugfix/tasks-hard.json]   # needs uv, git
+python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
+  --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4] [--tasks bench/bugfix/tasks-hard.json]
+```
+
+- One attempt per task per run, single turn, 15 min limit, fresh workspace each time. `run.py` resumes if
+  interrupted.
+- `--jobs N` runs N attempts at once against the same server. Each attempt then decodes more slowly, so compare
+  models only at the same `--jobs`.
+- Results: `results/bugfix/LABEL.json` with the pass rate, its 95% interval (Wilson), and per-attempt time, tool
+  calls and tokens. Transcripts stay in `--private-out`.
+- Each attempt leaves a folder under `--private-out` (default `$TMPDIR/agent-sandbox/bugfix`): the transcript,
+  `agent.patch`, `grade.json` and a copy of the project. `--clear-ws` deletes each copy once it is graded;
+  [`clear.py`](clear.py) (`make clear-attempts`) does it afterwards.
+- [`tooltime.py`](tooltime.py) `LABEL`: where the attempts' time went, from the pi transcripts.
+- [`../../sprint/run_bugfix.sh`](../../sprint/run_bugfix.sh) starts the server and runs the suite in one command;
+  [`../../sprint/frontier.sh`](../../sprint/frontier.sh) runs the same tasks through Claude Code on a cloud model.
+
+## Limits
+
+- Python only, one harness per run (pi by default).
+- Three runs of 21 tasks give a margin of about ±12 points on the pass rate.
+- Grading waits up to 20 minutes for a task's tests (`PYTEST_TIMEOUT` in [`common.py`](common.py)).
+- Some hard-set prompts name an internal API because the hidden tests call it, and one task has a shortcut the
+  tests cannot catch (networkx-8938 passes with a brute-force search).

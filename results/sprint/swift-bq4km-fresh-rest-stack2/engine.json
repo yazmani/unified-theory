@@ -1,0 +1,22 @@
+{
+ "label": "sprint-swift-bq4km-fresh-rest-stack2",
+ "requests": 1823,
+ "generated_tokens": 586941,
+ "decode_peak_tps": 388.3,
+ "decode_median_tps": 88.6,
+ "decode_weighted_tps": 92.6,
+ "decode_share_over_100": 0.39,
+ "prefill_peak_tps": 2784,
+ "prefill_mean_tps": 797,
+ "prefill_mean_tps_2k_plus": 1449,
+ "prefix_cache_hit": 0.979,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.9,
+ "largest_prompt": {
+  "input": 84473,
+  "cached": 84384,
+  "ttft_s": 0.1,
+  "decode_tps": 82.0
+ },
+ "accept_tokens_per_cycle": 4.28
+}

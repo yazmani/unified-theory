@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprint run</title>
+<link rel="icon" href="data:,">
+<style>
+  /* One flat sheet, like a timing sheet: rules and scale carry the hierarchy, not boxes. Series colours are the
+     data-viz reference palette, slots 1-4 in fixed order, checked against both sheets. Fonts are the system's. */
+  :root {
+    color-scheme: light;
+    --sheet: #f7f8fa; --raise: #ffffff; --ink: #11161d; --ink2: #5b6470;
+    --rule: #dfe3e8; --rule2: #b9c0c9; --faint: #e9ecf0;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;
+    --display: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+    --text: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --sheet: #12161c; --raise: #1b2129; --ink: #e9edf2; --ink2: #96a0ad;
+      --rule: #272e38; --rule2: #444e5b; --faint: #1d232c;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--sheet); color: var(--ink); font: 15px/1.5 var(--text); font-variant-numeric: tabular-nums; }
+  main { max-width: 1160px; margin: 0 auto; padding: 26px 20px 56px; }
+  h1, h2, p, dl, dd { margin: 0; }
+  .muted { color: var(--ink2); }
+  .key { display: inline-block; width: 14px; height: 0; border-top: 2px solid; flex: none; vertical-align: middle; }
+
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px;
+    padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+  h1 { font: 600 .95rem/1.4 var(--mono); overflow-wrap: anywhere; }
+  #state { font-weight: 600; white-space: nowrap; }
+  #state .dot { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; }
+  #state .dot.square { border-radius: 2px; }
+  #state.running .dot { animation: live 1.8s ease-in-out infinite; }
+  @keyframes live { 50% { opacity: .3; } }
+  #notes { flex-basis: 100%; color: var(--ink2); font: .78rem/1.5 var(--mono); overflow-wrap: anywhere; }
+
+  /* the race: score on the left, the solved line of each run on the right */
+  .race { display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); gap: 8px 36px; padding: 26px 0 8px; }
+  .score { display: flex; flex-direction: column; justify-content: center; }
+  .score .big { font: 700 7.5rem/.88 var(--display); letter-spacing: -.02em; }
+  .score .unit { font-size: 1.3rem; font-weight: 650; margin-top: 10px; }
+  .score .pace { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); font-weight: 600; }
+  .score .then { color: var(--ink2); font-size: .87rem; }
+  @media (max-width: 760px) {
+    .race { grid-template-columns: 1fr; }
+    .score .big { font-size: 5.5rem; }
+  }
+
+  h2 { font-size: .95rem; font-weight: 650; }
+  .sub, .note { color: var(--ink2); font-size: .82rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 6px 0 0; padding: 0; font-size: .82rem; }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+  .plot { position: relative; margin-top: 6px; }
+  .plot svg { display: block; touch-action: pan-y; }
+  .grid { stroke: var(--rule); } .axis { stroke: var(--rule2); } .hair { stroke: var(--rule2); }
+  .tick { fill: var(--ink2); font-size: 11px; } .end { fill: var(--ink); font-size: 11.5px; font-weight: 600; }
+  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .area { opacity: .1; }
+  .dot-end { stroke: var(--sheet); stroke-width: 2; }
+  .intro .line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1s ease-out forwards; }
+  .intro .area, .intro .dot-end, .intro .end { opacity: 0; animation: show .4s ease-out .8s forwards; }
+  .intro .area { animation-name: show-area; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes show { to { opacity: 1; } }
+  @keyframes show-area { to { opacity: .1; } }
+  @media (prefers-reduced-motion: reduce) {
+    #state.running .dot, .intro .line, .intro .area, .intro .dot-end, .intro .end { animation: none; }
+    .intro .line { stroke-dasharray: none; } .intro .dot-end, .intro .end { opacity: 1; } .intro .area { opacity: .1; }
+  }
+  .empty { color: var(--ink2); padding: 56px 0; text-align: center; }
+  .tip { position: absolute; z-index: 2; top: 8px; pointer-events: none; background: var(--raise); border: 1px solid var(--rule);
+    border-radius: 6px; padding: 6px 10px; font-size: .82rem; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .16); }
+  .tip[hidden] { display: none; }
+  .tip .head { color: var(--ink2); } .tip .row { display: flex; align-items: center; gap: 6px; }
+  .tip .row span:last-child { color: var(--ink2); }
+
+  /* the lanes: one mark a task, one lane a run, so the same task lines up down the page */
+  .lanes { position: relative; padding: 10px 0 4px; }
+  .lane { display: grid; grid-template-columns: 5.5rem repeat(var(--n), minmax(0, 1fr)); gap: 3px; align-items: center; margin-top: 3px; }
+  .lane .who { display: flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; overflow: hidden; white-space: nowrap; }
+  .mark { display: grid; place-items: center; height: 30px; border-radius: 4px; font: 700 13px/1 var(--text); outline-offset: 2px; }
+  .lane .mark { overflow: hidden; font-size: clamp(9px, 2.6vw, 13px); }
+  .mark.solved { background: var(--good); color: #fff; }
+  .mark.cap { background: var(--warn); color: #0b0b0b; }
+  .mark.failed { box-shadow: inset 0 0 0 1.5px var(--rule2); color: var(--ink2); }
+  .mark.mixed { box-shadow: inset 0 0 0 2px var(--good); font-size: 10px; }
+  .mark.none { background: var(--faint); }
+  .mark.mini { display: inline-grid; width: 18px; height: 18px; border-radius: 3px; font-size: 10px; vertical-align: middle; position: relative; top: -1px; margin-right: 8px; }
+  .lanes .legend { margin-top: 10px; color: var(--ink2); }
+  .lanes .legend .mark.mini { margin-right: 0; }
+  #open { margin-top: 8px; font-size: .87rem; color: var(--ink2); }
+  #open b { color: var(--ink); font-weight: 600; }
+  .flag { color: var(--ink); font-weight: 600; }
+
+  /* readouts: figures on the sheet, split by rules */
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 22px;
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .readouts > div { padding: 14px 18px 14px 0; }
+  .readouts > div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
+  .readouts dt { color: var(--ink2); font-size: .82rem; }
+  .readouts .value { font: 700 2.1rem/1.15 var(--display); }
+  .readouts .other { display: flex; align-items: center; gap: 6px; color: var(--ink2); font-size: .82rem; }
+  @media (max-width: 760px) { .readouts > div + div { padding-left: 0; border-left: 0; } }
+
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 28px 32px; margin-top: 26px; }
+  .chart { min-width: 0; }
+
+  section { margin-top: 34px; }
+  .scroll { overflow-x: auto; margin-top: 8px; border-top: 2px solid var(--ink); }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px 20px 8px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  thead th { color: var(--ink2); font-weight: 600; font-size: .82rem; }
+  tbody th { font: 500 .85rem var(--mono); }
+  tbody tr:hover > * { background: var(--faint); }
+  td.num, th.num { text-align: right; }
+  .gained::before { content: "▲ "; color: var(--good); } .lost::before { content: "▼ "; color: var(--crit); }
+  footer { margin-top: 22px; color: var(--ink2); font-size: .82rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="label">Sprint run</h1>
+    <p id="state" role="status">Loading the run</p>
+    <p id="notes"></p>
+  </header>
+
+  <div class="race">
+    <div class="score">
+      <div class="big" id="solved">–</div>
+      <div class="unit">solved</div>
+      <div class="muted" id="graded"></div>
+      <div class="pace" id="pace" hidden></div>
+      <div class="then" id="then"></div>
+    </div>
+    <article class="chart" id="race-chart">
+      <h2>Solved tasks, by minute of the run</h2>
+      <ul class="legend"></ul>
+      <div class="plot"></div>
+      <p class="note"></p>
+    </article>
+  </div>
+
+  <div class="lanes" id="lanes"></div>
+  <p id="open"></p>
+
+  <dl class="readouts" id="readouts"></dl>
+  <div class="charts" id="charts"></div>
+
+  <section>
+    <h2>Every task</h2>
+    <div class="scroll"><table id="tasks"></table></div>
+  </section>
+  <footer>Read again every 5 seconds. Minutes count from the run's first model request.</footer>
+</main>
+<script>
+const SVG = 'http://www.w3.org/2000/svg';
+const $ = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'text' ? e.textContent = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null));
+  return e;
+};
+const S = (tag, attrs = {}, text) => {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+};
+const id = name => document.getElementById(name);
+const SLOTS = ['--s1', '--s2', '--s3', '--s4'];
+const num = v => v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('en');
+const whole = v => v == null ? '–' : String(Math.round(v));
+const thousands = v => v >= 1000 ? num(v / 1000) + 'K' : String(v);
+const key = slot => $('span', {class: 'key', style: `border-color: var(${slot})`});
+
+const RACE = {key: 'solved_line', title: 'Solved tasks', unit: '', step: true, whole: true, height: 270, area: true};
+const CHARTS = [
+  {key: 'speed_line', title: 'Stream speed', sub: 'Tokens per second while an answer streams', unit: ' tok/s'},
+  {key: 'tokens_line', title: 'Output tokens', sub: 'Thousands written so far', unit: 'K'},
+  {key: 'swap_line', title: 'Swap in use', sub: 'GB, one reading a minute', unit: ' GB', zero: false},
+];
+
+function niceStep(raw, wholeOnly) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  return wholeOnly ? Math.max(1, Math.round(step)) : step;
+}
+
+function valueAt(pts, x, step) {
+  if (step) { let y = null; for (const p of pts) if (p[0] <= x) y = p[1]; return y; }
+  let best = null, gap = 0.51;
+  for (const p of pts) if (p[1] != null && Math.abs(p[0] - x) < gap) { gap = Math.abs(p[0] - x); best = p[1]; }
+  return best;
+}
+
+function draw(card, def, series, xmax) {
+  const plot = card.querySelector('.plot');
+  const W = Math.max(280, plot.clientWidth), H = def.height || 190, m = {l: 38, r: 78, t: 12, b: 26};
+  const all = series.flatMap(s => s.pts.filter(p => p[1] != null).map(p => p[1]));
+  plot.replaceChildren();
+  if (!all.length) { plot.append($('p', {class: 'empty', text: 'Nothing to draw yet.'})); return; }
+  let lo = 0, hi = Math.max(...all);
+  if (def.zero === false) { lo = Math.min(...all); if (hi - lo < 1) { lo = Math.max(0, (hi + lo) / 2 - 0.5); hi = lo + 1; } }
+  const ys = niceStep((hi - lo) / 4 || 1, def.whole);
+  lo = Math.floor(lo / ys) * ys; hi = Math.max(lo + ys, Math.ceil(hi / ys - 1e-9) * ys);
+  const X = v => m.l + (W - m.l - m.r) * v / xmax, Y = v => H - m.b - (H - m.t - m.b) * (v - lo) / (hi - lo);
+  const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+    'aria-label': def.title + ': ' + series.map(s => `${s.name} ends at ${num(s.pts.filter(p => p[1] != null).at(-1)?.[1])}${def.unit}`).join(', ')});
+  for (let v = lo; v <= hi + 1e-9; v += ys) {
+    svg.append(S('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === lo ? 'axis' : 'grid'}));
+    svg.append(S('text', {x: m.l - 8, y: Y(v) + 4, class: 'tick', 'text-anchor': 'end'}, num(v)));
+  }
+  const xs = niceStep(xmax / (W < 420 ? 4 : 6), true);
+  for (let v = 0; v <= xmax + 1e-9; v += xs) svg.append(S('text', {x: X(v), y: H - 8, class: 'tick', 'text-anchor': 'middle'}, String(v)));
+  svg.append(S('text', {x: W - m.r + 14, y: H - 8, class: 'tick'}, 'min'));
+
+  const ends = [];
+  for (const s of [...series].reverse()) {   // the run itself is drawn last, on top
+    let d = '', pen = false, first = null, last = null;
+    for (const [x, y] of s.pts) {
+      if (y == null) { pen = false; continue; }
+      d += pen && def.step ? `H${X(x).toFixed(1)}V${Y(y).toFixed(1)}` : `${pen ? 'L' : 'M'}${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+      pen = true; first ??= [x, y]; last = [x, y];
+    }
+    if (def.area && s === series[0] && last)
+      svg.append(S('path', {d: `${d}V${Y(lo)}H${X(first[0]).toFixed(1)}Z`, class: 'area', fill: `var(${s.slot})`}));
+    svg.append(S('path', {d, class: 'line', stroke: `var(${s.slot})`, pathLength: 1}));
+    if (last) ends.push({s, x: X(last[0]), y: Y(last[1]), at: Y(last[1])});
+  }
+  ends.sort((a, b) => a.at - b.at);   // keep the end labels 14px apart
+  for (let i = 1; i < ends.length; i++) ends[i].at = Math.max(ends[i].at, ends[i - 1].at + 14);
+  for (let i = ends.length - 1, floor = H - m.b; i >= 0; i--, floor -= 14) ends[i].at = Math.min(ends[i].at, floor);
+  for (const e of ends) {
+    svg.append(S('circle', {cx: e.x, cy: e.y, r: 4.5, class: 'dot-end', fill: `var(${e.s.slot})`}));
+    svg.append(S('text', {x: e.x + 10, y: e.at + 4, class: 'end'}, e.s.name.length > 10 ? e.s.name.slice(0, 9) + '…' : e.s.name));
+  }
+
+  const hair = S('line', {class: 'hair', y1: m.t, y2: H - m.b, visibility: 'hidden'});
+  const tip = $('div', {class: 'tip', hidden: ''});
+  svg.append(hair);
+  plot.append(svg, tip);
+  const show = px => {
+    const x = Math.round(Math.max(0, Math.min(xmax, (px - m.l) / (W - m.l - m.r) * xmax)) * 2) / 2;
+    hair.setAttribute('x1', X(x)); hair.setAttribute('x2', X(x)); hair.setAttribute('visibility', 'visible');
+    tip.replaceChildren($('div', {class: 'head', text: `Minute ${x}`}), ...series.map(s => {
+      const y = valueAt(s.pts, x, def.step);
+      return $('div', {class: 'row'}, key(s.slot), $('strong', {text: y == null ? '–' : num(y) + def.unit}), $('span', {text: s.name}));
+    }));
+    tip.hidden = false;
+    const left = X(x) + 12 + tip.offsetWidth > W ? X(x) - 12 - tip.offsetWidth : X(x) + 12;
+    tip.style.left = Math.max(0, left) + 'px';
+  };
+  svg.addEventListener('pointermove', e => { card.hoverX = e.clientX - svg.getBoundingClientRect().left; show(card.hoverX); });
+  svg.addEventListener('pointerleave', () => { card.hoverX = null; tip.hidden = true; hair.setAttribute('visibility', 'hidden'); });
+  if (card.hoverX != null) show(card.hoverX);   // a refresh keeps the readout under the pointer
+}
+
+function charts(d) {
+  const runs = [d.run, ...d.vs], host = id('charts');
+  const xmax = Math.max(1, Math.ceil(Math.max(...runs.map(r => r.elapsed_min))));
+  const series = def => runs.map((r, j) => ({name: r.short, slot: SLOTS[j], pts: r[def.key]}));
+  const legend = def => runs.length > 1 ? series(def).map(s => $('li', {}, key(s.slot), $('span', {text: s.name}))) : [];
+  if (!host.children.length) for (const def of CHARTS)
+    host.append($('article', {class: 'chart'}, $('h2', {text: def.title}), $('p', {class: 'sub', text: def.sub}),
+      $('ul', {class: 'legend'}), $('div', {class: 'plot'})));
+  CHARTS.forEach((def, i) => {
+    host.children[i].querySelector('.legend').replaceChildren(...legend(def));
+    draw(host.children[i], def, series(def), xmax);
+  });
+  const race = id('race-chart'), untimed = runs.filter(r => r.done && !r.timed).map(r => r.short);
+  race.querySelector('.legend').replaceChildren(...legend(RACE));
+  race.querySelector('.note').textContent = untimed.length ? `No line for ${untimed.join(', ')}: its log does not give each attempt a time.` : '';
+  draw(race, RACE, series(RACE), xmax);
+}
+
+function score(d) {
+  const r = d.run, v = d.vs[0], live = r.state === 'running' || r.state === 'quiet';
+  id('solved').textContent = r.solved;
+  id('graded').textContent = r.expected ? `${r.done} of ${r.expected} attempts graded` : 'no attempt graded yet';
+  const pace = id('pace'), then = id('then');
+  pace.hidden = !v; then.textContent = '';
+  if (!v) return;
+  const had = live && v.timed ? valueAt(v.solved_line, r.elapsed_min, true) : v.solved, gap = r.solved - had;
+  pace.textContent = (gap ? `${Math.abs(gap)} ${gap > 0 ? 'ahead of' : 'behind'} ${v.short}` : `Level with ${v.short}`)
+    + (live && v.timed ? ' at this minute' : '');
+  then.textContent = live && v.timed ? `It had ${had} by minute ${num(r.elapsed_min)} and ended with ${v.solved} of ${v.done}.`
+    : `It ended with ${v.solved} of ${v.done} in ${num(v.elapsed_min)} min.`;
+}
+
+// one task's attempts as a mark: [class, glyph, words]
+function mark(tries) {
+  if (!tries || !tries.length) return ['none', '', 'not graded yet'];
+  const won = tries.filter(a => a.solved).length;
+  if (tries.length > 1) return won === tries.length ? ['solved', '✓', `solved ${won} of ${won}`]
+    : won ? ['mixed', `${won}/${tries.length}`, `solved ${won} of ${tries.length}`] : ['failed', '✕', `failed ${tries.length} of ${tries.length}`];
+  const a = tries[0];
+  return a.solved ? ['solved', '✓', 'solved'] : a.cap ? ['cap', '◷', 'at the time cap']
+    : ['failed', '✕', 'failed' + (a.tests ? `, ${a.tests} tests` : '') + (a.broke ? `, broke ${a.broke}` : '')];
+}
+const seconds = tries => (tries || []).map(a => a.wall_s == null ? '–' : Math.round(a.wall_s) + ' s').join(', ');
+const names = d => [...new Set([...Object.keys(d.run.tasks), ...d.vs.flatMap(v => Object.keys(v.tasks))])];
+
+function lanes(d) {
+  const host = id('lanes'), runs = [d.run, ...d.vs], all = names(d);
+  const tip = $('div', {class: 'tip', hidden: ''});
+  const lane = (r, j) => $('div', {class: 'lane', style: `--n: ${all.length}`},
+    $('div', {class: 'who'}, runs.length > 1 ? key(SLOTS[j]) : null, $('span', {text: runs.length > 1 ? r.short : 'Tasks'})),
+    ...all.map(t => {
+      const [cls, glyph, words] = mark(r.tasks[t]), time = seconds(r.tasks[t]);
+      const cell = $('span', {class: 'mark ' + cls, tabindex: 0, role: 'img', 'aria-label': `${t}, ${r.short}: ${words}`, text: glyph});
+      const show = () => {
+        tip.replaceChildren($('div', {class: 'head', text: t}), $('div', {}, $('strong', {text: words}), time ? ` in ${time}` : ''));
+        tip.hidden = false;
+        const box = host.getBoundingClientRect(), c = cell.getBoundingClientRect();
+        tip.style.left = Math.max(0, Math.min(box.width - tip.offsetWidth, c.left - box.left + c.width / 2 - tip.offsetWidth / 2)) + 'px';
+        tip.style.top = (c.top - box.top - tip.offsetHeight - 6) + 'px';
+      };
+      for (const ev of ['pointerenter', 'focus']) cell.addEventListener(ev, show);
+      for (const ev of ['pointerleave', 'blur']) cell.addEventListener(ev, () => { tip.hidden = true; });
+      return cell;
+    }));
+  const legend = $('ul', {class: 'legend'}, ...[['solved', '✓', 'solved'], ['failed', '✕', 'failed'], ['cap', '◷', 'at the time cap'], ['none', '', 'not graded yet']]
+    .map(([cls, glyph, words]) => $('li', {}, $('span', {class: `mark mini ${cls}`, text: glyph, 'aria-hidden': 'true'}), $('span', {text: words}))));
+  const shown = JSON.stringify(runs.map(r => [r.short, r.tasks]));   // rebuilt only on a new grade, so a hover survives a refresh
+  if (host.dataset.shown !== shown) { host.dataset.shown = shown; host.replaceChildren(...runs.map(lane), legend, tip); }
+
+  const r = d.run, open = id('open');
+  open.replaceChildren();
+  if (!r.open.length) return;
+  const calls = Object.values(r.tasks).flat().map(a => a.tool_calls).filter(n => n > 0).sort((a, b) => a - b);
+  const usual = calls.length >= 5 ? calls[calls.length >> 1] : null;   // the median graded attempt
+  open.append($('b', {text: `${r.open.length} in progress or being graded: `}));
+  r.open.forEach((s, i) => {
+    const late = s.min >= 0.8 * r.timeout_min, many = usual && s.requests >= 4 * usual;
+    open.append(i ? '; ' : '', `${num(s.min)} min, ${s.requests} request${s.requests === 1 ? '' : 's'}`,
+      late || many ? $('span', {class: 'flag', text: ' (' + [late ? 'close to the time cap' : '', many ? `${Math.round(s.requests / usual)} times the usual ${usual}` : '']
+        .filter(Boolean).join(', ') + ')'}) : '');
+  });
+}
+
+function readouts(d) {
+  const r = d.run;
+  const rows = [
+    ['Attempt minutes', num(r.attempt_min), r.done ? `${num(r.attempt_min / r.done)} an attempt` : 'summed over attempts', v => num(v.attempt_min)],
+    ['At the time cap', r.at_cap, `of ${num(r.timeout_min)} min an attempt`, v => v.at_cap],
+    ['Stream speed', whole(r.stream_tps), 'tok/s, median request', v => whole(v.stream_tps)],
+    ['Output tokens', thousands(r.out_tokens), `in ${r.requests.toLocaleString('en')} requests`, v => thousands(v.out_tokens)],
+    ['Wall minutes', num(r.elapsed_min), r.state === 'finished' ? 'start to last request' : 'so far', v => num(v.elapsed_min)],
+  ];
+  id('readouts').replaceChildren(...rows.map(([name, value, sub, other]) =>
+    $('div', {}, $('dt', {text: name}),
+      $('dd', {}, $('div', {class: 'value', text: String(value)}), $('div', {class: 'sub', text: sub}),
+        ...d.vs.map((v, j) => $('div', {class: 'other'}, key(SLOTS[j + 1]), $('span', {text: `${v.short}: ${other(v)}`})))))));
+}
+
+function result(tries) {
+  const [cls, glyph, words] = mark(tries);
+  return cls === 'none' ? $('td', {class: 'muted', text: words})
+    : $('td', {}, $('span', {class: `mark mini ${cls}`, text: glyph, 'aria-hidden': 'true'}), words);
+}
+
+function tasks(d) {
+  const r = d.run, one = d.vs.length === 1 ? d.vs[0] : null;
+  const won = tries => tries && tries.length ? tries.some(a => a.solved) : null;
+  const head = $('tr', {}, $('th', {scope: 'col', text: 'Task'}), $('th', {scope: 'col', text: d.vs.length ? r.short : 'Result'}),
+    $('th', {scope: 'col', class: 'num', text: 'Time'}), $('th', {scope: 'col', class: 'num', text: 'Tool calls'}),
+    ...d.vs.flatMap(v => [$('th', {scope: 'col', text: v.short}), $('th', {scope: 'col', class: 'num', text: 'Time'})]),
+    one ? $('th', {scope: 'col', text: 'Change'}) : null);
+  id('tasks').replaceChildren($('thead', {}, head), $('tbody', {}, ...names(d).map(t => {
+    const now = won(r.tasks[t]), was = one ? won(one.tasks[t]) : null;
+    const change = now == null || was == null || now === was ? '' : now ? 'gained' : 'lost';
+    return $('tr', {}, $('th', {scope: 'row', text: t}), result(r.tasks[t]),
+      $('td', {class: 'num', text: seconds(r.tasks[t])}),
+      $('td', {class: 'num', text: (r.tasks[t] || []).map(a => a.tool_calls ?? '–').join(', ')}),
+      ...d.vs.flatMap(v => [result(v.tasks[t]), $('td', {class: 'num', text: seconds(v.tasks[t])})]),
+      one ? $('td', {class: change, text: change}) : null);
+  })));
+}
+
+function header(d) {
+  const r = d.run;
+  const [shape, colour, text] = {
+    running: ['', 'var(--s1)', `Running, minute ${num(r.elapsed_min)}`],
+    quiet: ['', 'var(--warn)', `Quiet: no request or grade for ${num(r.quiet_min)} min`],
+    stopped: ['square', 'var(--crit)', `Stopped at ${r.done} of ${r.expected} attempts`],
+    finished: ['square', 'var(--good)', `Finished in ${num(r.elapsed_min)} min`],
+    waiting: ['', 'var(--warn)', 'Waiting for the first request'],
+  }[r.state];
+  document.title = `${r.solved} solved, ${r.label}`;
+  id('label').textContent = r.label;
+  id('state').className = r.state;
+  id('state').replaceChildren($('span', {class: 'dot ' + shape, style: `background: ${colour}`, 'aria-hidden': 'true'}), text);
+  id('notes').textContent = [r.started, r.notes].filter(Boolean).join(': ');
+}
+
+let latest = null;
+const render = () => { if (latest) { header(latest); score(latest); lanes(latest); readouts(latest); charts(latest); tasks(latest); } };
+async function refresh() {
+  try {
+    const first = !latest;
+    latest = await (await fetch('data.json', {cache: 'no-store'})).json();
+    if (first) {   // the lines draw themselves once, when the page opens
+      document.body.classList.add('intro');
+      setTimeout(() => document.body.classList.remove('intro'), 1400);
+    }
+    render();
+  } catch {
+    id('state').className = '';
+    id('state').replaceChildren($('span', {class: 'dot square', style: 'background: var(--crit)', 'aria-hidden': 'true'}),
+      'The dash script is not answering: these are the last numbers read.');
+  }
+}
+addEventListener('resize', render);
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

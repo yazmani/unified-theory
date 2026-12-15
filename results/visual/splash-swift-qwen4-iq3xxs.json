@@ -1,0 +1,397 @@
+{
+ "label": "splash-swift-qwen4-iq3xxs",
+ "model": "local",
+ "when": "2026-12-14",
+ "notes": "Splash 1.8.1, DFlash2 drafter, thinking budget 8192, the server's default sampling, 3 requests at once",
+ "summary": {
+  "tasks": 12,
+  "score": 0.983,
+  "perfect": 9,
+  "checks_passed": 205,
+  "checks": 209,
+  "families": {
+   "svg": 1.0,
+   "3d": 0.955,
+   "simulation": 1.0,
+   "shader": 0.964,
+   "design": 0.976,
+   "game": 1.0
+  }
+ },
+ "tasks": {
+  "svg-heron-unicycle": {
+   "family": "svg",
+   "passed": 16,
+   "total": 16,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 9684,
+    "nodes": 132,
+    "svg_shapes": 71,
+    "paints": 36,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 183,
+     "dominant": 0.0842,
+     "mean": 0.4439,
+     "top": 0.367,
+     "bottom": 0.4711,
+     "warm": 0.0245,
+     "hues": 5,
+     "diff": 0
+    }
+   },
+   "seconds": 82.3,
+   "output_tokens": 9421,
+   "finish": "stop"
+  },
+  "svg-pencil-exploded": {
+   "family": "svg",
+   "passed": 15,
+   "total": 15,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 6775,
+    "nodes": 82,
+    "svg_shapes": 37,
+    "paints": 16,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 82,
+     "dominant": 0.9264,
+     "mean": 0.9254,
+     "top": 0.9347,
+     "bottom": 0.942,
+     "warm": 0.0418,
+     "hues": 2,
+     "diff": 0
+    }
+   },
+   "seconds": 35.2,
+   "output_tokens": 4787,
+   "finish": "stop"
+  },
+  "3d-lighthouse": {
+   "family": "3d",
+   "passed": 19,
+   "total": 19,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 8523,
+    "nodes": 12,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "meshes": 22,
+    "triangles": 28620,
+    "lights": 4,
+    "lamps": 2,
+    "shadowLights": 1,
+    "casters": 18,
+    "receivers": 3,
+    "materials": 9,
+    "console_errors": 0,
+    "image": {
+     "colors": 25,
+     "dominant": 0.578,
+     "mean": 0.0442,
+     "top": 0.0468,
+     "bottom": 0.0432,
+     "warm": 0.0018,
+     "hues": 1,
+     "diff": 0.1528
+    }
+   },
+   "seconds": 69.0,
+   "output_tokens": 7386,
+   "finish": "stop"
+  },
+  "3d-desk-lamp": {
+   "family": "3d",
+   "passed": 20,
+   "total": 22,
+   "failed": [
+    "lights_the_desk",
+    "pool_of_light"
+   ],
+   "why": {
+    "lights_the_desk": "the light does not point down",
+    "pool_of_light": "0.2% of the picture is warm and bright"
+   },
+   "metrics": {
+    "source_chars": 11568,
+    "nodes": 18,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "meshes": 25,
+    "triangles": 6900,
+    "lights": 4,
+    "lamps": 1,
+    "shadowLights": 1,
+    "casters": 19,
+    "receivers": 11,
+    "materials": 11,
+    "console_errors": 0,
+    "image": {
+     "colors": 43,
+     "dominant": 0.5204,
+     "mean": 0.0248,
+     "top": 0.051,
+     "bottom": 0.0031,
+     "warm": 0.0022,
+     "hues": 3,
+     "diff": 0
+    }
+   },
+   "seconds": 120.2,
+   "output_tokens": 12366,
+   "finish": "stop"
+  },
+  "sim-hexagon": {
+   "family": "simulation",
+   "passed": 16,
+   "total": 16,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 8034,
+    "nodes": 10,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 132,
+     "dominant": 0.4567,
+     "mean": 0.0923,
+     "top": 0.0831,
+     "bottom": 0.0982,
+     "warm": 0.0025,
+     "hues": 8,
+     "diff": 0.0162
+    }
+   },
+   "seconds": 70.8,
+   "output_tokens": 8949,
+   "finish": "stop"
+  },
+  "sim-orrery": {
+   "family": "simulation",
+   "passed": 18,
+   "total": 18,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 8472,
+    "nodes": 16,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 74,
+     "dominant": 0.9445,
+     "mean": 0.0341,
+     "top": 0.031,
+     "bottom": 0.0339,
+     "warm": 0.0009,
+     "hues": 5,
+     "diff": 0.0088
+    }
+   },
+   "seconds": 37.2,
+   "output_tokens": 4814,
+   "finish": "stop"
+  },
+  "shader-ocean": {
+   "family": "shader",
+   "passed": 13,
+   "total": 14,
+   "failed": [
+    "sky_grades"
+   ],
+   "why": {
+    "sky_grades": "the sky is not blue overhead and warmer at the horizon"
+   },
+   "metrics": {
+    "source_chars": 5489,
+    "nodes": 10,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 92,
+     "dominant": 0.1439,
+     "mean": 0.308,
+     "top": 0.3554,
+     "bottom": 0.0957,
+     "warm": 0.2513,
+     "hues": 2,
+     "diff": 0.3462
+    }
+   },
+   "seconds": 95.4,
+   "output_tokens": 9039,
+   "finish": "stop"
+  },
+  "shader-raymarch": {
+   "family": "shader",
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 7789,
+    "nodes": 10,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 100,
+     "dominant": 0.1771,
+     "mean": 0.5404,
+     "top": 0.574,
+     "bottom": 0.5348,
+     "warm": 0.0081,
+     "hues": 3,
+     "diff": 0.5301
+    }
+   },
+   "seconds": 62.4,
+   "output_tokens": 6686,
+   "finish": "stop"
+  },
+  "ui-landing": {
+   "family": "design",
+   "passed": 20,
+   "total": 21,
+   "failed": [
+    "contrast_dark"
+   ],
+   "why": {
+    "contrast_dark": "5 texts below AA: div at 1.3, a at 1.3, a at 1.3"
+   },
+   "metrics": {
+    "source_chars": 12964,
+    "nodes": 117,
+    "svg_shapes": 18,
+    "paints": 6,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 85,
+     "dominant": 0.8173,
+     "mean": 0.8838,
+     "top": 0.7562,
+     "bottom": 0.9603,
+     "warm": 0.0047,
+     "hues": 2,
+     "diff": 0
+    }
+   },
+   "seconds": 34.1,
+   "output_tokens": 4870,
+   "finish": "stop"
+  },
+  "ui-dashboard": {
+   "family": "design",
+   "passed": 19,
+   "total": 19,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 15342,
+    "nodes": 148,
+    "svg_shapes": 35,
+    "paints": 5,
+    "canvases": 0,
+    "console_errors": 0,
+    "image": {
+     "colors": 59,
+     "dominant": 0.896,
+     "mean": 0.9596,
+     "top": 0.9585,
+     "bottom": 0.979,
+     "warm": 0,
+     "hues": 1,
+     "diff": 0
+    }
+   },
+   "seconds": 55.6,
+   "output_tokens": 7091,
+   "finish": "stop"
+  },
+  "game-dodge": {
+   "family": "game",
+   "passed": 15,
+   "total": 15,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 10915,
+    "nodes": 10,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "console_errors": 0,
+    "image": {
+     "colors": 66,
+     "dominant": 0.281,
+     "mean": 0.2999,
+     "top": 0.2298,
+     "bottom": 0.384,
+     "warm": 0.0004,
+     "hues": 3,
+     "diff": 0.0123
+    }
+   },
+   "seconds": 33.4,
+   "output_tokens": 4663,
+   "finish": "stop"
+  },
+  "game-runner-3d": {
+   "family": "game",
+   "passed": 17,
+   "total": 17,
+   "failed": [],
+   "why": {},
+   "metrics": {
+    "source_chars": 8712,
+    "nodes": 16,
+    "svg_shapes": 0,
+    "paints": 0,
+    "canvases": 1,
+    "meshes": 4,
+    "triangles": 616,
+    "lights": 2,
+    "lamps": 0,
+    "shadowLights": 1,
+    "casters": 2,
+    "receivers": 2,
+    "materials": 4,
+    "console_errors": 0,
+    "image": {
+     "colors": 61,
+     "dominant": 0.4255,
+     "mean": 0.1176,
+     "top": 0.0793,
+     "bottom": 0.1535,
+     "warm": 0.0006,
+     "hues": 2,
+     "diff": 0.0049
+    }
+   },
+   "seconds": 51.3,
+   "output_tokens": 6338,
+   "finish": "stop"
+  }
+ }
+}

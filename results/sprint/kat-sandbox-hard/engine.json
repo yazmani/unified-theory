@@ -1,0 +1,22 @@
+{
+ "label": "sprint-kat-sandbox-hard",
+ "requests": 1508,
+ "generated_tokens": 828667,
+ "decode_peak_tps": 411.0,
+ "decode_median_tps": 180.2,
+ "decode_weighted_tps": 178.3,
+ "decode_share_over_100": 1.0,
+ "prefill_peak_tps": 3744,
+ "prefill_mean_tps": 1809,
+ "prefill_mean_tps_2k_plus": 2595,
+ "prefix_cache_hit": 0.987,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.0,
+ "largest_prompt": {
+  "input": 114901,
+  "cached": 114080,
+  "ttft_s": 0.9,
+  "decode_tps": 179.3
+ },
+ "accept_tokens_per_cycle": 5.94
+}

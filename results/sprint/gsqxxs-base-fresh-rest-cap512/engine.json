@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-base-fresh-rest-cap512",
+ "requests": 3040,
+ "generated_tokens": 1139058,
+ "decode_peak_tps": 492.2,
+ "decode_median_tps": 94.6,
+ "decode_weighted_tps": 99.7,
+ "decode_share_over_100": 0.44,
+ "prefill_peak_tps": 2827,
+ "prefill_mean_tps": 923,
+ "prefill_mean_tps_2k_plus": 1390,
+ "prefix_cache_hit": 0.985,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.9,
+ "largest_prompt": {
+  "input": 114469,
+  "cached": 113440,
+  "ttft_s": 0.5,
+  "decode_tps": 70.0
+ },
+ "accept_tokens_per_cycle": 4.22
+}

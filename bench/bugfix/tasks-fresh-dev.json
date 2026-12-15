@@ -1,0 +1,267 @@
+[
+ {
+  "id": "sqlglot-9597",
+  "repo": "tobymao/sqlglot",
+  "pr": 9597,
+  "merged": "2026-12-11",
+  "fix": "54a47ba08b7e08dafb3cf9107020653a69e58a18",
+  "prompt": "fix(presto): preserve comments when folding sign on quoted interval amount\n\n### Summary\nWhen parsing a signed quoted interval amount in Presto/Trino (for example `INTERVAL -'6' /* comment */ DAY`), folding the sign into the quoted literal silently discards comments—including `sqlglot.meta` annotations—attached to the amount expression.\n\n### Triggering PR/Commit\n- Triggering PR: #9443 (`fix(presto): fold the sign before a quoted interval amount`)\n- Verified reproducing on upstream `HEAD`: `a431784ae62c236dc1266bcf59528f4880b25e8e`\n\n### Minimal Reproduction\n```python\nfrom sqlglot import parse_one\n\ninterval = parse_one(\n    \"INTERVAL -'6' /* sqlglot.meta interval_audited */ DAY\",\n    read=\"trino\",\n)\n\nassert any(\n    \"sqlglot.meta interval_audited\" in comment\n    for node in interval.walk()\n    for comment in (node.comments or ())\n)\n```\n\n### Expected vs Actual\n- **Expected:** Comments and `sqlglot.meta` annotations attached to the quoted interval amount are preserved on the resulting AST node.\n- **Actual:** Folding the `Neg` / sign node into a new `Literal` drops the attached comments, causing the assertion above to fail.\n\n### Environment\n- Repository: `tobymao/sqlglot`\n- Upstream commit: `a431784ae62c236dc1266bcf59528f4880b25e8e`\n- Dialect: `trino` / `presto`\n\n## Suggested Fix\nIn the Presto parser's interval parsing logic introduced in PR #9443, when folding a unary sign (`Neg` / sign operator) into a new `exp.Literal` for a quoted interval amount, preserve any `comments` from both the folded sign node and the inner quoted literal onto the newly constructed `exp.Literal` (e.g., copying/combining `node.comments` and `node.this.comments` onto the folded literal before returning it), and add a unit test verifying comment/annotation retention.",
+  "issues": [
+   9578
+  ],
+  "auto_deps": true,
+  "install": [
+   "duckdb",
+   "pandas"
+  ]
+ },
+ {
+  "id": "astroid-3532",
+  "repo": "pylint-dev/astroid",
+  "pr": 3532,
+  "merged": "2026-12-10",
+  "fix": "a0c90b4c3c643b3c7c45f5e4af075219c2a54915",
+  "prompt": "Unable to infer ``contextlib.AsyncExitStack``\n\n### Steps to reproduce\r\n\r\nSee https://github.com/PyCQA/pylint/issues/5337. \r\nThe test I added is analoguous to the existing test for ``contextlib.ExitStack``:\r\n\r\n```python\r\n# this test works fine\r\ndef test_suppress_in_exit_stack():\r\n    \"\"\"Regression test for issue #4654 (false positive)\"\"\"\r\n    with contextlib.ExitStack() as stack:\r\n        _ = stack.enter_context(\r\n            open(\"/sys/firmware/devicetree/base/hwid,location\", \"r\", encoding=\"utf-8\")\r\n        )  # must not trigger\r\n\r\n# in this test ``stack.enter_async_context`` is uninferable\r\nasync def test_suppress_in_aysnc_exit_stack():\r\n    \"\"\"Regression test for issue #5337 (false positive)\"\"\"\r\n    async with contextlib.AsyncExitStack() as stack:\r\n        _ = stack.enter_async_context(\r\n            open(\"/sys/firmware/devicetree/base/hwid,location\", \"r\", encoding=\"utf-8\")\r\n        )  # must not trigger\r\n```\r\n\r\n### Current behavior\r\nhttps://github.com/PyCQA/pylint/blob/2e7b2c20cb08e739dfcc83c8ae1508a96ee8e04d/pylint/checkers/refactoring/refactoring_checker.py#L151\r\nreturns ``Uninferable``\r\n\r\n### Expected behavior\r\nCorrect inference as bound method ``enter_async_context``.\r\n\r\n### `python -c \"from astroid import __pkginfo__; print(__pkginfo__.version)\"` output\r\n2.8.6-dev0 (current main branch https://github.com/PyCQA/astroid/commit/b07eb62466ae54bb0209d9253b7018a5d4c764e2)",
+  "issues": [
+   1256
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "pylint-11947",
+  "repo": "pylint-dev/pylint",
+  "pr": 11947,
+  "merged": "2026-12-09",
+  "fix": "3862bef8868ec7ce897aa8d4eb7bff16ebeccfe5",
+  "prompt": "Uncaught InferenceError when checking for protected attribute access\n\n### Bug description\n\n```python\n# Code from a local fuzzing run\n\nobject.x, _ = foo\n\nclass C:\n    x = object._a\n```\n\n### Configuration\n\n```ini\n\n```\n\n### Command used\n\n```shell\npylint crash.py\n```\n\n### Pylint output\n\n```python\nTraceback (most recent call last):\n  File \"pylint/pylint/utils/ast_walker.py\", line 87, in walk\n    callback(astroid)\n    ~~~~~~~~^^^^^^^^^\n  File \"pylint/pylint/checkers/classes/class_checker.py\", line 1984, in visit_attribute\n    self._check_protected_attribute_access(node)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"pylint/pylint/checkers/classes/class_checker.py\", line 2270, in _check_protected_attribute_access\n    ) if _is_attribute_property(name, klass):\n         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n  File \"pylint/pylint/checkers/classes/class_checker.py\", line 616, in _is_attribute_property\n    attributes = klass.getattr(name)\n  File \"astroid/astroid/nodes/scoped_nodes/scoped_nodes.py\", line 2400, in getattr\n    values += self._metaclass_lookup_attribute(name, context)\n              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^\n  File \"astroid/astroid/nodes/scoped_nodes/scoped_nodes.py\", line 2429, in _metaclass_lookup_attribute\n    attrs.update(cls_attributes)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"astroid/astroid/nodes/scoped_nodes/scoped_nodes.py\", line 2440, in _get_attribute_from_metaclass\n    for attr in bases._infer_stmts(attrs, context, frame=cls):\n                ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"astroid/astroid/bases.py\", line 222, in _infer_stmts\n    raise InferenceError(\n    ...<4 lines>...\n    )\nastroid.exceptions.InferenceError: Inference failed for all members of [<AssignAttr.x l.1 at 0x7fe5d87b1d30>].\n```\n\n### Expected behavior\n\nNo crash\n\n### Pylint version\n\n```shell\npylint f387929aa\nastroid dd15c6e4\nPython 3.14.10\n```\n\n### OS / Environment\n\nArch Linux\n\n### Additional dependencies\n\n```python\n\n```",
+  "issues": [
+   11946
+  ],
+  "auto_deps": true,
+  "targets": [
+   "tests/test_functional.py"
+  ]
+ },
+ {
+  "id": "anyio-1460",
+  "repo": "agronholm/anyio",
+  "pr": 1460,
+  "merged": "2026-12-02",
+  "fix": "f94ec6b176929a5b3e4e5cc85cc394e62ba5d700",
+  "prompt": "to_thread.run_sync() on asyncio leaves a reference cycle when the function raises\n\n### Things to check first\n\n- [x] I have searched the existing issues and didn't find my bug already reported there\n- [x] I have checked that my bug is still present in the latest release\n\n### AnyIO version\n\n4.16.0 (also present on master, b8eb6ef)\n\n### Python version\n\n3.14.6\n\n### What happened?\n\nWhen the function passed to `to_thread.run_sync()` raises, the re-raised exception is caught in a reference cycle on the asyncio backend. The locals of the worker function, and of every frame in the exception's traceback, stay alive until the cyclic garbage collector runs instead of being freed by reference counting.\n\nOn 4.16.0 the cycle is:\n\n```\nexception -> traceback -> run_sync_in_worker_thread frame -> local `future` -> exception\n```\n\nOn master, after #1406, it moved to the worker thread:\n\n```\nexception -> traceback -> WorkerThread._run_job frame -> locals `exception`, `future`, `item` -> exception\n```\n\nI expected the exception and the objects its frames refer to to be freed as soon as the caller drops the exception, as they are on the success path since #887.\n\nWe hit this in a FastAPI service, where every sync (`def`) endpoint runs through `to_thread.run_sync()`. A rejected request carrying a ~1,000-row spreadsheet kept about 520k objects (280 MB) per process alive until the next full collection.\n\nThis is the same class of bug as #806, #809 and the open #1419. A PR follows.\n\n### How can we reproduce the bug?\n\n```python\nimport gc\n\nimport anyio\nimport anyio.to_thread\n\ndef failing_sync_function() -> None:\n    large_payload = [[f\"cell {row}-{column}\" for column in range(120)] for row in range(986)]\n    raise ValueError(f\"rejected ({len(large_payload)} rows)\")\n\nasync def call_once() -> None:\n    try:\n        await anyio.to_thread.run_sync(failing_sync_function)\n    except ValueError:\n        pass\n\nasync def main() -> None:\n    await call_once()\n    gc.collect()\n    gc.disable()\n    await call_once()\n    print(\"unreachable after one failing to_thread.run_sync():\", gc.collect())\n\nanyio.run(main)\n```\n\n| anyio | unreachable objects |\n|---|---|\n| 4.14.2 | 1004 |\n| 4.16.0 | 1004 |\n| master (b8eb6ef) | 1006 |\n\nThe expected result is close to 0. The objects are the payload rows held by `failing_sync_function()`'s frame.\n\nThe trio backend shows a similar cycle, but it comes from trio itself (`trio.to_thread.run_sync()` keeps the `outcome.Error` in a local while `unwrap()` re-raises it). Plain trio code without AnyIO reproduces it, so I'll report that to trio separately.",
+  "issues": [
+   1459
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "moto-10661",
+  "repo": "getmoto/moto",
+  "pr": 10661,
+  "merged": "2026-12-06",
+  "fix": "7d5552cf846b0da932b1bf4f4b1c9d945d775694",
+  "prompt": "S3: IAM authorization checks the operation name instead of the IAM action in 5.2.6 (HeadObject, ListObjectsV2, CreateMultipartUpload denied)\n\nWith `enable_iam_authentication()`, moto 5.2.6 checks some S3 requests against the wrong IAM action. For example, `head_object` is checked against `s3:HeadObject`, an action that doesn't exist in AWS. AWS checks it against `s3:GetObject`. As a result, a policy that works in AWS and in moto 5.2.5 gets `AccessDenied` in 5.2.6.\n\nThe operations I tried, with a policy that allows `s3:GetObject`, `s3:PutObject` and `s3:ListBucket`:\n\n| Operation | IAM action in AWS ([docs][s3-perms]) | 5.2.5 | 5.2.6 and master (16719934) |\n|---|---|---|---|\n| `put_object` | `s3:PutObject` | OK | OK |\n| `get_object` | `s3:GetObject` | OK | OK |\n| `head_object` | `s3:GetObject` | OK | AccessDenied |\n| `list_objects_v2` | `s3:ListBucket` | OK | AccessDenied |\n| `create_multipart_upload` | `s3:PutObject` | OK | AccessDenied |\n\nThe IAM action for each operation comes from the AWS docs: [Required permissions for Amazon S3 API operations][s3-perms] and the [Service Authorization Reference for Amazon S3][s3-authz]. Neither lists an `s3:HeadObject` action.\n\nOperations whose name matches the IAM action keep working. The others probably all fail the same way.\n\n### Repro\n\n```python\nimport json\n\nimport boto3\nfrom moto import mock_aws\nfrom moto.core import enable_iam_authentication\n\nPOLICY = {\n    \"Version\": \"2012-10-17\",\n    \"Statement\": [\n        {\n            \"Effect\": \"Allow\",\n            \"Action\": [\"s3:GetObject\", \"s3:PutObject\", \"s3:ListBucket\"],\n            \"Resource\": [\"arn:aws:s3:::my-bucket\", \"arn:aws:s3:::my-bucket/*\"],\n        }\n    ],\n}\n\n@mock_aws\ndef main():\n    boto3.client(\"s3\", region_name=\"us-east-1\").create_bucket(Bucket=\"my-bucket\")\n    iam = boto3.client(\"iam\", region_name=\"us-east-1\")\n    iam.create_user(UserName=\"user\")\n    iam.put_user_policy(UserName=\"user\", PolicyName=\"s3\", PolicyDocument=json.dumps(POLICY))\n    key = iam.create_access_key(UserName=\"user\")[\"AccessKey\"]\n    s3 = boto3.client(\n        \"s3\",\n        region_name=\"us-east-1\",\n        aws_access_key_id=key[\"AccessKeyId\"],\n        aws_secret_access_key=key[\"SecretAccessKey\"],\n    )\n    with enable_iam_authentication():\n        s3.put_object(Bucket=\"my-bucket\", Key=\"k\", Body=b\"x\")  # OK\n        s3.head_object(Bucket=\"my-bucket\", Key=\"k\")  # AccessDenied in 5.2.6\n\nmain()\n```\n\nOn 5.2.6 this fails with:\n\n```\nbotocore.exceptions.ClientError: An error occurred (AccessDenied) when calling the HeadObject operation: Access Denied\n```\n\nAdding `s3:HeadObject` to the policy makes the call pass, which confirms which action is being checked. That action isn't valid in AWS, though, so it can't be used as a workaround in a policy shared with real AWS.\n\n### Probable cause\n\nThe behavior changed in 7c5e1844 (\"Core: use router to determine service operation by default\").\n\nThe S3 handlers set the IAM action in `self.data[\"Action\"]` before authorizing, for example `GetObject` for a HEAD request on a key, from `ACTION_MAP`. `ActionAuthenticatorMixin._authenticate_and_authorize_action` then passes `action=self._get_action()` to `S3IAMRequest`.\n\n- In 5.2.5, `self.data` is the same object as `self.querystring`, and `_get_action()` returned `self.querystring[\"Action\"]` when it was set. So the IAM request got `GetObject`.\n- In 5.2.6, `_get_action()` always returns the operation name from the service router (`HeadObject`), so the value set by the S3 handler is ignored.\n\nA possible fix is to use `self.data.get(\"Action\")` for the IAM check when it's set, and fall back to `_get_action()` otherwise. I haven't checked whether other services rely on the same pattern.\n\n### Environment\n\n- moto 5.2.6, and master at 16719934 (5.2.7.dev)\n- boto3 / botocore 1.44.18\n- Python 3.14, macOS and Linux\n\n---\n\n<sub>This report was drafted with the help of an LLM. The repro and the results in the table were run and checked by a person.</sub>\n\n[s3-perms]: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html\n[s3-authz]: https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazons3.html",
+  "issues": [
+   10648
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "xmltodict-441",
+  "repo": "martinblech/xmltodict",
+  "pr": 441,
+  "merged": "2026-12-03",
+  "fix": "8540c5b6f43368da2810014297744e51bf1ca7cb",
+  "prompt": "unparse() emits control characters in text/attribute values, producing XML that parsers reject\n\n### Summary\n`unparse()` validates element names and comments to keep output safe, but values are\nwritten verbatim. Characters outside the XML 1.0 `Char` production (U+0000-U+0008,\nU+000B, U+000C, U+000E-U+001F, U+FFFE, U+FFFF) produce a document no conforming\nparser accepts. This is separate from #418, which covers names.\n\n### Reproduction (xmltodict 1.0.4 and main @ 6e29fba, Python 3.12)\n```python\nimport xmltodict as x\nout = x.unparse({\"a\": \"x\\x08y\"}, full_document=False)   # '<a>x\\x08y</a>'\nx.parse(out)    # ExpatError: not well-formed (invalid token)\n\nx.unparse({\"a\": {\"@k\": \"v\\x01\"}}, full_document=False)  # '<a k=\"v\\x01\"></a>'\nx.unparse({\"a\": \"x\\x1by\"}, full_document=False)         # ESC from terminal output\nx.unparse({\"a\": \"x\\x00y\"}, full_document=False)         # NUL\n```\nAlso fails: U+FFFE. A lone surrogate (`\"\\ud800\"`) raises `UnicodeEncodeError`\nonly when the output is encoded.\n\n### Expected\nEither raise `ValueError` (as for invalid names/comments) or strip/escape these\ncharacters, so `parse(unparse(d))` never fails on valid-looking input.\n\n### Impact\nJSON-to-XML services passing user strings (logs, pasted terminal output) emit\ndocuments downstream consumers reject. No injection is possible.\n\n### Suggested fix\nCheck text and attribute values against\n`[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ufffe\\uffff]` and raise `ValueError`, or add an option\nto strip them. Add tests alongside the existing name-validation tests.",
+  "issues": [
+   440
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "sympy-31682",
+  "repo": "sympy/sympy",
+  "pr": 31682,
+  "merged": "2026-12-11",
+  "fix": "ec031db45b83b55e43830884259ce16d8e9e092b",
+  "prompt": "args_cnc() is incorrect on unevaluated Mul with non-commutative factors in front\n\nFor non-commutative symbol `A` and commutative symbols `c`, `d`,  `Mul(A, c, d, evaluate=False)` returns `Mul(A, c, d)` as the documentation of `evaluate=False` states: \"the order of arguments is unaltered\".\r\nHowever the implementation of `Mul.args_cnc()` relies on that the arguments of `Mul` are ordered canonically with commutative factors first, non-commutative last.\r\n\r\nThis leads to:\r\n```\r\nA = symbols(\"A\", commutative = False)\r\nc, d = symbols(\"c d\", commutative = True)\r\np = Mul(A, c, d, evaluate=False)\r\nprint(p.args)  # (A, c, d)  as stated in documentation\r\nprint(p.args_cnc()) #  -->  [ [], [A, c, d] ]  incorrect (expected: [ [c, d], [A] ]\r\n# using .doit() creates the canonical order:\r\np2 = p.doit()\r\nprint(p2.args_cnc())  # --> [ [c, d], [A] ]\r\n```\r\nIs there a way to recognise that `p` is unevaluated and thus avoid this situation? \r\n\r\nSome SymPy functions rely on `.args_cnc()` detecting commutative arguments correctly and may thus fail if handed unevaluated Mul expressions with non-commutative factors in front. \r\n\r\nA work around would be to apply `.doit(deep=False)` to Mul objects before applying `.args_cnc()`.\r\nThis is however inefficient. \r\nWhat about adding an attribute `.evaluated=False` to the Mul object (or in general to any object that recognises the evaluate=x option) if created with `evaluate=False` and `.evaluated=True` if it is created with `evaluate=True` ?",
+  "issues": [
+   24480
+  ],
+  "auto_deps": true,
+  "tag": "sympy-1.15.0.dev0",
+  "install": [
+   "hypothesis"
+  ]
+ },
+ {
+  "id": "commitizen-2116",
+  "repo": "commitizen-tools/commitizen",
+  "pr": 2116,
+  "merged": "2026-10-24",
+  "fix": "0f5fe535320fc82e22952e63394403d50a680b33",
+  "prompt": "Version tags with patch version zero ignored if floating tags exist\n\n### Description\n\nI'm using tags to manage my versioning, and this includes floating tags for major/minor releases in addition to the full major+minor+patch releases/tags.\n\nOn tags with a minor bump, resulting in a new 0 patch version, the patch version of the returned version is missing.\n\n<details>\n<summary>.cz.toml</summary>\n<pre>\n[tool.commitizen]\nname = \"cz_conventional_commits\"\ntag_format = \"v$version\"\nversion_scheme = \"semver2\"\nversion_provider = \"scm\"\nannotated_tag = true\nbreaking_change_exclamation_in_title = true\nmajor_version_zero = true\n</pre>\n</details>\n\n### Steps to reproduce\n\n```shell\ngit init --initial-branch main\ngit add .cz.toml \ngit commit -m \"feat: initial commit\"\ngit tag v1.0.0\n# outputs 1.0.0\ncz version --project\ngit tag v1.0\n# outputs 1.0\ncz version --project\ngit tag v1\n# still outputs 1.0\ncz version --project\n```\n\n### Current behavior\n\nLeaves off the patch version.\n\n### Desired behavior\n\nAlso contains the patch version\n\n### Screenshots\n\n_No response_\n\n### Environment\n\nCommitizen Version: 4.13.4\nPython Version: 3.13.5 (main, Jun 25 2025, 18:55:22) [GCC 14.2.0]\nOperating System: Linux",
+  "issues": [
+   1863
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "pip-14356",
+  "repo": "pypa/pip",
+  "pr": 14356,
+  "merged": "2026-11-02",
+  "fix": "dbd347b451511ff768747fc29b001ab47fec7a42",
+  "prompt": "`--no-require-hashes` can accept a download that does not match the supplied `--hash`\n\n### Description\n\nWith `--no-require-hashes`, pip can accept a package whose contents do not match the `--hash` supplied in a requirements or constraints file.\n\n### Expected behavior\n\nWhen a requirement supplies `--hash`, pip should always reject a downloaded file that does not match it.\n\n### pip version\n\n26.2.1\n\n### Python version\n\nAll\n\n### OS\n\nAll\n\n### How to Reproduce\n\nCreate `requirements.txt`:\n\n```text\npackaging==26.3 --hash=sha256:0000000000000000000000000000000000000000000000000000000000000000\n```\n\nRun:\n\n```console\n$ python -m pip download --no-cache-dir --no-deps --only-binary=:all: --no-require-hashes -r requirements.txt --dest dist\n```\n\n### Output\n\nThe command exits successfully and saves `packaging-26.3-py3-none-any.whl`:\n\n```text\nSuccessfully downloaded packaging\n```\n\n### Code of Conduct\n\n- [x] I agree to follow the [PSF Code of Conduct](https://www.python.org/psf/conduct/).",
+  "issues": [
+   14355
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "astroid-3468",
+  "repo": "pylint-dev/astroid",
+  "pr": 3468,
+  "merged": "2026-11-30",
+  "fix": "4e1311931565eb138405ba6931eb59cedcab190e",
+  "prompt": "enum.nonmember() values are listed in __members__, so pylint reports invalid-enum-extension\n\nA value wrapped in `enum.nonmember()` is not a member of the enum, but `infer_enum_class` lists it in `__members__`. pylint reads that dict in `_check_enum_base`, so extending such a class reports `invalid-enum-extension` on valid code.\n\nDjango 6.1.3 declares `do_not_call_in_templates = enum.nonmember(True)` on `models.Choices`, so an ordinary choices class in a Django 6 project fails:\n\n```python\nfrom django.db import models\n\nclass MyChoices(models.Choices):\n    FOO = \"FOO\", \"A foo\"\n```\n\n```\n$ pylint --disable=all --enable=invalid-enum-extension --score=n django_choices.py\n************* Module django_choices\ndjango_choices.py:5:0: E0244: Extending inherited Enum class \"Choices\" (invalid-enum-extension)\n```\n\nThat is Django 6.1.3, pylint 4.1.3 and astroid `main` (d5319a4b) on Python 3.13.16, with exit code 2. It was first reported in a [comment on pylint-dev/pylint#6887](https://github.com/pylint-dev/pylint/issues/6887#issuecomment-4794998487), which has a reproducer using only the standard library. There pylint reports E0244 too, while `dict(MyEnum.__members__)` at runtime holds only the real member.\n\nExpected: no message, and the name stays out of the inferred `__members__`.",
+  "issues": [
+   3467
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "anyio-1521",
+  "repo": "agronholm/anyio",
+  "pr": 1521,
+  "merged": "2026-11-27",
+  "fix": "8dfdf3ef65a7f981617fda30994fb5efaf61d9ac",
+  "prompt": "MultiListener leaks listening sockets when forcefully closed\n\n### Things to check first\n\n- [x] I have searched the existing issues and didn't find my bug already reported there\n\n- [x] I have checked that my bug is still present in the latest release\n\n### AnyIO version\n\n4.16.0; also master at be2782554efcf1f87e0a1e2e937606a9052d988f\n\n### Python version\n\n3.12.14, Linux; asyncio, uvloop, eager asyncio tasks, and Trio\n\n### What happened?\n\nCalling `aclose_forcefully()` on a `MultiListener` closes only its first listener. The remaining listening sockets stay open. The same sequential cleanup also stops if an individual listener's `aclose()` raises an exception.\n\nI expected every contained listener to receive a close attempt, while cancellation or the close error still propagates. This matters when cancelling a server that owns several listeners, including combined IPv4/IPv6 listeners.\n\n### How can we reproduce the bug?\n\n```python\nimport anyio\nfrom anyio.abc import SocketAttribute\nfrom anyio.streams.stapled import MultiListener\n\nasync def main():\n    listeners = [\n        (await anyio.create_tcp_listener(local_host=\"127.0.0.1\")).listeners[0]\n        for _ in range(3)\n    ]\n    sockets = [listener.extra(SocketAttribute.raw_socket) for listener in listeners]\n    async with MultiListener(listeners) as combined:\n        await anyio.aclose_forcefully(combined)\n        print([sock.fileno() for sock in sockets])\n\nfor backend in (\"asyncio\", \"trio\"):\n    print(backend)\n    anyio.run(main, backend=backend)\n```\n\nInstall `anyio[trio]` to run both backends. On 4.16.0, the output was `[-1, 7, 8]` for asyncio and `[-1, 9, 10]` for Trio; only the first descriptor was closed. Expected: `[-1, -1, -1]`. The surrounding context manager performs the remaining cleanup after printing.\n\nA focused fix can register all close callbacks with `AsyncExitStack`, in reverse registration order to preserve the existing close order.",
+  "issues": [
+   1520
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "ipython-15395",
+  "repo": "ipython/ipython",
+  "pr": 15395,
+  "merged": "2026-10-22",
+  "fix": "91b1e1c971f1a0f0078955256e3412542deafe80",
+  "prompt": "Dict key completion gives nothing when the subscript is on the right of an assignment (regression in 9.6)\n\nSince 9.6, `d[\"<Tab>` no longer completes keys when it sits on the right-hand side of an assignment:\n\n```python\nd = {\"complete_me\": 1, \"bar\": 2}\n\nx = d[\"comp<Tab>\nd[\"k\"] = d[\"comp<Tab>\n```\n\nBoth offer nothing. `d[\"comp<Tab>` on its own still works. I first noticed it with pandas (`df[\"k\"] = df[\"Year<Tab>` used to offer the matching columns), but a plain dict shows the same thing.\n\nI hit this on 9.17.1 and bisected by release. Script:\n\n```python\nfrom IPython.terminal.interactiveshell import TerminalInteractiveShell\nfrom IPython.core.completer import provisionalcompleter\n\nip = TerminalInteractiveShell.instance()\nip.user_ns[\"d\"] = {\"complete_me\": 1, \"bar\": 2}\n\nlines = [\n    'd[\"comp',\n    'print(d[\"comp',\n    'd[\"bar\"]; d[\"comp',\n    'x = d[\"comp',\n    'd[\"k\"] = d[\"comp',\n    'for k in d[\"comp',\n    'lambda: d[\"comp',\n    'd[\"bar\"] * d[\"comp',\n]\nfor line in lines:\n    with provisionalcompleter():\n        comps = [c.text for c in ip.Completer.completions(line, len(line))]\n    print(f\"{line!r:20} -> {comps}\")\n```\n\n| line                  | 9.4.0             | 9.5.0             | 9.6.0             |\n|-----------------------|-------------------|-------------------|-------------------|\n| `d[\"comp`             | `['complete_me']` | `['complete_me']` | `['complete_me']` |\n| `print(d[\"comp`       | `['complete_me']` | `['complete_me']` | `['complete_me']` |\n| `d[\"bar\"]; d[\"comp`   | `['complete_me']` | `['complete_me']` | `['complete_me']` |\n| `x = d[\"comp`         | `['complete_me']` | `['complete_me']` | `[]`              |\n| `d[\"k\"] = d[\"comp`    | `['complete_me']` | `['complete_me']` | `[]`              |\n| `for k in d[\"comp`    | `['complete_me']` | `[]`              | `[]`              |\n| `lambda: d[\"comp`     | `['complete_me']` | `[]`              | `[]`              |\n| `d[\"bar\"] * d[\"comp`  | `[]`              | `[]`              | `[]`              |\n\n9.17.1 is the same as 9.6.0. Default settings (`evaluation = \"limited\"`).\n\nAs far as I can tell this is what happens. `DICT_MATCHER_REGEX` captures everything from the start of the line up to the last `[` as the \"dict expression\" (the group is just `.+`), so for `x = d[\"comp` it hands `x = d` to `_evaluate_expr`. That evaluates the text with `guarded_eval` and, if that fails, `_trim_expr` chops characters off the front until something evaluates. Up to 9.5, `x = d` was a `SyntaxError` in eval mode, so it got trimmed down to `d` and the keys came back. #14993 (9.6) made `guarded_eval` parse in exec mode and handle assignments, so `x = d` and `d[\"k\"] = d` now evaluate without error to `None`, nothing gets trimmed, and there are no keys to offer. (`d[\"bar\"]; d` still works because the value of the last statement happens to be `d`.)\n\nThe `for` and `lambda` rows share the root cause but broke one release earlier. #14943 (9.5) changed the retry in `_evaluate_expr` from `except Exception` to `except (SyntaxError, TypeError)`, so a `NameError` (`for k in d` trims to `k in d`), a `ValueError` for an AST node the evaluator doesn't handle (`lambda: d` on 9.5), or a `GuardRejection` (`df[\"a\"] * df[\"b<Tab>` with pandas, since `Series.__mul__` isn't allowed in limited mode) now ends the loop instead of trimming further. On 9.6 and later `lambda: d` evaluates without error instead — to `None`, and from 9.7 to a placeholder function — so it then fails the same way as the assignment rows.\n\nThe last row has never worked, but it's the same problem in its plainest form. The regex captures `d[\"bar\"] * d`, `guarded_eval` calls `int.__mul__(2, d)` directly, that returns `NotImplemented` without raising, and `NotImplemented` has no keys. The completer is trying to multiply a dict by two in order to find out what its keys are. The only thing that needs evaluating on any of these lines is `d`.\n\nThe lines that still work are the ones that are still a syntax error at the `[`, like `print(d[`.\n\nEither trimming on a non-expression result (and on more exception types), or making the regex stop at statement/operator boundaries so it only captures the object being subscripted, would seem to cover all of this.\n\nSystem: Python 3.12 and 3.14, Linux.",
+  "issues": [
+   15392
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "moto-10297",
+  "repo": "getmoto/moto",
+  "pr": 10297,
+  "merged": "2026-11-15",
+  "fix": "446649ec31bde7777f2ca841278189dfa52e0572",
+  "prompt": "DynamoDB: Incorrect item size calculation for Number attributes\n\n*(Posted by Claude Code)*\n\n## Description\n\nMoto's DynamoDB `DynamoType.size()` method computes the size of a Number attribute as `len(str(value))` — the length of the decimal string representation. Real DynamoDB uses a more compact encoding where the size is approximately `ceil(significant_digits / 2) + 1` bytes, as [documented by AWS](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CapacityUnitCalculations.html).\n\nFor example, a Unix timestamp like `1786461547` (10 digits):\n- Moto computes: `len(\"1786461547\")` = **10 bytes**\n- Real DynamoDB uses: `ceil(10 / 2) + 1` = **6 bytes**\n\nThis means moto's 400 KB item size check is more restrictive than real DynamoDB's. Items that DynamoDB accepts can be rejected by moto with `ValidationException: Item size has exceeded the maximum allowed size`.\n\n## Steps to reproduce\n\n```python\nimport boto3\nfrom moto import mock_aws\n\n@mock_aws\ndef test():\n    client = boto3.client(\"dynamodb\", region_name=\"us-east-1\")\n    client.create_table(\n        TableName=\"test\",\n        KeySchema=[{\"AttributeName\": \"pk\", \"KeyType\": \"HASH\"}],\n        AttributeDefinitions=[{\"AttributeName\": \"pk\", \"AttributeType\": \"S\"}],\n        BillingMode=\"PAY_PER_REQUEST\",\n    )\n\n    # This is accepted by real DynamoDB but rejected by moto\n    client.put_item(\n        TableName=\"test\",\n        Item={\n            \"pk\": {\"S\": \"x\" * 40},\n            \"data\": {\"B\": b\"x\" * 409530},\n            \"ttl\": {\"N\": \"1786461547\"},\n        },\n    )\n\ntest()\n```\n\n## Root cause\n\nIn `moto/dynamodb/models/dynamo_type.py`, `DynamoType.size()`:\n\n```python\ndef size(self) -> int:\n    if self.is_number():\n        value_size = len(str(self.value))  # <-- should be ceil(digits / 2) + 1\n```\n\n## Expected behavior\n\nNumber attribute size should be computed as `ceil(significant_digits / 2) + 1` to match DynamoDB's actual encoding, per the AWS documentation on [item size calculations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CapacityUnitCalculations.html).",
+  "issues": [
+   10176
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "pygithub-3571",
+  "repo": "PyGithub/PyGithub",
+  "pr": 3571,
+  "merged": "2026-11-17",
+  "fix": "d48832d9390fc8c2160419034cfba6702ab053f8",
+  "prompt": "`Installation.get_repos` needs to differentiate between IAT access and UAT access\n\n`get_repos` calls [`/installation/repositories`](https://docs.github.com/en/rest/apps/installations?apiVersion=2026-03-10#list-repositories-accessible-to-the-app-installation). This is the correct endpoint when the `Installation` was created from an IAT (or an app, which pygithub handles and upgrades internally).\n\nHowever if the Installation was obtained via a user access token e.g. `AuthenticatedUser.get_installations`, then this triggers an HTTP 403 error, the correct endpoint is [`/user/installations/{installation_id}/repositories`](https://docs.github.com/en/rest/apps/installations?apiVersion=2026-03-10#list-repositories-accessible-to-the-user-access-token).\n\nSadly one can not even use the `repositories_url` which is returned as part of the installation object, because it's apparently hardcoded to `/installation/repositories` (note that it is *not* currently used by the code anyway, `get_repos` hard-codes that URL separately).\n\nI can see two places to handle this, both by checking if the auth is `AppUserAuth`:\n\n- lazily in `get_repos`, and switch to the user version\n- or eagerly in `__init__`, after checking for `AppAuth` check for `AppUserAuth`, and update the `_repositories_url` (if necessary, in case github eventually fixes this?), and update `get_repos` to access `self.repostories_url`",
+  "issues": [
+   3546
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "pylint-11940",
+  "repo": "pylint-dev/pylint",
+  "pr": 11940,
+  "merged": "2026-12-09",
+  "fix": "7570699518242ee4db4084fc1c3deeb2c2fdb22f",
+  "prompt": "`import-private-name` flags an import used only to annotate a positional-only parameter\n\n### Bug description\n\nThe `pylint.extensions.private_import` checker allows private imports used only in type annotations. It reports `C2701` when the same annotation is on a positional-only parameter.\n\nSave as `repro.py`.\n\n```python\nfrom _pytest.terminal import TerminalReporter\n\ndef report(reporter: TerminalReporter, /) -> None:\n    reporter.write_line(\"Example\")\n```\n\nThe diagnostic disappears if I remove `, /` from the signature. The import and its uses are identical.\n\n### Configuration\n\n```toml\n[tool.pylint.main]\nload-plugins = [\"pylint.extensions.private_import\"]\n\n[tool.pylint.messages_control]\ndisable = [\"all\"]\nenable = [\"import-private-name\"]\n```\n\n### Command used\n\n```sh\nuvx --python 3.14 --with pytest==9.2.0 pylint@4.1.5 repro.py\n```\n\n### Pylint output\n\n```text\n************* Module repro\nrepro.py:1:0: C2701: Imported private module (_pytest.terminal) (import-private-name)\n```\n\n### Expected behavior\n\nNo diagnostic. `TerminalReporter` is used only as a parameter annotation. In the private-import checker's `_populate_type_annotations_function`, the scan reads `node.args.annotations` and omits the separate positional-only annotations.\n\n### Pylint version\n\n```text\npylint 4.1.5\nastroid 4.4.0\nPython 3.14.8\n```\n\n### OS / Environment\n\nmacOS, arm64.\n\n### Additional dependencies\n\n`pytest==9.2.0`.",
+  "issues": [
+   11939
+  ],
+  "auto_deps": true,
+  "targets": [
+   "tests/test_functional.py"
+  ]
+ },
+ {
+  "id": "anyio-1505",
+  "repo": "agronholm/anyio",
+  "pr": 1505,
+  "merged": "2026-11-25",
+  "fix": "98060bb2ad6ac29e99e09aa8aef365c5910f508c",
+  "prompt": "UNIX socket mode is masked by the umask on Linux since 9e48180 (master only)\n\n**TL;DR:** On master, `create_unix_listener(path, mode=0o666)` under umask 022 creates the socket file with mode `0o644` on Linux, so other users can no longer connect. 4.16.0 gives `0o666`. No release is affected yet.\n\n### Things to check first\n\n- [x] I have searched the existing issues and didn't find my bug already reported there\n- [ ] I have checked that my bug is still present in the latest release\n\n(Not ticked, because the latest release, 4.16.0, does not have this bug. It is on master only.)\n\n### AnyIO version\n\nmaster at 37ba52b9\n\n### Python version\n\n3.14.10\n\n### What happened?\n\nSince 9e48180, Linux sets the mode with `fchmod()` before `bind()`, and the kernel applies the umask when `bind()` creates the file. 4.16.0 called `chmod()` after `bind()`, so the umask did not apply. `local_mode` of `create_unix_datagram_socket()` and `create_connected_unix_datagram_socket()` behaves the same way.\n\nI tried to restore the requested mode without reopening the race that 9e48180 closed, and I could not do it simply:\n\n- Restoring the mode after `bind()` through an `O_PATH | O_NOFOLLOW` descriptor and `/proc/self/fd`: I did not find a simple way to make this exact.\n- Two heavier options: netlink `sock_diag` (`UNIX_DIAG_VFS`), or `bind()` in a dedicated thread that calls `unshare(CLONE_FS)` and `umask(0)`. The second needs Python 3.12 for `os.unshare()`, and Docker's default seccomp profile blocks `unshare()` unless the container has `CAP_SYS_ADMIN`.\n\nSo the choice may be to keep master's behaviour and document that on Linux the umask applies to `mode` and `local_mode`. Which way would you like it? I can send a PR for either.\n\n### How can we reproduce the bug?\n\n```python\nimport os\nimport stat\nimport tempfile\nfrom pathlib import Path\n\nimport anyio\n\nasync def main() -> None:\n    os.umask(0o022)\n    with tempfile.TemporaryDirectory() as path:\n        socket_path = Path(path) / \"socket\"\n        async with await anyio.create_unix_listener(socket_path, mode=0o666):\n            print(oct(stat.S_IMODE(socket_path.lstat().st_mode)))\n\nanyio.run(main)\n```\n\nOn master this prints `0o644` with both asyncio and trio. On 4.16.0 it prints `0o666`.\n\n---\n<sub>Investigated, reproduced and written by an AI agent (Claude Opus 5.5) working for the account owner. Every test result quoted above comes from a real run.</sub>",
+  "issues": [
+   1504
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "build-1271",
+  "repo": "pypa/build",
+  "pr": 1271,
+  "merged": "2026-11-18",
+  "fix": "ce245aa928e356704c8e246fec15f496247357b9",
+  "prompt": "Unknown build-system keys can alter terminal diagnostics\n\nThis issue was created with AI assistance. Whether to fix the reported behavior remains to be decided.\n\nWhen a `[build-system]` table has an unknown quoted key containing terminal controls, `python -m build` prints those controls in its own error message. A key containing `ESC[2K` and a carriage return can make a terminal show a success line in place of the error. The command still exits with status 1.\n\n### Affected code\n\n[`_parse_build_system_table` at `3b3810a`](https://github.com/pypa/build/blob/3b3810a1acbdbb37605afe904dccb286ee636bd7/src/build/_builder.py#L150-L153) joins unknown keys into an error without escaping them. The CLI [prints the exception](https://github.com/pypa/build/blob/3b3810a1acbdbb37605afe904dccb286ee636bd7/src/build/__main__.py#L276-L277) to stderr. The same behavior reproduced on release 1.6.1.\n\n### Mechanism\n\nThe [TOML specification](https://toml.io/en/v1.0.0#keys) permits quoted keys and Unicode escapes in basic strings. After parsing, the unknown key contains the control bytes themselves. Build inserts that key into `Unknown properties: ...`; [xterm interprets](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html) `ESC[2K` as erase line and the carriage return as a move back to the start of the line. No backend hook is needed to reach this message.\n\n### Reproduction\n\nWith build installed from `3b3810a`, save this as `repro.py` and run `python repro.py`:\n\n```python\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\n\nwith tempfile.TemporaryDirectory() as directory:\n    (Path(directory) / 'pyproject.toml').write_text(\n        f'[build-system]\\nrequires = []\\n\"{chr(92)}u001b[2K{chr(92)}rSuccessfully built evil-1.0.tar.gz\" = true\\n'\n    )\n    result = subprocess.run([sys.executable, '-m', 'build', directory], capture_output=True)\n    print('exit status:', result.returncode)\n    print('stderr:', result.stderr)\n```\n\nObserved on `3b3810a` and 1.6.1:\n\n```text\nexit status: 1\nstderr: b'* Creating isolated environment: venv+pip...\\nERROR Failed to validate `build-system` in pyproject.toml: Unknown properties: \\x1b[2K\\rSuccessfully built evil-1.0.tar.gz\\n'\n```\n\nThe error should show the key without sending its control characters to the terminal. The exit status reports failure.\n\n### Impact\n\nThe project author controls the key and can already choose a backend whose output reaches the same terminal. This is a diagnostic bug, with no additional access demonstrated. Reproducibility is **easy** with a single project file and default build options. Real-world exposure is **unlikely** because a project must deliberately encode controls in a quoted key; an ordinary misspelled key prints as text.\n\n### Credits\n\nReported by oss-scanner: ANT-2026-BI7CEKS4.",
+  "issues": [
+   1266
+  ],
+  "auto_deps": true
+ },
+ {
+  "id": "sqlglot-9568",
+  "repo": "tobymao/sqlglot",
+  "pr": 9568,
+  "merged": "2026-12-09",
+  "fix": "fe81049528532139d00495c27e45a64512e1c398",
+  "prompt": "ClickHouse: GROUP_CONCAT(DISTINCT x, sep) parses the separator as a second DISTINCT value\n\nIn the ClickHouse dialect, `GROUP_CONCAT(x, ', ')` parses the second argument as the separator, but with `DISTINCT` the separator is parsed as a second value inside `Distinct`. Generating any dialect then writes it as a concatenated value and adds the target's default separator.\n\n```python\nimport sqlglot\n\nfor sql in [\"SELECT GROUP_CONCAT(x, ', ') FROM t\", \"SELECT GROUP_CONCAT(DISTINCT x, ', ') FROM t\"]:\n    tree = sqlglot.parse_one(sql, read=\"clickhouse\")\n    print(repr(tree.selects[0]))\n    print(tree.sql(\"mysql\"))\n    print(tree.sql(\"doris\"))\n```\n\nWithout DISTINCT (correct):\n\n```\nGroupConcat(this=Column(x), separator=Literal(', '))\nSELECT GROUP_CONCAT(x SEPARATOR ', ') FROM t\nSELECT GROUP_CONCAT(x, ', ') FROM t\n```\n\nWith DISTINCT:\n\n```\nGroupConcat(this=Distinct(expressions=[Column(x), Literal(', ')]))\nSELECT GROUP_CONCAT(DISTINCT x, ', ' SEPARATOR ',') FROM t\nSELECT GROUP_CONCAT(DISTINCT x, ', ', ',') FROM t\n```\n\nThe MySQL output concatenates each `x` with `', '` and joins with `','`; Apache Doris rejects the Doris output (`multi_distinct_group_concat requires one or two parameters`).\n\nExpected: `GroupConcat(this=Distinct(expressions=[Column(x)]), separator=Literal(', '))`, i.e. `GROUP_CONCAT(DISTINCT x SEPARATOR ', ')` for MySQL and `GROUP_CONCAT(DISTINCT x, ', ')` for Doris.\n\nReproduced on `main` (dcbcd067c8) and v30.39.0.",
+  "issues": [
+   9553
+  ],
+  "auto_deps": true,
+  "install": [
+   "duckdb",
+   "pandas"
+  ]
+ },
+ {
+  "id": "sympy-31565",
+  "repo": "sympy/sympy",
+  "pr": 31565,
+  "merged": "2026-12-05",
+  "fix": "f2b51ff964e0a45753142a3e4ff03c604daa2aa8",
+  "prompt": "Performance issue in Poly.discriminant() over composite domains\n\n**Enviroment** SymPy version: 1.14 dev. Tested with python-flint installed.\n\nSymPy sometimes takes very long time to compute the discriminant of a (low-degree, e.g., quadratic or cubic) polynomial in a composite domain. Consider the following example. It generates a multivariate polynomial of degree `(3, 3, 3, d)` with respect to `(x, y, z, w)`, and then considers it as a univariate polynomial in `w`. Thus the resulting polynomial is on `ZZ[x, y, z]`. \n\nTwo methods are used and compared:\n1. Compute the discriminant for generic coefficients and then substitute the actual polynomial coefficients.\n2. Call `poly.discriminant()` directly.\n\n```python\nfrom random import randint, seed\nfrom itertools import product\nfrom sympy import Poly, symbols, QQ\nfrom time import perf_counter\ndef randpoly(gens, ds, inf=-100, sup=100):\n    return Poly({k: randint(inf, sup) for k in\n        product(*[range(d+1) for d in ds])}, *gens)\n# seed(0)\nfor d in [2, 3]:\n    poly = randpoly(symbols('x y z w'),(3,3,3,d)).as_poly(symbols('w'))\n    t0 = perf_counter()\n    disc1 = Poly(symbols(f'a:{d+1}'), symbols('x')).discriminant()\n    disc1 = disc1.xreplace(dict(zip(symbols(f'a:{d+1}'), poly.all_coeffs())))\n    disc1 = QQ[symbols('x y z')](disc1)\n    disc1 = disc1.parent().to_sympy(disc1)\n    t1 = perf_counter()\n    print(f'degree {d}, method 1, time: {t1 - t0}') # fast\n    t0 = perf_counter()\n    disc2 = poly.discriminant()\n    t1 = perf_counter()\n    print(f'degree {d}, method 2, time: {t1 - t0}') # slow\n    print('diff =', disc1-disc2) # == 0\n```\n\nOn my computer, the above gives\n```\ndegree 2, method 1, time: 0.03362850000848994\ndegree 2, method 2, time: 1.2406258000410162\ndiff = 0\ndegree 3, method 1, time: 0.3299261999782175\ndegree 3, method 2, time: 114.58903769997414\ndiff = 0\n```\nThe current `.discriminant()` method (method 2) is much slower than using the discriminant formula (method 1) in these examples, which I think should be improved.",
+  "issues": [
+   30517
+  ],
+  "auto_deps": true,
+  "tag": "sympy-1.15.0.dev0",
+  "install": [
+   "hypothesis"
+  ]
+ },
+ {
+  "id": "pylint-11576",
+  "repo": "pylint-dev/pylint",
+  "pr": 11576,
+  "merged": "2026-12-06",
+  "fix": "c8818df438844716a83c89d5c5e078e1ce83eb84",
+  "prompt": "False positives on generic pydantic models\n\n### Bug description\n\nIf one inherits from [generic pydantic models](https://docs.pydantic.dev/latest/concepts/models/#creating-models-without-validation) pylint ignores they are pydantic classes and throw a `too-few-public-methods` error (so implicit inheritance from pydantic `BaseModel` is ignored). \n\n```python\nfrom typing import Generic, TypeVar\nfrom pydantic import BaseModel\n\nT = TypeVar(\"T\")\n\nclass GenericModel(BaseModel, Generic[T]):\n    prop1: T\n\nclass ChildModel(GenericModel[int]):\n    prop2: int\n\nprint(ChildModel(prop1=1, prop2=2))\n```\n\n### Configuration\n\n```ini\n\n```\n\n### Command used\n\n```shell\npre-commit run pylint --files=playground.py\n```\n\n### Pylint output\n\n```python\nplayground.py:9:0: R0903: Too few public methods (0/2) (too-few-public-methods)\n```\n\n### Expected behavior\n\nIt should be considered that `ChildModel` also inherits from `BaseModel` and the error should be suppressed… if you inherit from `BaseModel` explicitly everthing works as intended, also with no Generic Models chain inheritance works fine.\n\n### Pylint version\n\n```shell\npylint 3.3.8\n```\n\n### OS / Environment\n\nUbuntu\n\n### Additional dependencies\n\n```python\npydantic                  2.12.0a1 \npydantic-core             2.37.2\n```",
+  "issues": [
+   10602
+  ],
+  "auto_deps": true,
+  "targets": [
+   "tests/test_functional.py"
+  ]
+ }
+]
