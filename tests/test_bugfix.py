@@ -160,7 +160,7 @@ class TaskFilesTest(unittest.TestCase):
              "tasks-fresh-fair.json": 41,
              "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21,
              "tasks-rust.json": 29, "tasks-rust-fair.json": 16,
-             "tasks-ts.json": 28, "tasks-ts-fair.json": 18}
+             "tasks-ts.json": 28, "tasks-ts-fair.json": 19}
 
     def test_sizes_and_unique_ids(self):
         for name, n in self.FILES.items():

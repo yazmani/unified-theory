@@ -1,5 +1,18 @@
 [
  {
+  "id": "h3-1708",
+  "repo": "unjs/h3",
+  "pr": 1708,
+  "merged": "2026-12-10",
+  "fix": "9c442ca6142c89f6f6bf9206c543a2e34e38b329",
+  "prompt": "`getRequestHost` returns an empty string for HTTP/2 requests\n\n_This issue was written with Claude Opus 5.5 (Anthropic) and reviewed by a human before it was filed._\n\n`getRequestHost` returns an empty string for HTTP/2 requests. HTTP/2 carries the host in the `:authority` pseudo-header instead of `host`, so `event.req.headers.get(\"host\")` is `null` (https://github.com/h3js/h3/blob/2f29b875617e8daf39d25118f7474fd4c24fbfe1/src/utils/request.ts#L451). srvx serves HTTP/2 whenever TLS is configured, so every server with a certificate hits this as soon as a browser connects.\n\nReproduction with `h3` 2.0.8 and `srvx` 1.0.8:\n\n```js\nimport { readFileSync } from 'node:fs'\nimport { H3, getRequestHost } from 'h3'\nimport { serve } from 'srvx'\n\nconst app = new H3().get('/', (event) => ({ host: getRequestHost(event), url: event.req.url }))\n\nserve({\n  fetch: app.fetch,\n  port: 3998,\n  tls: { cert: readFileSync('cert.pem', 'utf8'), key: readFileSync('key.pem', 'utf8') },\n})\n```\n\n`curl -k --http2 https://localhost:3998/` returns `{\"host\":\"\",\"url\":\"https://localhost:3998/\"}`, while `curl -k --http1.1 https://localhost:3998/` returns `{\"host\":\"localhost:3998\",\"url\":\"https://localhost:3998/\"}`. The request URL has the right host in both cases.\n\nThis breaks code that builds absolute URLs from the host. In a Nuxt app on Nitro v3, nuxt-site-config derives its origin from `getRequestHost`, gets `https:///`, and nuxt-og-image then fails to load its fonts with `Invalid URL`.\n\nFalling back to the request URL fixes it, and is what I patched locally:\n\n```js\nreturn event.req.headers.get(\"host\") || URL.parse(event.req.url)?.host || \"\";\n```",
+  "issues": [
+   1706
+  ],
+  "lang": "ts",
+  "src_lines": 10
+ },
+ {
   "id": "h3-1665",
   "repo": "unjs/h3",
   "pr": 1665,
