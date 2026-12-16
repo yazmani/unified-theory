@@ -60,7 +60,8 @@ class PathsTest(unittest.TestCase):
 
 class TaskFilesTest(unittest.TestCase):
     FILES = {"tasks.json": 21, "tasks-hard.json": 11, "tasks-fresh.json": 93, "tasks-fresh-core.json": 81,
-             "tasks-fresh-dev.json": 20, "tasks-fresh-rest.json": 61, "tasks-fresh-fair.json": 41,
+             "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 19, "tasks-fresh-rest.json": 61,
+             "tasks-fresh-fair.json": 41,
              "tasks-rebench.json": 35}
 
     def test_sizes_and_unique_ids(self):
@@ -92,6 +93,14 @@ class TaskFilesTest(unittest.TestCase):
         for task, reason in unfair.items():
             self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
 
+    def test_the_fair_quick_set_is_the_quick_set_without_its_unfair_task(self):
+        unfair = json.loads((BUGFIX / "unfair-quick.json").read_text())
+        quick, fair = ids("tasks-fresh-dev.json"), ids("tasks-fresh-dev-fair.json")
+        self.assertLess(set(unfair), set(quick))
+        self.assertEqual(fair, [i for i in quick if i not in unfair])   # same order as the quick-set file
+        for task, reason in unfair.items():
+            self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
+
     def test_the_hand_picked_sets_do_not_overlap(self):
         main, hard, fresh = set(ids("tasks.json")), set(ids("tasks-hard.json")), set(ids("tasks-fresh.json"))
         self.assertFalse(main & hard)
@@ -99,7 +108,8 @@ class TaskFilesTest(unittest.TestCase):
 
     def test_a_subset_holds_the_same_task_as_the_full_set(self):
         full = {t["id"]: t for t in common.load_tasks(path=BUGFIX / "tasks-fresh.json")}
-        for name in ("tasks-fresh-core.json", "tasks-fresh-dev.json", "tasks-fresh-rest.json", "tasks-fresh-fair.json"):
+        for name in ("tasks-fresh-core.json", "tasks-fresh-dev.json", "tasks-fresh-dev-fair.json", "tasks-fresh-rest.json",
+                     "tasks-fresh-fair.json"):
             for t in common.load_tasks(path=BUGFIX / name):
                 self.assertEqual(t, full[t["id"]], f"{name}: {t['id']} differs from tasks-fresh.json")
 

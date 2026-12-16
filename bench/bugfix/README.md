@@ -28,6 +28,7 @@ candidates.
 |---|---|---|
 | [`tasks-fresh-core.json`](tasks-fresh-core.json) | 81 | comparing models: the 93 without the 12 a screening run solved in under a minute |
 | [`tasks-fresh-dev.json`](tasks-fresh-dev.json) | 20 | the quick set, for trying ideas: the core tasks on which four runs disagreed |
+| [`tasks-fresh-dev-fair.json`](tasks-fresh-dev-fair.json) | 19 | the quick set without its one unfair task: use it for new runs |
 | [`tasks-fresh-rest.json`](tasks-fresh-rest.json) | 61 | the other core tasks, held out: no setting is picked on them |
 | [`tasks-fresh-fair.json`](tasks-fresh-fair.json) | 41 | the held-out tasks that can be solved from their prompt |
 
@@ -40,11 +41,12 @@ candidates.
 - **Fair:** 20 of the 61 cannot be passed from the issue text. Their hidden tests need an exact message or a new
   name the issue does not give, or upstream decided the opposite of what the issue asks
   ([`unfair.json`](unfair.json) lists each with its reason). No run solved one, a cloud model included, and they
-  took 32–47% of a run's attempt time. A task is dropped for what its tests need, never for who solved it.
+  took 32–47% of a run's attempt time. The quick set has one, pylint-11576 ([`unfair-quick.json`](unfair-quick.json)):
+  2 solves in 48 attempts and a tenth of the quick set's attempt time. A task is dropped for what its tests need, never for who solved it.
 
 **Limit of a mined set.** `build.py` checks that upstream's fix passes the hidden tests, not that the issue says
-enough to pass them. Read each mined task with that question; only the 33 held-out tasks no run solved have been
-read so far.
+enough to pass them. Read each mined task with that question; so far only the 33 held-out tasks no run solved and
+the quick set's three least-solved tasks have been read.
 
 ### SWE-rebench set (public tasks)
 

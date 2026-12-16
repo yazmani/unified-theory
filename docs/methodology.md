@@ -44,7 +44,7 @@ upstream's own regression tests, which the agent never sees ([bench/bugfix](../b
 
 - **Main set (21) and hard set (11):** pass rate with a 95% interval; 15 min per attempt. The same model can
   swing by 3 of 21 between runs.
-- **Fresh set:** a 20-task quick set to try ideas and 61 held-out tasks that no setting was picked on. A change
+- **Fresh set:** a 19-task quick set to try ideas and 61 held-out tasks that no setting was picked on. A change
   counts only when the held-out tasks confirm it. Runs report **attempt-minutes** (the sum of every attempt's own
   time) next to wall time, because four attempts share the server.
 - **Sandbox:** each attempt runs under `sandbox-exec`: only its own folder is readable, only localhost reachable.

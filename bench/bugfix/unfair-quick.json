@@ -1,0 +1,3 @@
+{
+ "pylint-11576": "beyond the issue: a class whose base cannot be imported must stop warning too; the issue is about generic pydantic subclasses"
+}

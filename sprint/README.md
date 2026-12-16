@@ -17,7 +17,7 @@ upstream's hidden tests, on one Mac (M5 Pro, 48 GB).
 [`run_bugfix.sh`](run_bugfix.sh) runs exactly this when given no setting:
 
 ```bash
-PI_BIN=path/to/pi TASKS=bench/bugfix/tasks-fresh-dev.json bash sprint/run_bugfix.sh my-label
+PI_BIN=path/to/pi TASKS=bench/bugfix/tasks-fresh-dev-fair.json bash sprint/run_bugfix.sh my-label
 ```
 
 On the [fresh set](../bench/bugfix/README.md#fresh-set-mined) (pull requests merged after the models' cutoff):
