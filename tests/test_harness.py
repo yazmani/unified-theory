@@ -48,6 +48,13 @@ class PiSetupTest(unittest.TestCase):
         self.assertLess(argv.index("--tools"), argv.index("--"))
         self.assertEqual(argv[-2:], ["--", "--usage is wrong"])   # a prompt that starts with -- stays a prompt
 
+    def test_a_prompt_that_starts_with_at_goes_to_pi_on_stdin(self):
+        prompt = "@scope/pkg: offsets are wrong"
+        argv = harness_bench.cmd_pi(args(), {}, 1, prompt)
+        self.assertTrue(harness_bench.pi_stdin(prompt))
+        self.assertFalse(any(x.startswith("@") for x in argv))   # pi would read it as a file to attach
+        self.assertFalse(harness_bench.pi_stdin("fix @scope/pkg"))
+
     def test_pi_settings_are_merged_with_the_extensions(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
                 os.environ, {"PI_EXTENSIONS": str(EXTENSION), "PI_SETTINGS": '{"codemode": {"mode": "only"}}'}):

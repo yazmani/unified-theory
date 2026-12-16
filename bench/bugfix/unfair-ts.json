@@ -1,0 +1,12 @@
+{
+ "h3-1708": "opposite: the tests delete `URL.parse` and still expect the host from the request URL; the issue's own suggested fix uses `URL.parse`",
+ "h3-1680": "opposite: the issue leaves docs, `Vary: Cookie` or a private Cache-Control open; the tests pin `vary` as \"accept-encoding, cookie\", also on thrown errors",
+ "core-16351": "beyond the issue: `@click` and `@click.native` on one element (last listener wins), and stale `onClick` removal when `click-native` is a declared emit",
+ "router-2953": "beyond the issue: a nested Vapor `useScrollRestoration` must take over its Vapor parent's key; the issue only asks the `useId` fallback to take part",
+ "router-2856": "beyond the issue: `onRouteRendered` must fire at once for an async route with an empty DOM and not again later; the issue only reports a `getRootNode` TypeError",
+ "floating-ui-3520": "beyond the issue: the only failing test is `isTopLayer` no longer retrying a selector that threw; the issue is about `hide()` and boundary clipping",
+ "unocss-5450": "beyond the issue: a custom rule's string `content: \"hue-rotate(90deg)\"` must be left alone under `-` negation; the issue covers negating skew and rotate only",
+ "unocss-5524": "new name: the tests mock `setupContentExtractor(ctx, shouldWatch, onWatcher)` and need a new `onWatcher` callback closed on webpack `watchClose`",
+ "svelte-19588": "beyond the issue: reversing the outro must apply the deferred `{#key}` change (same <p>, text 'new'); the issue only asks for no error or intro replay",
+ "svelte-19695": "opposite: the issue offers two fixes; the inner-boundary case in the tests rules out keeping dirty-check errors from boundaries"
+}

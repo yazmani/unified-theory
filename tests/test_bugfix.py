@@ -97,6 +97,19 @@ class ParseCargoOutcomesTest(unittest.TestCase):
             ("crates/x", ["test", "--manifest-path", "crates/x/Cargo.toml", "--no-fail-fast", "--test", "*"])])
 
 
+class ParseVitestReportTest(unittest.TestCase):
+    def test_tests_are_named_by_file_and_full_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            report = {"testResults": [{"name": str(ws / "src/a.test.ts"), "assertionResults": [
+                {"fullName": " parse handles empty input", "status": "passed"},
+                {"fullName": "parse keeps order", "status": "failed"},
+                {"fullName": "parse later", "status": "todo"}]}]}
+            self.assertEqual(common.parse_vitest_report(report, ws), {
+                "src/a.test.ts::parse handles empty input": "PASSED", "src/a.test.ts::parse keeps order": "FAILED",
+                "src/a.test.ts::parse later": "SKIPPED"})
+
+
 class PathsTest(unittest.TestCase):
     def test_is_test_path(self):
         for p in ("tests/test_x.py", "pkg/tests/data/case.json", "pkg/test_x.py", "pkg/x_test.py", "Testing/helper.py"):
@@ -127,6 +140,14 @@ class PathsTest(unittest.TestCase):
         self.assertEqual(common.targets_for({"lang": "rust"}, tests), [".::a", ".::b", "crates/x::*", "crates/y::--lib"])
         self.assertEqual(common.targets_for({"lang": "rust"}, [("M", "tests/snapshots/a.snap")]), [".::*"])
 
+    def test_ts_test_paths_and_targets(self):
+        for p in ("src/a.test.ts", "test/utils.ts", "packages/x/src/__tests__/b.tsx", "a.spec.mjs"):
+            self.assertTrue(common.is_test_path(p, "ts"), p)
+        for p in ("src/a.ts", "src/testing.ts", "packages/test-utils.ts"):
+            self.assertFalse(common.is_test_path(p, "ts"), p)
+        tests = [("M", "src/a.test.ts"), ("M", "test/utils.ts"), ("D", "b.spec.js"), ("A", "packages/p/test/x.spec.mts")]
+        self.assertEqual(common.targets_for({"lang": "ts"}, tests), ["src/a.test.ts", "packages/p/test/x.spec.mts"])
+
     def test_targets_for(self):
         tests = [("M", "tests/test_a.py"), ("D", "tests/test_gone.py"), ("A", "tests/data/x.json"), ("M", "tests/conftest.py")]
         self.assertEqual(common.targets_for({}, tests), ["tests/test_a.py"])
@@ -138,7 +159,8 @@ class TaskFilesTest(unittest.TestCase):
              "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 19, "tasks-fresh-rest.json": 61,
              "tasks-fresh-fair.json": 41,
              "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21,
-             "tasks-rust.json": 29, "tasks-rust-fair.json": 16}
+             "tasks-rust.json": 29, "tasks-rust-fair.json": 16,
+             "tasks-ts.json": 28, "tasks-ts-fair.json": 18}
 
     def test_sizes_and_unique_ids(self):
         for name, n in self.FILES.items():
@@ -193,6 +215,14 @@ class TaskFilesTest(unittest.TestCase):
         for task, reason in unfair.items():
             self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
 
+    def test_the_fair_ts_set_is_the_ts_set_without_its_unfair_tasks(self):
+        unfair = json.loads((BUGFIX / "unfair-ts.json").read_text())
+        ts, fair = ids("tasks-ts.json"), ids("tasks-ts-fair.json")
+        self.assertLess(set(unfair), set(ts))
+        self.assertEqual(fair, [i for i in ts if i not in unfair])   # same order as the TypeScript set
+        for task, reason in unfair.items():
+            self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
+
     def test_the_go_set_is_go_and_apart_from_the_python_sets(self):
         go = common.load_tasks(path=BUGFIX / "tasks-go.json")
         self.assertTrue(all(common.lang_of(t) == "go" for t in go))
@@ -204,6 +234,13 @@ class TaskFilesTest(unittest.TestCase):
         self.assertTrue(all(common.lang_of(t) == "rust" for t in rust))
         others = set(ids("tasks.json")) | set(ids("tasks-hard.json")) | set(ids("tasks-fresh.json")) | set(ids("tasks-go.json"))
         self.assertFalse({t["id"] for t in rust} & others)
+
+    def test_the_ts_set_is_ts_and_apart_from_the_other_sets(self):
+        ts = common.load_tasks(path=BUGFIX / "tasks-ts.json")
+        self.assertTrue(all(common.lang_of(t) == "ts" for t in ts))
+        others = set(ids("tasks.json")) | set(ids("tasks-hard.json")) | set(ids("tasks-fresh.json"))
+        others |= set(ids("tasks-go.json")) | set(ids("tasks-rust.json"))
+        self.assertFalse({t["id"] for t in ts} & others)
 
     def test_the_hand_picked_sets_do_not_overlap(self):
         main, hard, fresh = set(ids("tasks.json")), set(ids("tasks-hard.json")), set(ids("tasks-fresh.json"))

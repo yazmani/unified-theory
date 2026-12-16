@@ -37,7 +37,13 @@ def lang_of(task) -> str:
     return task.get("lang", "python")
 
 
+TS_TEST_FILE = re.compile(r"\.(?:test|spec)\.[cm]?[jt]sx?$")   # vitest's default include
+
+
 def is_test_path(path: str, lang: str = "python") -> bool:
+    if lang == "ts":   # test files, and test folders with their helpers, fixtures and snapshots
+        return bool(TS_TEST_FILE.search(path)) or any(d in ("test", "tests", "__tests__", "__snapshots__")
+                                                     for d in path.split("/")[:-1])
     if lang == "rust":   # integration tests, their data and snapshots, and unit-test files (src/**/tests.rs)
         return "tests" in path.split("/")[:-1] or path.endswith("/tests.rs")
     if lang == "go":
@@ -61,6 +67,8 @@ def targets_for(task, tests, named=None):
         return task["targets"]
     if lang_of(task) == "rust":
         return rust_targets([p for s, p in tests if s != "D"], named)
+    if lang_of(task) == "ts":   # the changed test files vitest runs
+        return [p for s, p in tests if s != "D" and TS_TEST_FILE.search(p)]
     if lang_of(task) == "go":   # the packages holding the changed test files
         return sorted({"./" + str(Path(p).parent) if "/" in p else "." for s, p in tests
                        if s != "D" and p.endswith("_test.go")})
@@ -96,7 +104,7 @@ def rust_targets(paths, named=None) -> list:
     return sorted(t for t in out if t.endswith(("::*", "::--lib")) or t.split("::")[0] not in crates)
 
 
-def grading_sandbox(ws: Path, sys_tmp=None, scratch=None, read=()) -> str:
+def grading_sandbox(ws: Path, sys_tmp=None, scratch=None, read=(), writable=()) -> str:
     """A macOS sandbox profile for grading: the tests run the agent's code, so they may write only the project copy,
     read nothing else under the home folder but the Python runtimes, and reach only localhost."""
     real = lambda p: os.path.realpath(str(p))
@@ -110,6 +118,7 @@ def grading_sandbox(ws: Path, sys_tmp=None, scratch=None, read=()) -> str:
         f'(allow file-read-data file-write* (subpath "{ws}"))',
         *([f'(allow file-read-data file-write* (subpath "{real(scratch)}"))'] if scratch else []),
         *(f'(allow file-read-data (subpath "{real(p)}"))' for p in read),
+        *(f'(allow file-write* (subpath "{real(p)}"))' for p in writable),
         # /usr/bin/git (SymPy reads its version with it) keeps a lookup cache in the per-user temp folder
         *([f'(allow file-read-data file-write* (regex #"^{re.escape(real(sys_tmp))}/xcrun_db"))'] if sys_tmp else []),
     ])
@@ -144,6 +153,26 @@ def rust_env(cargo_home: Path) -> dict:
     return {"CARGO_HOME": os.path.realpath(cargo_home), "CARGO_NET_OFFLINE": "true", "CARGO_INCREMENTAL": "0",
             "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0", "CARGO_TERM_COLOR": "never",
             "INSTA_UPDATE": "no", "RUST_BACKTRACE": "0"}
+
+
+def node_runtimes() -> list:
+    """Where node lives when it is under the home folder (fnm), which the grading sandbox otherwise shuts."""
+    h = Path.home()
+    return [p for p in (h / ".local/share/fnm", h / ".local/state/fnm_multishells") if p.is_dir()]
+
+
+TS_ENV = {"CI": "1", "NO_COLOR": "1", "FORCE_COLOR": "0", "npm_config_offline": "true"}
+
+
+def parse_vitest_report(report: dict, ws: Path) -> dict:
+    """{test file::full test name: outcome} from vitest's JSON report."""
+    root, out = os.path.realpath(ws), {}
+    status = {"passed": "PASSED", "failed": "FAILED", "skipped": "SKIPPED", "pending": "SKIPPED", "todo": "SKIPPED"}
+    for f in report.get("testResults", []):
+        name = os.path.relpath(os.path.realpath(f["name"]), root)
+        for a in f.get("assertionResults", []):
+            out[f"{name}::{a['fullName'].strip()}"] = status.get(a["status"], "FAILED")
+    return out
 
 
 def cargo_bin() -> str:
@@ -182,6 +211,16 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False, cargo_home=No
             outs.update(parse_cargo_outcomes(log, crate))
             tails.append(cargo_tail(log))
         return outs, "\n".join(t for t in tails if t)
+    if lang == "ts":
+        env.update(TS_ENV)
+        with tempfile.TemporaryDirectory(prefix="v", dir="/tmp") as rdir:
+            report = Path(rdir) / "report.json"
+            cmd = [str(ws / "node_modules/.bin/vitest"), "run", "--reporter=json", f"--outputFile={report}", *targets]
+            log = run_tests(ws, cmd, env, sandbox, [*node_runtimes(), rdir], writable=[rdir])
+            try:
+                return parse_vitest_report(json.loads(report.read_text()), ws), "\n".join(log.strip().splitlines()[-5:])
+            except (OSError, ValueError):   # no report: vitest itself failed (a config or import error)
+                return {}, "\n".join(log.strip().splitlines()[-5:])
     if lang == "go":
         cmd = ["go", "test", "-json", "-count=1", *targets]
         env.update(go_env(ws))
@@ -195,7 +234,7 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False, cargo_home=No
     return parse_outcomes(log), "\n".join(log.strip().splitlines()[-5:])
 
 
-def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False):
+def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False, writable=()):
     """Run a test command in ws (killing everything it started when done); return its log. With merge, stderr goes
     into stdout as it comes (cargo names each test binary on stderr, and its tests report on stdout)."""
     env = dict(env)
@@ -206,7 +245,8 @@ def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False):
         os.chown(scratch, -1, os.getgid())   # files take their folder's group, and /tmp's is root's (some tests check)
         (scratch / "home").mkdir()
         env.update(TMPDIR=str(scratch), HOME=str(scratch / "home"))
-        cmd = ["/usr/bin/sandbox-exec", "-p", grading_sandbox(ws, os.environ.get("TMPDIR"), scratch, read), *cmd]
+        cmd = ["/usr/bin/sandbox-exec", "-p", grading_sandbox(ws, os.environ.get("TMPDIR"), scratch, read, writable),
+               *cmd]
     # Own process group: code under test can start worker processes (multiprocessing) or loop forever, and a plain
     # timeout kills only the runner, leaving the workers holding the output pipe open.
     p = subprocess.Popen(cmd, cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merge else subprocess.PIPE,

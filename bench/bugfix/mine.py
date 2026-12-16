@@ -2,7 +2,7 @@
 """Mine fresh bug-fix tasks from recently merged GitHub pull requests (a small SWE-rebench-style pipeline).
 
 A candidate is a merged PR into the default branch that closes at least one issue, changes at least one test module
-and 1-4 non-test Python (or, with --lang go or rust, Go or Rust) files (at most --max-lines changed lines outside
+and 1-4 non-test Python (or, with --lang go, rust or ts, Go, Rust or TypeScript) files (at most --max-lines changed lines outside
 tests), and was merged on or after --since.
 The prompt is the text of the closed issue(s), as in SWE-bench: the agent sees the report, never the PR.
 
@@ -56,7 +56,16 @@ eza-community/eza rust-lang/mdBook ratatui/ratatui crossterm-rs/crossterm nushel
 rust-random/rand rayon-rs/rayon crossbeam-rs/crossbeam fancy-regex/fancy-regex 01mf02/jaq tokio-rs/tracing
 tokio-rs/axum rust-cli/config-rs Ethiraric/yaml-rust2 saphyr-rs/saphyr bincode-org/bincode
 """.split()
-EXT = {"python": ".py", "go": ".go", "rust": ".rs"}
+# TypeScript and JavaScript libraries tested with vitest and locked with pnpm or npm (--lang ts).
+REPOS_TS = """
+unjs/ufo unjs/defu unjs/h3 unjs/ofetch unjs/unstorage unjs/pathe unjs/destr unjs/scule unjs/c12 unjs/citty
+unjs/magicast unjs/mlly unjs/pkg-types unjs/unbuild unjs/jiti unjs/consola unjs/hookable h3js/rou3 pmndrs/zustand
+pmndrs/jotai pmndrs/valtio immerjs/immer colinhacks/zod remeda/remeda fabian-hiller/valibot date-fns/date-fns
+honojs/hono shikijs/shiki vuejs/core vuejs/pinia vuejs/router vueuse/vueuse privatenumber/tsx egoist/tsup
+mswjs/msw bombshell-dev/clack floating-ui/floating-ui eslint-stylistic/eslint-stylistic sveltejs/svelte
+antfu-collective/ni unocss/unocss vitest-dev/vitest
+""".split()
+EXT = {"python": ".py", "go": ".go", "rust": ".rs", "ts": (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")}
 
 # Per-repository settings the default build can't guess: a version tag for projects that read it from git, test
 # modules for suites whose cases are data files (the changed "tests" are inputs, not test modules), and test extras.
@@ -142,7 +151,7 @@ def candidate(pr, default_branch, since, max_lines, lang="python"):
     ext = EXT[lang]
     tests = [f for f in files if is_test_path(f["path"], lang) and f["path"].endswith(ext)]
     src = [f for f in files if not is_test_path(f["path"], lang) and f["path"].endswith(ext)
-           and not f["path"].startswith("vendor/")]
+           and not f["path"].startswith(("vendor/", "dist/")) and not f["path"].endswith(".d.ts")]
     if not tests or not 1 <= len(src) <= 4:
         return None, "no tests or wrong number of source files"
     if sum(f["additions"] + f["deletions"] for f in src) > max_lines:
@@ -175,7 +184,7 @@ def main():
     ap.add_argument("--exclude", nargs="*", default=["bench/bugfix/tasks.json", "bench/bugfix/tasks-hard.json"],
                     help="task lists whose PRs are skipped")
     a = ap.parse_args()
-    builtin = {"go": REPOS_GO, "rust": REPOS_RUST}.get(a.lang, REPOS)
+    builtin = {"go": REPOS_GO, "rust": REPOS_RUST, "ts": REPOS_TS}.get(a.lang, REPOS)
     repos = Path(a.repos).read_text().split() if a.repos else list(dict.fromkeys(builtin))
     seen = {(t["repo"], t["pr"]) for f in a.exclude if Path(f).exists() for t in json.loads(Path(f).read_text())}
     out = []

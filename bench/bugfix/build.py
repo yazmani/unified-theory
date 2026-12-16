@@ -11,7 +11,7 @@ For each task in tasks.json:
 
   python3 -I bench/bugfix/build.py --cache .local/bugfix [--only ID ...] [--python 3.12] [--force]
 
-Needs git, uv (Python), go (Go) or cargo (Rust), and network access. Writes CACHE/tasks/ID/{template,hidden,meta.json}.
+Needs git, uv (Python), go (Go), cargo (Rust) or pnpm/npm (TypeScript), and network access. Writes CACHE/tasks/ID/{template,hidden,meta.json}.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -56,6 +56,9 @@ def make_template(src: Path, base: str, dest: Path, task, python: str):
     if lang_of(task) == "rust":
         make_rust_env(dest, dest.parent / "cargo-home")
         return
+    if lang_of(task) == "ts":
+        make_ts_env(dest, dest.parent)
+        return
     with open(dest / ".git/info/exclude", "a") as f:
         f.write(".venv/\n")
     run(["uv", "venv", "-q", "--python", python, ".venv"], dest)
@@ -90,6 +93,26 @@ def make_rust_env(dest: Path, cargo_home: Path):
     run([cargo_bin(), "fetch"], dest, env={**env, "CARGO_NET_OFFLINE": "false"})
     # build the tests once, as a plain `cargo test` would; a target that does not build yet is the task's problem
     subprocess.run([cargo_bin(), "test", "--tests", "--no-run"], cwd=dest, capture_output=True, env=env, timeout=3600)
+
+
+def make_ts_env(dest: Path, tdir: Path):
+    """A TypeScript task's node_modules inside the template (git ignores it), installed from the project's own lock
+    file: the agent and the grader then run vitest offline. pnpm's store sits beside the template only while
+    installing: its files are cloned into node_modules."""
+    with open(dest / ".git/info/exclude", "a") as f:
+        f.write("node_modules/\n")
+    env = {**os.environ, **BUILD_ENV, "CI": "1"}
+    if (dest / "pnpm-lock.yaml").exists():
+        run(["pnpm", "install", "--frozen-lockfile", "--store-dir", str(tdir / "pnpm-store"),
+             "--config.package-import-method=clone-or-copy"], dest, env=env)
+    elif (dest / "package-lock.json").exists():
+        run(["npm", "ci", "--no-audit", "--no-fund", "--cache", str(tdir / "npm-cache")], dest, env=env)
+    else:
+        raise RuntimeError("no pnpm or npm lock file")
+    for store in ("pnpm-store", "npm-cache"):   # node_modules holds its own clones: the store is not needed again
+        shutil.rmtree(tdir / store, ignore_errors=True)
+    if not (dest / "node_modules/.bin/vitest").exists():
+        raise RuntimeError("the project does not use vitest")
 
 
 def warm_rust(template: Path, targets, cargo_home: Path):
@@ -183,8 +206,9 @@ def build(task, cache: Path, python: str, force: bool):
             "hidden_tests": tests, "fixed_files": [p for _, p in other], "fail_to_pass": f2p, "pass_to_pass": p2p,
             "after_not_passing": sorted(t for t, o in after.items() if o not in ("PASSED", "SKIPPED", "XFAIL")),
             "valid": bool(f2p), "log_before": log_before, "log_after": log_after, "build_s": round(time.time() - t0)}
-    if lang in ("go", "rust"):   # a test package that does not compile before the fix uses a name only the fix adds
-        unit = lambda t: "::".join(t.split("::")[:2 if lang == "rust" else 1])   # a Go package, a Rust test binary
+    if lang != "python":   # a test package or file that does not build or load before the fix uses a name only the
+        # fix adds: a Go package, a Rust test binary, a TypeScript test file
+        unit = lambda t: "::".join(t.split("::")[:2 if lang == "rust" else 1])
         pkgs = sorted({unit(t) for t in after})
         meta["unbuilt_before"] = [p for p in pkgs if not any(t.startswith(p + "::") for t in before)]
     meta_path.write_text(json.dumps(meta, indent=1))

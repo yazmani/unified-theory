@@ -117,7 +117,13 @@ def setup_pi(a, home):
 def cmd_pi(a, st, i, prompt):
     return [a.bin or "pi", "--mode", "json", "--offline", "--model", f"local/{a.model}",
             *(["--tools", os.environ["PI_TOOLS"]] if os.environ.get("PI_TOOLS") else []),   # e.g. +codemode
-            *([] if i == 1 else ["--continue"]), "--", prompt]
+            *([] if i == 1 else ["--continue"]), *([] if pi_stdin(prompt) else ["--", prompt])]
+
+
+# pi reads an argument that starts with "@" as a file to attach, even after "--" (shiki-1335: "@shikijs/stream: ...");
+# such a prompt goes in on stdin, which pi takes as the message (trimmed).
+def pi_stdin(prompt):
+    return prompt.startswith("@")
 
 
 def parse_pi(path, st):
@@ -337,7 +343,7 @@ def agent_path(env: dict, ws: Path, cargo_home=None) -> None:
     off it: with it there, a plain `python3` was the bench's Python, and under the sandbox it failed on that
     virtualenv's unreadable pyvenv.cfg. The project's own .venv, when it has one, goes first and becomes VIRTUAL_ENV,
     so plain `python` and `pytest` are the project's. A Go project gets the go command's settings for its own caches
-    (bench/bugfix/common.py go_env), a Rust project cargo's, with its task's crates (rust_env)."""
+    (bench/bugfix/common.py go_env), a Rust project cargo's, with its task's crates (rust_env), a TypeScript one CI mode for vitest."""
     own = [env.get("VIRTUAL_ENV"), sys.prefix if sys.prefix != sys.base_prefix else None]
     drop = {os.path.realpath(os.path.join(v, "bin")) for v in own if v}
     parts = [p for p in env.get("PATH", "").split(os.pathsep) if p and os.path.realpath(p) not in drop]
@@ -353,6 +359,9 @@ def agent_path(env: dict, ws: Path, cargo_home=None) -> None:
     if (ws / ".gomodcache").is_dir():   # a Go task: the module and build caches inside the project, no network
         from common import go_env
         env.update(go_env(ws))
+    if (ws / "node_modules/.bin/vitest").exists():   # a TypeScript task: vitest runs once, not in watch mode
+        from common import TS_ENV
+        env.update(TS_ENV)
     if cargo_home and Path(cargo_home).is_dir():   # a Rust task: its crates beside the template, read-only, offline
         from common import rust_env
         env.update(rust_env(cargo_home))
@@ -405,8 +414,13 @@ def main():
             if os.environ.get("BENCH_SANDBOX"):
                 read = [cargo_home] if cargo_home.is_dir() else []
                 argv = ["/usr/bin/sandbox-exec", "-p", seatbelt(run, os.environ.get("TMPDIR"), read), *argv]
-            proc = subprocess.Popen(argv, cwd=ws, env=env, stdin=subprocess.DEVNULL, stdout=fo,
-                                    stderr=fe, start_new_session=True)
+            fin = subprocess.DEVNULL
+            if a.harness == "pi" and pi_stdin(prompt):
+                (run / f"turn{i}.prompt.md").write_text(prompt)
+                fin = open(run / f"turn{i}.prompt.md")
+            proc = subprocess.Popen(argv, cwd=ws, env=env, stdin=fin, stdout=fo, stderr=fe, start_new_session=True)
+            if fin is not subprocess.DEVNULL:
+                fin.close()
             try:
                 rc = proc.wait(timeout=a.timeout)
             except subprocess.TimeoutExpired:

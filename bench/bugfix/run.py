@@ -30,7 +30,10 @@ SUFFIXES = {"python": SUFFIX,
                   "code; you may add or update tests. Don't commit.",
             "rust": "\n\nThe repository is in the current directory. Its crates are downloaded and the tests are built, "
                     "so `cargo test` works offline: run single test targets, e.g. `cargo test --test NAME test_name`. "
-                    "Fix the bug in the library code; you may add or update tests. Don't commit."}
+                    "Fix the bug in the library code; you may add or update tests. Don't commit.",
+            "ts": "\n\nThe repository is in the current directory. Its dependencies are installed in node_modules and "
+                  "the tests run offline with vitest: run single test files, e.g. `npx vitest run path/to/file.test.ts`. "
+                  "Fix the bug in the library code; you may add or update tests. Don't commit."}
 
 
 def wilson(k, n, z=1.96):
