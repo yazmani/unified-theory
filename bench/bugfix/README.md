@@ -107,6 +107,7 @@ python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
 
 - Python only, one harness per run (pi by default).
 - Three runs of 21 tasks give a margin of about ±12 points on the pass rate.
-- Grading waits up to 20 minutes for a task's tests (`PYTEST_TIMEOUT` in [`common.py`](common.py)).
+- Grading waits up to 10 minutes for a task's tests (`PYTEST_TIMEOUT` in [`common.py`](common.py)); the slowest valid
+  run takes under 5 with four attempts at once.
 - Some hard-set prompts name an internal API because the hidden tests call it, and one task has a shortcut the
   tests cannot catch (networkx-8938 passes with a brute-force search).

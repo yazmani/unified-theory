@@ -4,7 +4,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TASKS = HERE / "tasks.json"
-PYTEST_TIMEOUT = 1200
+# Grading limit for one hidden-test run. The slowest valid run takes 91 s alone and 265 s with four attempts
+# sharing the machine; a patch that makes the tests spin would otherwise hold a run for this long.
+PYTEST_TIMEOUT = 600
 # setuptools-scm / hatch-vcs need a version when the tree has no tags (the template is a fresh one-commit repo)
 BUILD_ENV = {"SETUPTOOLS_SCM_PRETEND_VERSION": "0.0.0", "UV_NO_PROGRESS": "1"}
 SUBTEST_ID = re.compile(r"\s(\S+?\.py::\S+)")
