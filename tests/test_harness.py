@@ -26,6 +26,15 @@ def args(base_url="http://127.0.0.1:8100", binary="pi"):
     return SimpleNamespace(base_url=base_url, model="local", context=131072, max_tokens=16384, bin=binary)
 
 
+class SandboxPathTest(unittest.TestCase):
+    def test_path_keeps_system_runtime_and_attempt_folders_and_drops_other_home_folders(self):
+        home, run = Path.home(), Path(tempfile.gettempdir()) / "attempt"
+        keep = ["/usr/bin", "/opt/homebrew/bin", str(home / ".local/bin"), str(run / "ws/.venv/bin")]
+        drop = [str(home / ".claude/rm-guard/x"), str(home / "go/bin")]
+        path = harness_bench.sandbox_path(os.pathsep.join([drop[0], *keep, drop[1]]), run)
+        self.assertEqual(path.split(os.pathsep), keep)
+
+
 class PiSetupTest(unittest.TestCase):
     def test_pi_gets_its_default_tools_unless_asked(self):
         with mock.patch.dict(os.environ, clear=False):

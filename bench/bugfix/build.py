@@ -18,12 +18,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "agents"))
-from common import BUILD_ENV, changed_files, git, load_tasks, overlay, pytest_outcomes, targets_for  # noqa: E402
+from common import (BUILD_ENV, GO_DIRS, changed_files, git, go_env, lang_of, load_tasks, overlay,  # noqa: E402
+                    targets_for, test_outcomes)
 from harness_bench import relocate_venv  # noqa: E402
 
 
 def run(cmd, cwd=None, **kw):
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env={**os.environ, **BUILD_ENV}, **kw)
+    env = kw.pop("env", None) or {**os.environ, **BUILD_ENV}
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env, **kw)
     if p.returncode:
         raise RuntimeError(f"{' '.join(map(str, cmd))} failed:\n{(p.stdout + p.stderr)[-2000:]}")
     return p.stdout
@@ -48,6 +50,9 @@ def make_template(src: Path, base: str, dest: Path, task, python: str):
     run(["git", "-c", "user.name=dev", "-c", "user.email=dev", "commit", "-qm", "base"], dest)
     if task.get("tag"):   # some projects (SymPy) derive their version from `git describe`
         run(["git", "tag", task["tag"]], dest)
+    if lang_of(task) == "go":
+        make_go_env(dest)
+        return
     with open(dest / ".git/info/exclude", "a") as f:
         f.write(".venv/\n")
     run(["uv", "venv", "-q", "--python", python, ".venv"], dest)
@@ -56,6 +61,18 @@ def make_template(src: Path, base: str, dest: Path, task, python: str):
         pkg, extra = test_deps(dest)
     run(["uv", "pip", "install", "-q", "--python", ".venv/bin/python", "-e", pkg, "pytest", *extra,
          *task.get("install", [])], dest)
+
+
+def make_go_env(dest: Path):
+    """A Go task's modules and a warm build cache inside the template (git ignores them): the agent and the grader
+    then build and test offline. The download needs the network, so it happens here, outside any sandbox."""
+    with open(dest / ".git/info/exclude", "a") as f:
+        f.write("".join(f"{d}/\n" for d in GO_DIRS))
+    env = {**go_env(dest), "GOPROXY": "https://proxy.golang.org,direct", "GOSUMDB": "sum.golang.org"}
+    run(["go", "mod", "download"], dest, env={**os.environ, **BUILD_ENV, **env})
+    # compile the packages and their tests once; a package that does not build yet is the task's problem, not ours
+    subprocess.run(["go", "test", "-count=1", "-run", "^$", "./..."], cwd=dest, capture_output=True,
+                   env={**os.environ, **go_env(dest)}, timeout=1800)
 
 
 TEST_KEYS = ("test", "tests", "testing", "dev")
@@ -96,6 +113,11 @@ def copy_ws(template: Path, dest: Path):
     relocate_venv(dest, template)
 
 
+# Validate as run.py grades: in the grading sandbox (no network), so a test that needs the internet is never a
+# pass-to-pass check.
+SANDBOX = sys.platform == "darwin"
+
+
 def build(task, cache: Path, python: str, force: bool):
     src = clone(cache, task["repo"])
     git(src, "fetch", "-q", "origin", task["fix"], check=False)
@@ -106,7 +128,8 @@ def build(task, cache: Path, python: str, force: bool):
     if meta_path.exists() and not force:
         return json.loads(meta_path.read_text())
     t0 = time.time()
-    tests, other = changed_files(src, base, fix)
+    lang = lang_of(task)
+    tests, other = changed_files(src, base, fix, lang)
     make_template(src, base, tdir / "template", task, task.get("python") or python)   # a task may pin its Python
     hidden = tdir / "hidden"
     if hidden.exists():
@@ -121,17 +144,21 @@ def build(task, cache: Path, python: str, force: bool):
         ws = Path(tmp) / "ws"
         copy_ws(tdir / "template", ws)
         overlay(ws, hidden, tests)
-        before, log_before = pytest_outcomes(ws, targets)
+        before, log_before = test_outcomes(ws, targets, lang, SANDBOX)
         patch = subprocess.run(["git", "-C", str(src), "diff", "--binary", base, fix, "--", *[p for _, p in other]],
                                capture_output=True, check=True).stdout
         subprocess.run(["git", "apply", "--whitespace=nowarn", "-"], cwd=ws, input=patch, check=True)
-        after, log_after = pytest_outcomes(ws, targets)
+        after, log_after = test_outcomes(ws, targets, lang, SANDBOX)
     f2p = sorted(t for t, o in after.items() if o == "PASSED" and before.get(t) != "PASSED")
     p2p = sorted(t for t, o in after.items() if o == "PASSED" and before.get(t) == "PASSED")
-    meta = {"id": task["id"], "repo": task["repo"], "base": base, "fix": fix, "targets": targets,
+    meta = {"id": task["id"], "repo": task["repo"], **({"lang": lang} if lang != "python" else {}), "base": base,
+            "fix": fix, "targets": targets,
             "hidden_tests": tests, "fixed_files": [p for _, p in other], "fail_to_pass": f2p, "pass_to_pass": p2p,
             "after_not_passing": sorted(t for t, o in after.items() if o not in ("PASSED", "SKIPPED", "XFAIL")),
             "valid": bool(f2p), "log_before": log_before, "log_after": log_after, "build_s": round(time.time() - t0)}
+    if lang == "go":   # a test package that does not compile before the fix uses a name only the fix adds
+        pkgs = sorted({t.split("::")[0] for t in after})
+        meta["unbuilt_before"] = [p for p in pkgs if not any(t.startswith(p + "::") for t in before)]
     meta_path.write_text(json.dumps(meta, indent=1))
     return meta
 

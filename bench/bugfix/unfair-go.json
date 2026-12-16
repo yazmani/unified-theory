@@ -1,0 +1,18 @@
+{
+ "pflag-511": "opposite: the issue makes `-farg` take \"arg\"; the tests require `-vb` to use NoOptDefVal and set -b",
+ "go-yaml-474": "opposite: the issue proposes lazy initialisation; the tests require `load-template`/`dump-template` rejected as `unknown key` and no text/template dependency",
+ "cli-2575": "beyond the issue: the tests require SuggestCommandFunc called exactly once, and never for `app --help depl`",
+ "chi-1269": "beyond the issue: the issue asks for exact matching; the tests also need `x-gzip` read as gzip and q-value parsing",
+ "chi-1039": "opposite: existing tests route on the \"Host\" header; the new ones require it ignored and r.Host to win",
+ "echo-3256": "beyond the issue: the tests need io.ErrShortWrite when the writer returns (0, nil); the issue covers only serializer failures",
+ "echo-3243": "beyond the issue: the tests require error handlers to drop Content-Encoding, Content-Length and Content-Disposition",
+ "echo-3239": "beyond the issue: the issue is Accept-Encoding parsing; the tests also cover proxy Content-Encoding, Content-Length and byte counts",
+ "echo-3238": "beyond the issue: the tests bind maps with named key and slice types, and c.Bind on map[string]int must fall through to the body",
+ "fiber-5011": "opposite: an existing test keeps \"http://[::1\" unchanged; the hidden one wants \"http://[::1?limit=10&page=3\"",
+ "expr-1025": "beyond the issue: the prompt is a bare fuzzer report; the tests need \"invalid number of arguments for join (expected 1 or 2, got 0)\"",
+ "expr-1024": "exact text: the panic must read `const expression \"double\" is not defined; pass ConstExpr after the Env or Function option that defines it`",
+ "lipgloss-676": "beyond the issue: the issue only removes a swap; the tests also need Offset(-5, -5) to show all children",
+ "bubbletea-1935": "opposite: the issue offers two fixes; a test with TERM=xterm and no tmux rules out the first",
+ "bubbletea-1920": "exact text: the tests need a tmux-specific erase sequence the issue never gives",
+ "yq-2847": "opposite: the issue accepts a comment before or after `---`; the tests pin it after, and keep `%YAML 1.1`"
+}

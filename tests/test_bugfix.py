@@ -10,6 +10,7 @@ from pathlib import Path
 import support
 import clear
 import common
+import grade
 
 BUGFIX = support.ROOT / "bench" / "bugfix"
 
@@ -45,12 +46,46 @@ class ParseOutcomesTest(unittest.TestCase):
         self.assertEqual(common.parse_outcomes("PASSED\nFAILED to import\nrandom PASSED tests/x.py::t\n\nTIMEOUT"), {})
 
 
+class ParseGoOutcomesTest(unittest.TestCase):
+    def test_test_events_and_subtests(self):
+        log = "\n".join([
+            '{"Action":"run","Package":"ex.com/m/pkg","Test":"TestA"}',
+            '{"Action":"output","Package":"ex.com/m/pkg","Test":"TestA","Output":"--- PASS: TestA\\n"}',
+            '{"Action":"pass","Package":"ex.com/m/pkg","Test":"TestA","Elapsed":0}',
+            '{"Action":"fail","Package":"ex.com/m/pkg","Test":"TestB/case_1","Elapsed":0}',
+            '{"Action":"skip","Package":"ex.com/m/pkg","Test":"TestC","Elapsed":0}',
+            '{"Action":"fail","Package":"ex.com/m/pkg","Elapsed":0.1}',
+            "FAIL\tex.com/m/other [build failed]",
+        ])
+        self.assertEqual(common.parse_go_outcomes(log), {
+            "ex.com/m/pkg::TestA": "PASSED", "ex.com/m/pkg::TestB/case_1": "FAILED", "ex.com/m/pkg::TestC": "SKIPPED"})
+
+    def test_the_tail_is_plain_output_without_test_chatter(self):
+        log = "\n".join([
+            '{"Action":"output","Package":"ex.com/m/pkg","Test":"TestA","Output":"noise\\n"}',
+            '{"Action":"output","Package":"ex.com/m/pkg","Output":"FAIL\\tex.com/m/pkg\\t0.1s\\n"}',
+            "# ex.com/m/other", "other/x.go:3:2: undefined: Foo",
+        ])
+        self.assertEqual(common.go_tail(log), "FAIL\tex.com/m/pkg\t0.1s\n# ex.com/m/other\nother/x.go:3:2: undefined: Foo")
+
+
 class PathsTest(unittest.TestCase):
     def test_is_test_path(self):
         for p in ("tests/test_x.py", "pkg/tests/data/case.json", "pkg/test_x.py", "pkg/x_test.py", "Testing/helper.py"):
             self.assertTrue(common.is_test_path(p), p)
         for p in ("pkg/x.py", "pkg/testing.py", "docs/contest/x.py", "latest/x.py"):
             self.assertFalse(common.is_test_path(p), p)
+
+    def test_go_test_paths(self):
+        for p in ("x_test.go", "pkg/x_test.go", "pkg/testdata/case.yaml"):
+            self.assertTrue(common.is_test_path(p, "go"), p)
+        for p in ("pkg/x.go", "pkg/testing.go", "tests/x.go"):
+            self.assertFalse(common.is_test_path(p, "go"), p)
+
+    def test_go_targets_are_the_packages_of_the_changed_test_files(self):
+        tests = [("M", "a/b/x_test.go"), ("A", "a/b/y_test.go"), ("M", "c_test.go"), ("D", "d/z_test.go"),
+                 ("M", "a/testdata/in.txt")]
+        self.assertEqual(common.targets_for({"lang": "go"}, tests), [".", "./a/b"])
 
     def test_targets_for(self):
         tests = [("M", "tests/test_a.py"), ("D", "tests/test_gone.py"), ("A", "tests/data/x.json"), ("M", "tests/conftest.py")]
@@ -62,7 +97,7 @@ class TaskFilesTest(unittest.TestCase):
     FILES = {"tasks.json": 21, "tasks-hard.json": 11, "tasks-fresh.json": 93, "tasks-fresh-core.json": 81,
              "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 19, "tasks-fresh-rest.json": 61,
              "tasks-fresh-fair.json": 41,
-             "tasks-rebench.json": 35}
+             "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21}
 
     def test_sizes_and_unique_ids(self):
         for name, n in self.FILES.items():
@@ -101,6 +136,20 @@ class TaskFilesTest(unittest.TestCase):
         for task, reason in unfair.items():
             self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
 
+    def test_the_fair_go_set_is_the_go_set_without_its_unfair_tasks(self):
+        unfair = json.loads((BUGFIX / "unfair-go.json").read_text())
+        go, fair = ids("tasks-go.json"), ids("tasks-go-fair.json")
+        self.assertLess(set(unfair), set(go))
+        self.assertEqual(fair, [i for i in go if i not in unfair])   # same order as the Go set
+        for task, reason in unfair.items():
+            self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
+
+    def test_the_go_set_is_go_and_apart_from_the_python_sets(self):
+        go = common.load_tasks(path=BUGFIX / "tasks-go.json")
+        self.assertTrue(all(common.lang_of(t) == "go" for t in go))
+        python = set(ids("tasks.json")) | set(ids("tasks-hard.json")) | set(ids("tasks-fresh.json"))
+        self.assertFalse({t["id"] for t in go} & python)
+
     def test_the_hand_picked_sets_do_not_overlap(self):
         main, hard, fresh = set(ids("tasks.json")), set(ids("tasks-hard.json")), set(ids("tasks-fresh.json"))
         self.assertFalse(main & hard)
@@ -133,6 +182,28 @@ def make_repo(ws: Path):
     git("add", "-A")
     git("commit", "-qm", "template")
     return git
+
+
+class ResetGoTestsTest(unittest.TestCase):
+    def test_test_files_go_back_to_the_base_and_added_ones_go(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "pkg").mkdir()
+            for name, text in (("pkg/a.go", "package pkg\n"), ("pkg/a_test.go", "package pkg // base\n"),
+                               ("pkg/h_test.go", "package pkg // hidden\n")):
+                (ws / name).write_text(text)
+            subprocess.run(["git", "init", "-q"], cwd=ws, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=ws, check=True)
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t", "commit", "-qm", "base"], cwd=ws, check=True)
+            base = common.git(ws, "rev-parse", "HEAD").strip()
+            (ws / "pkg/a_test.go").write_text("package pkg // edited by the agent\n")
+            (ws / "pkg/new_test.go").write_text("package pkg // added by the agent\n")
+            (ws / "pkg/h_test.go").write_text("package pkg // hidden, as overlaid\n")
+            meta = {"targets": ["./pkg"], "hidden_tests": [["M", "pkg/h_test.go"]]}
+            grade.reset_go_tests(ws, base, meta)
+            self.assertEqual((ws / "pkg/a_test.go").read_text(), "package pkg // base\n")
+            self.assertFalse((ws / "pkg/new_test.go").exists())
+            self.assertEqual((ws / "pkg/h_test.go").read_text(), "package pkg // hidden, as overlaid\n")
 
 
 class SavePatchTest(unittest.TestCase):

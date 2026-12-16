@@ -13,7 +13,9 @@ SUBTEST_ID = re.compile(r"\s(\S+?\.py::\S+)")
 OUTCOMES = ("PASSED", "FAILED", "ERROR", "XFAIL", "XPASS", "SKIPPED")
 # Left out of an attempt's saved patch: environments and caches, wherever they sit in the tree.
 PATCH_EXCLUDE = (".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".tox", ".mypy_cache", ".ruff_cache",
-                 "*.egg-info")
+                 "*.egg-info", ".gomodcache", ".gocache", ".gopath")
+# Go tasks keep their modules and build cache inside the project copy, so tests run offline and in the sandbox.
+GO_DIRS = (".gomodcache", ".gocache", ".gopath")
 
 
 def load_tasks(ids=None, path=None):
@@ -31,17 +33,23 @@ def git(repo, *args, check=True):
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=check).stdout
 
 
-def is_test_path(path: str) -> bool:
+def lang_of(task) -> str:
+    return task.get("lang", "python")
+
+
+def is_test_path(path: str, lang: str = "python") -> bool:
+    if lang == "go":
+        return path.endswith("_test.go") or "testdata" in path.split("/")[:-1]
     parts = path.lower().split("/")
     return any(p in ("test", "tests", "testing") for p in parts[:-1]) or parts[-1].startswith("test_") \
         or parts[-1].endswith("_test.py")
 
 
-def changed_files(repo, base, fix):
+def changed_files(repo, base, fix, lang="python"):
     """(test files, other files) changed between base and fix, with their status (A/M/D)."""
     rows = [l.split("\t") for l in git(repo, "diff", "--name-status", "--no-renames", base, fix).splitlines()]
-    tests = [(s, p) for s, p in rows if is_test_path(p)]
-    other = [(s, p) for s, p in rows if not is_test_path(p)]
+    tests = [(s, p) for s, p in rows if is_test_path(p, lang)]
+    other = [(s, p) for s, p in rows if not is_test_path(p, lang)]
     return tests, other
 
 
@@ -49,16 +57,61 @@ def targets_for(task, tests):
     """Test modules to run: the task's explicit targets, else the changed test modules."""
     if task.get("targets"):
         return task["targets"]
+    if lang_of(task) == "go":   # the packages holding the changed test files
+        return sorted({"./" + str(Path(p).parent) if "/" in p else "." for s, p in tests
+                       if s != "D" and p.endswith("_test.go")})
     return [p for s, p in tests if s != "D" and p.endswith(".py") and Path(p).name.startswith("test")]
 
 
-def pytest_outcomes(ws: Path, targets):
-    """Run pytest on targets in ws; return ({node id: outcome}, tail of the log)."""
-    cmd = [str(ws / ".venv/bin/python"), "-m", "pytest", "-p", "no:cacheprovider", "-rA", "-q",
-           "-o", "addopts=", "--tb=no", "--color=no", *targets]
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+def grading_sandbox(ws: Path, sys_tmp=None, scratch=None) -> str:
+    """A macOS sandbox profile for grading: the tests run the agent's code, so they may write only the project copy,
+    read nothing else under the home folder but the Python runtimes, and reach only localhost."""
+    real = lambda p: os.path.realpath(str(p))
+    home, ws = real(Path.home()), real(ws)
+    return "\n".join([
+        "(version 1)", "(allow default)",
+        '(deny network-outbound)', '(allow network-outbound (remote ip "localhost:*") (remote unix-socket))',
+        '(deny file-write* (subpath "/"))', '(allow file-write* (subpath "/dev"))',
+        f'(deny file-read-data (subpath "{home}"))',
+        f'(allow file-read-data (subpath "{real(Path.home() / ".local/share/uv/python")}"))',
+        f'(allow file-read-data file-write* (subpath "{ws}"))',
+        *([f'(allow file-read-data file-write* (subpath "{real(scratch)}"))'] if scratch else []),
+        # /usr/bin/git (SymPy reads its version with it) keeps a lookup cache in the per-user temp folder
+        *([f'(allow file-read-data file-write* (regex #"^{re.escape(real(sys_tmp))}/xcrun_db"))'] if sys_tmp else []),
+    ])
+
+
+def go_env(ws: Path) -> dict:
+    """Environment for the go command in a Go task's project copy: its own module and build caches, no network, no
+    toolchain downloads, no user config. -trimpath keeps the build cache valid across copies at other paths;
+    -modcacherw lets a copy be deleted."""
+    ws = Path(os.path.realpath(ws))
+    return {"GOMODCACHE": str(ws / ".gomodcache"), "GOCACHE": str(ws / ".gocache"), "GOPATH": str(ws / ".gopath"),
+            "GOPROXY": "off", "GOSUMDB": "off", "GOTOOLCHAIN": "local", "GOENV": "off", "GOFLAGS": "-mod=mod -modcacherw -trimpath",
+            "CGO_ENABLED": "0"}
+
+
+def test_outcomes(ws: Path, targets, lang="python", sandbox=False):
+    """Run the task's tests on targets in ws; return ({test id: outcome}, tail of the log). With sandbox, under
+    grading_sandbox(ws), with a temp folder and a home folder of its own."""
+    env = {**os.environ}
+    if lang == "go":
+        cmd = ["go", "test", "-json", "-count=1", *targets]
+        env.update(go_env(ws))
+    else:
+        cmd = [str(ws / ".venv/bin/python"), "-m", "pytest", "-p", "no:cacheprovider", "-rA", "-q",
+               "-o", "addopts=", "--tb=no", "--color=no", *targets]
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+    scratch = None
+    if sandbox:   # its own temp and home folders: the real ones are shut. Short, because a UNIX socket path
+        # (tests make them under TMPDIR) may not exceed 104 bytes, and attempt folders have long paths.
+        scratch = Path(tempfile.mkdtemp(prefix="g", dir="/tmp"))
+        os.chown(scratch, -1, os.getgid())   # files take their folder's group, and /tmp's is root's (some tests check)
+        (scratch / "home").mkdir()
+        env.update(TMPDIR=str(scratch), HOME=str(scratch / "home"))
+        cmd = ["/usr/bin/sandbox-exec", "-p", grading_sandbox(ws, os.environ.get("TMPDIR"), scratch), *cmd]
     # Own process group: code under test can start worker processes (multiprocessing) or loop forever, and a plain
-    # timeout kills only pytest, leaving the workers holding the output pipe open.
+    # timeout kills only the runner, leaving the workers holding the output pipe open.
     p = subprocess.Popen(cmd, cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
                          start_new_session=True)
     try:
@@ -79,7 +132,48 @@ def pytest_outcomes(ws: Path, targets):
             os.killpg(p.pid, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
             pass
+        if scratch:
+            shutil.rmtree(scratch, ignore_errors=True)
+    if lang == "go":
+        return parse_go_outcomes(log), go_tail(log)
     return parse_outcomes(log), "\n".join(log.strip().splitlines()[-5:])
+
+
+def pytest_outcomes(ws: Path, targets, sandbox=False):
+    """test_outcomes for a Python task."""
+    return test_outcomes(ws, targets, "python", sandbox)
+
+
+def parse_go_outcomes(log: str):
+    """{package::test: outcome} from `go test -json` events (subtests as package::Test/case). A package that does
+    not build reports no tests, so its tests count as not passed."""
+    out = {}
+    for line in log.splitlines():
+        if not line.startswith("{"):
+            continue
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("Test") and e.get("Action") in ("pass", "fail", "skip"):
+            out[f"{e.get('Package')}::{e['Test']}"] = {"pass": "PASSED", "fail": "FAILED", "skip": "SKIPPED"}[e["Action"]]
+    return out
+
+
+def go_tail(log: str) -> str:
+    """The last lines of plain output in a `go test -json` log (build errors, the per-package result lines)."""
+    lines = []
+    for line in log.splitlines():
+        if line.startswith("{"):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("Action") == "output" and not e.get("Test"):
+                lines.append(e.get("Output", "").rstrip())
+        elif line.strip():
+            lines.append(line.rstrip())
+    return "\n".join([l for l in lines if l][-5:])
 
 
 def parse_outcomes(log: str):

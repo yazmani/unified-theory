@@ -124,7 +124,8 @@ see), a 30-minute limit, `snapshot`, `suite`, and quants that decode faster but 
 ## Lessons
 
 - **Sandbox every attempt.** One model found fixed upstream copies on disk and copied from them. Each attempt now
-  runs under `sandbox-exec` (`BENCH_SANDBOX=1`): only its own folder is readable, only localhost reachable.
+  runs under `sandbox-exec` (`BENCH_SANDBOX=1`): only its own folder is readable or writable, only localhost
+  reachable. Grading runs the hidden tests in a sandbox too.
 - **Read the tasks, not only the scores.** A third of the held-out tasks could not be solved from their prompt.
 - **Pick on one set, confirm on another.** The quick set swings by ±2 solves a run; two leads of 4 solves did not
   hold on the held-out tasks.

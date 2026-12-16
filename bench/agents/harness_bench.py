@@ -239,10 +239,28 @@ HARNESSES = {"claude": (setup_claude, cmd_claude, parse_claude), "pi": (setup_pi
 REPO = Path(__file__).resolve().parents[2]
 
 
+def sandbox_runtimes() -> list:
+    """The folders under the home folder (or this repository) that the attempt sandbox lets the agent read."""
+    h = Path.home()
+    return [h / ".local/bin", h / ".local/share/fnm", h / ".local/state/fnm_multishells", h / ".local/share/uv/python",
+            h / ".local/share/claude", REPO / ".local/tools/harness", REPO / ".local/tools/dsh", REPO / "sprint/pi-extension"]
+
+
+def sandbox_path(path: str, run: Path) -> str:
+    """PATH without the folders the attempt sandbox cannot read: a tool found there fails with "Operation not
+    permitted" instead of falling through to the system one (a wrapper `rm` on the launching shell's PATH broke every
+    `rm` in two runs, 2026-12-16)."""
+    real = lambda p: os.path.realpath(str(p))
+    home, ok = real(Path.home()), [real(p) for p in (*sandbox_runtimes(), run)]
+    inside = lambda p, root: p == root or p.startswith(root + os.sep)
+    return os.pathsep.join(p for p in path.split(os.pathsep)
+                           if p and (not inside(real(p), home) or any(inside(real(p), r) for r in ok)))
+
+
 def seatbelt(run: Path, sys_tmp=None) -> str:
     """A macOS sandbox profile for one attempt (BENCH_SANDBOX=1, the bug-fix suite). The agent may read and write only
-    its own attempt folder (its TMPDIR is moved there too), and read the runtimes it needs under the user's home (node,
-    Python, the harness binaries, the sprint extension). Everything else under the home folder is unreadable (the task
+    its own attempt folder (its TMPDIR is moved there too) and write nowhere else, and read the runtimes it needs
+    under the user's home (sandbox_runtimes: node, Python, the harness binaries, the sprint extension). Everything else under the home folder is unreadable (the task
     cache with the hidden tests, package caches holding newer releases of the projects under test, the user's own
     files), and so are /tmp and the system temp folder, where earlier attempts left upstream copies and fix scripts,
     and the other attempts' folders. A model searched the whole disk for a fixed upstream copy and found one in a package
@@ -251,14 +269,14 @@ def seatbelt(run: Path, sys_tmp=None) -> str:
     home, run = real(Path.home()), real(run)
     tmp = " ".join(f'(subpath "{real(p)}")' for p in {"/tmp", "/var/tmp", sys_tmp or "/tmp"})
     sub = lambda *ps: " ".join(f'(subpath "{real(p)}")' for p in ps)
-    runtimes = sub(Path.home() / ".local/bin", Path.home() / ".local/share/fnm", Path.home() / ".local/state/fnm_multishells",
-                   Path.home() / ".local/share/uv/python", Path.home() / ".local/share/claude",
-                   REPO / ".local/tools/harness", REPO / ".local/tools/dsh", REPO / "sprint/pi-extension")
+    runtimes = sub(*sandbox_runtimes())
     log = os.environ.get("SPRINT_LOG")
     return "\n".join([
         "(version 1)", "(allow default)",
         # no network but the local model server (and local sockets): a fetch of upstream code could leak the fix
         '(deny network-outbound)', '(allow network-outbound (remote ip "localhost:*") (remote unix-socket))',
+        # no writes outside the attempt folder: /opt/homebrew and /Users/Shared hold the engines and tools
+        '(deny file-write* (subpath "/"))', '(allow file-write* (subpath "/dev"))',
         f'(deny file-read-data file-write* (subpath "{home}") {tmp})',
         f"(allow file-read-data {runtimes})",
         f'(allow file-read-data file-write* (subpath "{run}"))',
@@ -317,7 +335,8 @@ def agent_path(env: dict, ws: Path) -> None:
     """Give the agent the PATH of a developer's shell in the project. The virtualenv the bench itself runs in comes
     off it: with it there, a plain `python3` was the bench's Python, and under the sandbox it failed on that
     virtualenv's unreadable pyvenv.cfg. The project's own .venv, when it has one, goes first and becomes VIRTUAL_ENV,
-    so plain `python` and `pytest` are the project's."""
+    so plain `python` and `pytest` are the project's. A Go project gets the go command's settings for its own caches
+    (bench/bugfix/common.py go_env)."""
     own = [env.get("VIRTUAL_ENV"), sys.prefix if sys.prefix != sys.base_prefix else None]
     drop = {os.path.realpath(os.path.join(v, "bin")) for v in own if v}
     parts = [p for p in env.get("PATH", "").split(os.pathsep) if p and os.path.realpath(p) not in drop]
@@ -329,6 +348,10 @@ def agent_path(env: dict, ws: Path) -> None:
             env["VIRTUAL_ENV"] = str(venv)
             break
     env["PATH"] = os.pathsep.join(parts)
+    if (ws / ".gomodcache").is_dir():   # a Go task: the module and build caches inside the project, no network
+        sys.path.insert(0, str(REPO / "bench/bugfix"))
+        from common import go_env
+        env.update(go_env(ws))
 
 
 def main():
@@ -362,6 +385,7 @@ def main():
     agent_path(env, ws)
     st["ws"] = str(ws)
     if os.environ.get("BENCH_SANDBOX"):   # the sandbox shuts the system temp folders: give the agent its own
+        env["PATH"] = sandbox_path(env["PATH"], run)
         (run / "tmp").mkdir()
         env["TMPDIR"] = env["CLAUDE_CODE_TMPDIR"] = str(run / "tmp")   # Claude Code ignores TMPDIR
 

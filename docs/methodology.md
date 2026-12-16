@@ -47,7 +47,8 @@ upstream's own regression tests, which the agent never sees ([bench/bugfix](../b
 - **Fresh set:** a 19-task quick set to try ideas and 61 held-out tasks that no setting was picked on. A change
   counts only when the held-out tasks confirm it. Runs report **attempt-minutes** (the sum of every attempt's own
   time) next to wall time, because four attempts share the server.
-- **Sandbox:** each attempt runs under `sandbox-exec`: only its own folder is readable, only localhost reachable.
+- **Sandbox:** each attempt runs under `sandbox-exec`: it reads no home files but its own folder, writes nowhere
+  else, and reaches only localhost. Grading runs the hidden tests, and with them the agent's code, under the same rules.
 - **Grading** runs pytest in its own process group and kills the group afterwards, so worker processes left by a
   timed-out test cannot fill memory.
 

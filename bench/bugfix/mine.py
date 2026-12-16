@@ -2,7 +2,7 @@
 """Mine fresh bug-fix tasks from recently merged GitHub pull requests (a small SWE-rebench-style pipeline).
 
 A candidate is a merged PR into the default branch that closes at least one issue, changes at least one test module
-and 1-4 non-test Python files (at most --max-lines changed lines outside tests), and was merged on or after --since.
+and 1-4 non-test Python (or, with --lang go, Go) files (at most --max-lines changed lines outside tests), and was merged on or after --since.
 The prompt is the text of the closed issue(s), as in SWE-bench: the agent sees the report, never the PR.
 
   python3 -I bench/bugfix/mine.py --since 2026-11-01 --out bench/bugfix/tasks-fresh.json [--repos FILE] [--per-repo 4]
@@ -32,6 +32,19 @@ pytoolz/toolz grantjenks/python-sortedcontainers jpadilla/pyjwt
 lark-parser/lark r1chardj0n3s/parse un33k/python-slugify python-jsonpath/python-jsonpath
 h2non/jsonpath-ng scrapy/parsel scrapy/w3lib aio-libs/aiosignal
 """.split()
+
+# Go libraries without cgo whose tests run with plain `go test` (--lang go).
+REPOS_GO = """
+spf13/cobra spf13/pflag spf13/viper BurntSushi/toml pelletier/go-toml goccy/go-yaml goccy/go-json yaml/go-yaml
+tidwall/gjson tidwall/sjson google/go-cmp stretchr/testify urfave/cli go-chi/chi labstack/echo gin-gonic/gin
+gofiber/fiber sirupsen/logrus uber-go/zap rs/zerolog Masterminds/semver Masterminds/sprig hashicorp/go-version
+hashicorp/hcl expr-lang/expr alecthomas/kong alecthomas/participle charmbracelet/lipgloss charmbracelet/bubbletea
+charmbracelet/glamour mattn/go-runewidth olekukonko/tablewriter dustin/go-humanize google/uuid shopspring/decimal
+golang-jwt/jwt samber/lo yuin/goldmark itchyny/gojq mikefarah/yq google/cel-go go-playground/validator
+gorilla/websocket gorilla/mux go-resty/resty go-git/go-git knadh/koanf go-viper/mapstructure invopop/jsonschema
+santhosh-tekuri/jsonschema
+""".split()
+EXT = {"python": ".py", "go": ".go"}
 
 # Per-repository settings the default build can't guess: a version tag for projects that read it from git, test
 # modules for suites whose cases are data files (the changed "tests" are inputs, not test modules), and test extras.
@@ -97,7 +110,7 @@ def clean(body: str) -> str:
     return body[:6000]
 
 
-def candidate(pr, default_branch, since, max_lines):
+def candidate(pr, default_branch, since, max_lines, lang="python"):
     if not pr["mergedAt"] or pr["mergedAt"][:10] < since or pr["baseRefName"] != default_branch:
         return None, "old or not on the default branch"
     mc = pr["mergeCommit"]
@@ -114,8 +127,10 @@ def candidate(pr, default_branch, since, max_lines):
     files = pr["files"]["nodes"]
     if pr["files"]["totalCount"] > len(files):
         return None, "too many files"
-    tests = [f for f in files if is_test_path(f["path"]) and f["path"].endswith(".py")]
-    src = [f for f in files if not is_test_path(f["path"]) and f["path"].endswith(".py")]
+    ext = EXT[lang]
+    tests = [f for f in files if is_test_path(f["path"], lang) and f["path"].endswith(ext)]
+    src = [f for f in files if not is_test_path(f["path"], lang) and f["path"].endswith(ext)
+           and not f["path"].startswith("vendor/")]
     if not tests or not 1 <= len(src) <= 4:
         return None, "no tests or wrong number of source files"
     if sum(f["additions"] + f["deletions"] for f in src) > max_lines:
@@ -132,7 +147,7 @@ def candidate(pr, default_branch, since, max_lines):
         return None, "feature"
     prompt = "\n\n".join(f"{i['title']}\n\n{clean(i['body'])}" for i in issues)
     return {"pr": pr["number"], "merged": pr["mergedAt"][:10], "fix": mc["oid"], "prompt": prompt,
-            "issues": [i["number"] for i in issues], "auto_deps": True,
+            "issues": [i["number"] for i in issues], **({"lang": lang} if lang != "python" else {"auto_deps": True}),
             "src_lines": sum(f["additions"] + f["deletions"] for f in src),
             "test_paths": [f["path"] for f in tests]}, "ok"
 
@@ -142,12 +157,13 @@ def main():
     ap.add_argument("--since", required=True, help="earliest merge date, YYYY-MM-DD")
     ap.add_argument("--out", required=True)
     ap.add_argument("--repos", help="file with one owner/name per line (default: the built-in list)")
+    ap.add_argument("--lang", choices=sorted(EXT), default="python")
     ap.add_argument("--per-repo", type=int, default=4, help="most tasks kept per repository (newest first)")
     ap.add_argument("--max-lines", type=int, default=150, help="most changed lines outside tests")
     ap.add_argument("--exclude", nargs="*", default=["bench/bugfix/tasks.json", "bench/bugfix/tasks-hard.json"],
                     help="task lists whose PRs are skipped")
     a = ap.parse_args()
-    repos = Path(a.repos).read_text().split() if a.repos else list(dict.fromkeys(REPOS))
+    repos = Path(a.repos).read_text().split() if a.repos else list(dict.fromkeys(REPOS_GO if a.lang == "go" else REPOS))
     seen = {(t["repo"], t["pr"]) for f in a.exclude if Path(f).exists() for t in json.loads(Path(f).read_text())}
     out = []
     for repo in repos:
@@ -161,7 +177,7 @@ def main():
                 for pr in page["nodes"]:
                     if (repo, pr["number"]) in seen:
                         continue
-                    c, reason = candidate(pr, default, a.since, a.max_lines)
+                    c, reason = candidate(pr, default, a.since, a.max_lines, a.lang)
                     why[reason] = why.get(reason, 0) + 1
                     if c:
                         kept.append(c)

@@ -11,7 +11,7 @@
 #                      instead of Splash), SERVED_MODEL (the name it serves, default local)
 #   Harness:           PI_BIN (the pi binary), or HARNESS (opencode, claude, dsh) with HARNESS_BIN
 #                      PI_EXTENSIONS (default sprint/pi-extension/sprint.ts), PI_APPEND_SYSTEM (a file added to pi's
-#                      system prompt, default sprint/prompts/goal.md), SPRINT_POLICIES and the extension's other
+#                      system prompt, default sprint/prompts/goal.md, goal-go.md for Go tasks), SPRINT_POLICIES and the extension's other
 #                      SPRINT_* settings (bench defaults below); an empty value turns that part off
 #                      PI_TOOLS (pi's --tools value, e.g. +codemode), PI_SETTINGS (pi settings as JSON)
 #   Run:               TASKS (default bench/bugfix/tasks.json), RUNS (1), JOBS (4 attempts at once), ONLY (task ids),
@@ -42,7 +42,9 @@ SLOG=${SERVER_LOG:-$CAP/$LABEL.server.log}
 # (no background test runs or long sleeps after a timed-out test) and `denied` (one line when the sandbox refuses a path).
 export SPRINT_POLICIES="${SPRINT_POLICIES-timeout,noscan,noweb,trim,slowtest,denied}" SPRINT_SCAN="${SPRINT_SCAN:-outside}"
 if [ "$HARNESS" = pi ]; then
-  export PI_EXTENSIONS="${PI_EXTENSIONS-sprint/pi-extension/sprint.ts}" PI_APPEND_SYSTEM="${PI_APPEND_SYSTEM-sprint/prompts/goal.md}"
+  # Go task lists get the Go version of the goal (same text, Go's environment line)
+  GOAL=sprint/prompts/goal.md; grep -q '"lang": "go"' "${TASKS:-bench/bugfix/tasks.json}" && GOAL=sprint/prompts/goal-go.md
+  export PI_EXTENSIONS="${PI_EXTENSIONS-sprint/pi-extension/sprint.ts}" PI_APPEND_SYSTEM="${PI_APPEND_SYSTEM-$GOAL}"
   export SPRINT_LOG="${SPRINT_LOG-$R/$OUT/extension.jsonl}"   # counts of the extension's actions, no command or output text
 fi
 [ $# -eq 0 ] && set -- --policy effort:low   # the proxy policy of the fast setup

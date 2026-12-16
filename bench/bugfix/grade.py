@@ -2,15 +2,34 @@
 """Grade one bug-fix workspace: put the hidden upstream tests in place and run them.
 
 Resolved = every fail-to-pass test now passes and every pass-to-pass test still passes. Grades in place, so run it
-on a throwaway workspace (run.py does). Prints JSON without any code or test output.
+on a throwaway workspace (run.py does). With BENCH_SANDBOX set (sprint runs), the tests run in a sandbox:
+they execute the agent's code. Prints JSON without any code or test output.
 
   python3 -I bench/bugfix/grade.py WORKSPACE CACHE/tasks/ID
 """
-import json, sys
+import json, os, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import git, overlay, pytest_outcomes  # noqa: E402
+from common import git, lang_of, overlay, test_outcomes  # noqa: E402
+
+
+def reset_go_tests(ws: Path, base: str, meta: dict) -> None:
+    """Go compiles every test file of a package together, so a test file the agent added or edited can break the
+    hidden tests' build or change what they run. As in Python, where only the hidden test files run: put each target
+    package's test files back as they were (the agent's patch is saved before grading) and drop the ones it added."""
+    hidden = {p for _, p in meta["hidden_tests"]}
+    for target in meta["targets"]:
+        d = target[2:] if target.startswith("./") else ("" if target == "." else target)
+        here = ws / d
+        tracked = [p for p in git(ws, "ls-tree", "--name-only", base, "--", f"{d}/" if d else ".").splitlines()
+                   if p.endswith("_test.go") and p not in hidden]
+        if tracked:
+            git(ws, "checkout", base, "--", *tracked, check=False)
+        for f in here.glob("*_test.go"):
+            rel = str(f.relative_to(ws))
+            if rel not in hidden and rel not in tracked:
+                f.unlink()
 
 
 def grade(ws: Path, tdir: Path) -> dict:
@@ -18,8 +37,10 @@ def grade(ws: Path, tdir: Path) -> dict:
     root = git(ws, "rev-list", "--max-parents=0", "HEAD", check=False).strip().splitlines()
     stat = git(ws, "diff", "--shortstat", root[0], check=False).strip() if root else ""
     commits = int(git(ws, "rev-list", "--count", "HEAD", check=False).strip() or 1) - 1
+    if lang_of(meta) == "go" and root:
+        reset_go_tests(ws, root[0], meta)
     overlay(ws, tdir / "hidden", meta["hidden_tests"])
-    out, tail = pytest_outcomes(ws, meta["targets"])
+    out, tail = test_outcomes(ws, meta["targets"], lang_of(meta), sandbox=bool(os.environ.get("BENCH_SANDBOX")))
     f2p_ok = [t for t in meta["fail_to_pass"] if out.get(t) == "PASSED"]
     p2p_bad = [t for t in meta["pass_to_pass"] if out.get(t) != "PASSED"]
     return {"id": meta["id"], "resolved": len(f2p_ok) == len(meta["fail_to_pass"]) and not p2p_bad,

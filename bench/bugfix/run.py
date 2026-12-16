@@ -18,12 +18,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from common import clear_attempt, load_tasks, save_patch  # noqa: E402
+from common import clear_attempt, lang_of, load_tasks, save_patch  # noqa: E402
 from grade import grade  # noqa: E402
 
 SUFFIX = ("\n\nThe repository is in the current directory. A virtualenv in `.venv` has the package installed "
           "(editable) with pytest: use `.venv/bin/python -m pytest`. Fix the bug in the library code; you may add "
           "or update tests. Don't commit.")
+SUFFIXES = {"python": SUFFIX,
+            "go": "\n\nThe repository is in the current directory. Its Go modules are downloaded and `go test` works "
+                  "offline: run single packages, e.g. `go test ./path/to/pkg -run TestName`. Fix the bug in the library "
+                  "code; you may add or update tests. Don't commit."}
 
 
 def wilson(k, n, z=1.96):
@@ -86,7 +90,7 @@ def main():
         tdir = cache / "tasks" / t["id"]
         name = f"{a.label}-{t['id']}-r{r}"
         turns = priv / f"{name}.turns.json"
-        turns.write_text(json.dumps([t["prompt"] + SUFFIX]))
+        turns.write_text(json.dumps([t["prompt"] + SUFFIXES[lang_of(t)]]))
         metrics = priv / f"{name}.metrics.json"
         cmd = [sys.executable, "-I", str(HERE.parent / "agents" / "harness_bench.py"), "--harness", a.harness,
                "--label", name, "--base-url", a.base_url, "--model", a.model, "--template", str(tdir / "template"),

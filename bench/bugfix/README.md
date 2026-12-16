@@ -12,9 +12,10 @@ sees. Results: [models](../../docs/findings/models.md#real-bugs-the-bug-fix-suit
 | [`tasks-hard.json`](tasks-hard.json) | 11 | hard set: changes across several files, or rules the agent has to work out |
 | [`tasks-fresh.json`](tasks-fresh.json) | 93 | fresh set: mined from pull requests merged 2026-10-21 to 2026-12-11 in 33 repositories |
 | [`tasks-rebench.json`](tasks-rebench.json) | 35 | public tasks from SWE-rebench, 27 repositories |
+| [`tasks-go.json`](tasks-go.json) | 37 | Go set: mined like the fresh set from 15 Go libraries, merged 2026-10-23 to 2026-12-15 |
+| [`tasks-go-fair.json`](tasks-go-fair.json) | 21 | the Go set without its 16 unfair tasks ([`unfair-go.json`](unfair-go.json)) |
 
-The fixes are recent so that few models can have seen them in training: check a model's cutoff against the fix
-dates. The main and hard sets are near their ceiling for the best local models (60 of 63 and 20 of 22), which is
+The fixes are recent, so few models can have seen them: check a model's cutoff against the fix dates. The main and hard sets are near their ceiling for the best local models (60 of 63 and 20 of 22), which is
 why the fresh set exists.
 
 ### Fresh set (mined)
@@ -34,19 +35,25 @@ candidates.
 
 - **Core:** runs before 2026-12-12 never showed nox-1223 to the agent (its prompt starts with `--` and was read
   as an option): count them out of 80.
-- **Quick set:** every task is close to a coin flip, so one run varies by about ±2 solves and it only shows large
+- **Quick set:** every task is close to a coin flip, so one run varies by about ±2 solves and shows only large
   differences. Use it to rank setups, then confirm a winner on the held-out tasks.
 - **Held out:** steady where the quick set is not. Four setups of the same model each solved exactly 23 of the
   61. Read 21–25 as the same model and 27 or more as a gain.
-- **Fair:** 20 of the 61 cannot be passed from the issue text. Their hidden tests need an exact message or a new
-  name the issue does not give, or upstream decided the opposite of what the issue asks
-  ([`unfair.json`](unfair.json) lists each with its reason). No run solved one, a cloud model included, and they
-  took 32–47% of a run's attempt time. The quick set has one, pylint-11576 ([`unfair-quick.json`](unfair-quick.json)):
-  2 solves in 48 attempts and a tenth of the quick set's attempt time. A task is dropped for what its tests need, never for who solved it.
+- **Fair:** 20 of the 61, and one quick-set task, cannot be passed from the issue text: their hidden tests need an
+  exact message or a new name the issue does not give, or upstream decided the opposite of what the issue asks
+  ([`unfair.json`](unfair.json), [`unfair-quick.json`](unfair-quick.json)). They took 32–47% of a run's attempt
+  time. A task is dropped for what its tests need, never for who solved it.
 
 **Limit of a mined set.** `build.py` checks that upstream's fix passes the hidden tests, not that the issue says
-enough to pass them. Read each mined task with that question; so far only the 33 held-out tasks no run solved and
-the quick set's three least-solved tasks have been read.
+enough to pass them. Only the 33 held-out tasks no run solved and the quick set's three least-solved have been read.
+
+### Go set (mined)
+
+`mine.py --lang go`. Each project copy holds its own module caches, so `go test` runs offline; tests and
+subtests are graded from `go test -json`. Go builds a package's test files together, so the agent's test edits there
+are undone before grading. 16 of the 23 tasks the baseline missed need more than their issue
+gives, mostly behaviour it never mentions. Baseline: the fast setup solved 14 of 37 (95% interval 24–54%), 14 of the 21 fair, in 93 attempt-min
+([result](../../results/sprint/gsqxxs-swift-go-stack2/bugfix.json)).
 
 ### SWE-rebench set (public tasks)
 
@@ -64,13 +71,13 @@ other 25: 15 run no fail-to-pass test natively, 8 do not build, 2 give a differe
 - **The issues can be inside a model's training data**: check its cutoff.
 - **Five tasks need more than their issue gives**: a class name (sqlglot-7479), an error message (hats-648), a
   behaviour the issue never mentions (eodag-2176) or a choice it leaves open (pygraphistry-1277,
-  schemathesis-4087). Only the 14 tasks the baseline missed have been read for this.
+  schemathesis-4087). Only the 14 the baseline missed were read.
 - **Baseline**: the [fast setup](../../sprint/README.md) solved 21 of 35 (95% interval 44–74%) in 131 attempt-min,
   with no attempt at the time limit
   ([result](../../results/sprint/gsqxxs-swift-rebench-stack2/bugfix.json)).
 
-The task file holds commit ids that `rebench.py convert` creates in the local clones (SWE-rebench gives patches,
-`build.py` needs a commit; the ids are the same on any machine). Run it once before building:
+SWE-rebench gives patches; `rebench.py convert` turns them into the task file's commits in the local clones
+(same ids on any machine). Run it once before building:
 
 ```sh
 python3 -I bench/bugfix/rebench.py convert --split 2026_03 --cache .local/bugfix --out .local/bugfix/rebench/candidates.json
@@ -81,19 +88,19 @@ python3 -I bench/bugfix/build.py --cache .local/bugfix --tasks bench/bugfix/task
 
 As in SWE-bench: with the hidden tests in place, a task is **resolved** when every *fail-to-pass* test passes
 (tests the template fails and the upstream fix passes) and no *pass-to-pass* test breaks. `build.py` computes
-both lists and rejects a task with no fail-to-pass test. Hand-written prompts give exact expected outputs where
+both lists in the grading sandbox (no internet) and rejects a task with no fail-to-pass test. Sprint runs grade
+there too: the hidden tests run the agent's code. Hand-written prompts give exact expected outputs where
 the hidden tests check exact strings.
 
 ## Run
 
 ```sh
-python3 -I bench/bugfix/build.py --cache .local/bugfix [--tasks bench/bugfix/tasks-hard.json]   # needs uv, git
+python3 -I bench/bugfix/build.py --cache .local/bugfix [--tasks bench/bugfix/tasks-hard.json]   # needs uv, git (go)
 python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
   --base-url http://127.0.0.1:8000 --model local --runs 3 [--jobs 4] [--tasks bench/bugfix/tasks-hard.json]
 ```
 
-- One attempt per task per run, single turn, 15 min limit, fresh workspace each time. `run.py` resumes if
-  interrupted.
+- One attempt per task per run, single turn, 15 min limit, fresh workspace each time; `run.py` resumes.
 - `--jobs N` runs N attempts at once against the same server. Each attempt then decodes more slowly, so compare
   models only at the same `--jobs`.
 - Results: `results/bugfix/LABEL.json` with the pass rate, its 95% interval (Wilson), and per-attempt time, tool
@@ -101,13 +108,13 @@ python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
 - Each attempt leaves a folder under `--private-out` (default `$TMPDIR/agent-sandbox/bugfix`): the transcript,
   `agent.patch`, `grade.json` and a copy of the project. `--clear-ws` deletes each copy once it is graded;
   [`clear.py`](clear.py) (`make clear-attempts`) does it afterwards.
-- [`tooltime.py`](tooltime.py) `LABEL`: where the attempts' time went, from the pi transcripts.
+- [`tooltime.py`](tooltime.py) `LABEL`: where the attempts' time went.
 - [`../../sprint/run_bugfix.sh`](../../sprint/run_bugfix.sh) starts the server and runs the suite in one command;
   [`../../sprint/frontier.sh`](../../sprint/frontier.sh) runs the same tasks through Claude Code on a cloud model.
 
 ## Limits
 
-- Python only, one harness per run (pi by default).
+- Python and Go only, one harness per run (pi by default).
 - Three runs of 21 tasks give a margin of about ±12 points on the pass rate.
 - Grading waits up to 10 minutes for a task's tests (`PYTEST_TIMEOUT` in [`common.py`](common.py)); the slowest valid
   run takes under 5 with four attempts at once.

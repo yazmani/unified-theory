@@ -1,0 +1,277 @@
+[
+ {
+  "id": "pflag-564",
+  "repo": "spf13/pflag",
+  "pr": 564,
+  "merged": "2026-12-08",
+  "fix": "226db18e8810b68265da42f89c7d1df79ce5e067",
+  "prompt": "`-v` on a count flag takes the next argument as its value (unreleased regression from #511)\n\nOn master, a count flag's shorthand takes the next non-flag argument as its value. `-v notes.txt` and `-vv notes.txt` fail, and `-v 2026` sets the count to 2026 and drops the argument. v1.1.0 counts `-v` and keeps the argument, which is what `--verbose` still does on master.\n\n## Reproduction\n\nmaster `45c23e5`, Go 1.24.5:\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\n\t\"github.com/spf13/pflag\"\n)\n\nfunc main() {\n\tfor _, args := range [][]string{\n\t\t{\"-v\", \"notes.txt\"},\n\t\t{\"-vv\", \"notes.txt\"},\n\t\t{\"-v\", \"2026\"},\n\t\t{\"--verbose\", \"notes.txt\"},\n\t} {\n\t\tfs := pflag.NewFlagSet(\"tool\", pflag.ContinueOnError)\n\t\tfs.SetOutput(io.Discard)\n\t\tverbose := fs.CountP(\"verbose\", \"v\", \"verbosity\")\n\t\terr := fs.Parse(args)\n\t\tfmt.Printf(\"%q: verbose=%d args=%q err=%v\\n\", args, *verbose, fs.Args(), err)\n\t}\n}\n```\n\nv1.1.0:\n\n```text\n[\"-v\" \"notes.txt\"]: verbose=1 args=[\"notes.txt\"] err=<nil>\n[\"-vv\" \"notes.txt\"]: verbose=2 args=[\"notes.txt\"] err=<nil>\n[\"-v\" \"2026\"]: verbose=1 args=[\"2026\"] err=<nil>\n[\"--verbose\" \"notes.txt\"]: verbose=1 args=[\"notes.txt\"] err=<nil>\n```\n\nmaster:\n\n```text\n[\"-v\" \"notes.txt\"]: verbose=0 args=[] err=invalid argument \"notes.txt\" for \"-v, --verbose\" flag: strconv.ParseInt: parsing \"notes.txt\": invalid syntax\n[\"-vv\" \"notes.txt\"]: verbose=1 args=[] err=invalid argument \"notes.txt\" for \"-v, --verbose\" flag: strconv.ParseInt: parsing \"notes.txt\": invalid syntax\n[\"-v\" \"2026\"]: verbose=2026 args=[] err=<nil>\n[\"--verbose\" \"notes.txt\"]: verbose=1 args=[\"notes.txt\"] err=<nil>\n```\n\nWith Cobra v1.10.2 and a persistent `CountVarP(&verbose, \"verbose\", \"v\", ...)` on the root command, the usual `tool -v show notes.txt` breaks the same way on master:\n\n```text\n$ tool -v show notes.txt\nError: invalid argument \"notes.txt\" for \"-v, --verbose\" flag: strconv.ParseInt: parsing \"notes.txt\": invalid syntax\n$ tool show -v 2026\nError: accepts 1 arg(s), received 0\n```\n\nOn v1.1.0 both print `verbosity=1` with the path. [restic](https://github.com/restic/restic/blob/f6b8187e1065245e3fb86c652e5aae0cb7880dde/internal/global/global.go#L98), [dagger](https://github.com/dagger/dagger/blob/619f6bdb6236e64c7e81e644214cb6c89b6a205f/internal/cmd/dagger/main.go#L450) and [pdfcpu](https://github.com/pdfcpu/pdfcpu/blob/a21a372de6864eccd9e554df63c7950dfd1a4b47/cmd/pdfcpu/root.go#L73) register `-v` this way, and rclone's docs use [`rclone -v lsf gdrive:backup`](https://github.com/rclone/rclone/blob/d6ae4141c4c3cd3ec30eab56614e825cb3f1d788/docs/content/drive.md?plain=1#L375), so they'd hit this if it ships in the next release.\n\n## Cause\n\n#511 lets a shorthand with `NoOptDefVal` take the next non-flag argument as its value, and keeps bool flags out of that with `isNoOptBoolValue` ([flag.go#L1196](https://github.com/spf13/pflag/blob/45c23e5380f6004325d018c001c548012bec00aa/flag.go#L1196-L1199)). Count flags also set `NoOptDefVal` (`\"+1\"`), so they now take the next argument and parse it as an int.\n\nThe [`Count` docs](https://github.com/spf13/pflag/blob/45c23e5380f6004325d018c001c548012bec00aa/count.go#L52) say a count flag \"will add 1 to its value every time it is found on the command line\". Excluding count flags from that condition, the same way bools are, brings back the v1.1.0 behavior, and `-v=3` still sets an explicit level. The [README paragraph](https://github.com/spf13/pflag/blob/45c23e5380f6004325d018c001c548012bec00aa/README.md?plain=1#L118-L122) from #511 says `-a value` works for any shorthand with a no-option default, which already isn't true for bool flags, so it would need a note for both. Open PR #560 fixes the same side effect for bools imported with `AddGoFlagSet`. Reverting #511 before the release would fix this and #560's case too, if you'd rather not keep it.\n\nI used AI tools (Codex and Claude Code) to find and reproduce this while checking unreleased changes on master.\n\nHappy to open a PR with a test in `count_test.go` and that README note.",
+  "issues": [
+   562
+  ],
+  "lang": "go",
+  "src_lines": 12
+ },
+ {
+  "id": "cli-2569",
+  "repo": "urfave/cli",
+  "pr": 2569,
+  "merged": "2026-12-13",
+  "fix": "e5abad7fe9d161f85666e60204661703f73cd6af",
+  "prompt": "Persistent flag Action runs twice when its env var is set and the flag is given after the subcommand\n\n## My urfave/cli version is\n\nv3.14.0, and main at d5c06cb.\n\n## Checklist\n\n- [x] Are you running the latest v3 release? The list of releases is [here](https://github.com/urfave/cli/releases).\n- [x] Did you check the manual for your release? The v3 manual is [here](https://cli.urfave.org/v3/getting-started/)\n- [x] Did you perform a search about this problem? Here's the [GitHub guide](https://help.github.com/en/github/managing-your-work-on-github/using-search-to-filter-issues-and-pull-requests) about searching.\n\n## Dependency Management\n\n- My project is using go modules.\n\n## Describe the bug\n\nA persistent flag with `Sources` and an `Action` runs its Action twice when the source (env var or file) is set and the flag is given after the subcommand name. Both calls get the command-line value. Without the env var, or with the flag before the subcommand name, the Action runs once.\n\n## To reproduce\n\n```go\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"github.com/urfave/cli/v3\"\n)\n\nfunc main() {\n\tcmd := &cli.Command{\n\t\tName: \"app\",\n\t\tFlags: []cli.Flag{&cli.StringFlag{\n\t\t\tName:    \"log-level\",\n\t\t\tSources: cli.EnvVars(\"APP_LOG_LEVEL\"),\n\t\t\tAction: func(_ context.Context, c *cli.Command, v string) error {\n\t\t\t\tfmt.Printf(\"log-level action: cmd=%s value=%s count=%d\\n\", c.Name, v, c.Count(\"log-level\"))\n\t\t\t\treturn nil\n\t\t\t},\n\t\t}},\n\t\tCommands: []*cli.Command{{\n\t\t\tName:   \"sub\",\n\t\t\tAction: func(context.Context, *cli.Command) error { fmt.Println(\"sub ran\"); return nil },\n\t\t}},\n\t}\n\tif err := cmd.Run(context.Background(), os.Args); err != nil {\n\t\tfmt.Println(\"error:\", err)\n\t}\n}\n```\n\n## Observed behavior\n\n```\n$ APP_LOG_LEVEL=info ./app sub --log-level debug\nlog-level action: cmd=app value=debug count=1\nlog-level action: cmd=sub value=debug count=1\nsub ran\n$ ./app sub --log-level debug\nlog-level action: cmd=sub value=debug count=1\nsub ran\n```\n\n## Expected behavior\n\nThe Action runs once, as it does without the env var:\n\n```\n$ APP_LOG_LEVEL=info ./app sub --log-level debug\nlog-level action: cmd=sub value=debug count=1\nsub ran\n```\n\n## Additional context\n\nThe root command reads the env var in `PostParse` and adds the flag to its `setFlags`. The subcommand then sets the flag from its command line. Since #2449 that value replaces the env value, but the root's `setFlags` still holds the flag, so `runFlagActions` runs the Action for the root and again for the subcommand. On v3.13.0 the same program also prints two lines, with `count=2`.\n\nA flag given on the command line at two levels (`app --log-level a sub --log-level b`) runs its Action once per level, which `TestPersistentFlag` expects. This report is only about the env/file source case.\n\n## Want to fix this yourself?\n\nYes, a PR follows.\n\n## Run `go version` and paste its output here\n\n```\ngo version go1.27.4 darwin/arm64\n```\n\n## Run `go env` and paste its output here\n\n```\nGOARCH='arm64'\nGOOS='darwin'\nGOVERSION='go1.27.4'\nGO111MODULE=''\nGOTOOLCHAIN='local'\n```\n\nAI-assisted.",
+  "issues": [
+   2568
+  ],
+  "lang": "go",
+  "src_lines": 22
+ },
+ {
+  "id": "cli-2567",
+  "repo": "urfave/cli",
+  "pr": 2567,
+  "merged": "2026-12-13",
+  "fix": "b7dda820ddb8c23c68cffa2d141723b68d3940d1",
+  "prompt": "Args after \"--\" are parsed as flags when they go to DefaultCommand\n\n## My urfave/cli version is\n\nv3.14.0, and `main` at d5c06cb.\n\n## Checklist\n\n- [x] Are you running the latest v3 release? The list of releases is [here](https://github.com/urfave/cli/releases).\n- [x] Did you check the manual for your release? The v3 manual is [here](https://cli.urfave.org/v3/getting-started/)\n- [x] Did you perform a search about this problem? Here's the [GitHub guide](https://help.github.com/en/github/managing-your-work-on-github/using-search-to-filter-issues-and-pull-requests) about searching.\n\n## Dependency Management\n\n- My project is using go modules.\n\n## Describe the bug\n\nWhen a command has a `DefaultCommand` and the default command runs, a `--` on the command line is dropped. The default command then parses the args after `--` as flags. `app rm -- --force` works, but `app -- --force` turns on `rm`'s `--force` flag instead of passing `\"--force\"` as an argument.\n\n## To reproduce\n\n```go\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"github.com/urfave/cli/v3\"\n)\n\nfunc main() {\n\tcmd := &cli.Command{\n\t\tName:           \"app\",\n\t\tDefaultCommand: \"rm\",\n\t\tCommands: []*cli.Command{{\n\t\t\tName:  \"rm\",\n\t\t\tFlags: []cli.Flag{&cli.BoolFlag{Name: \"force\"}},\n\t\t\tAction: func(_ context.Context, c *cli.Command) error {\n\t\t\t\tfmt.Printf(\"rm: force=%v args=%q\\n\", c.Bool(\"force\"), c.Args().Slice())\n\t\t\t\treturn nil\n\t\t\t},\n\t\t}},\n\t}\n\tif err := cmd.Run(context.Background(), os.Args); err != nil {\n\t\tfmt.Println(\"error:\", err)\n\t}\n}\n```\n\n## Observed behavior\n\n```\n$ app rm -- --force\nrm: force=false args=[\"--force\"]\n$ app -- --force\nrm: force=true args=[]\n$ app x -- --force\nrm: force=true args=[\"x\"]\n$ app -- --bar\nIncorrect Usage: flag provided but not defined: -bar\n\nNAME:\n   app rm\n\nUSAGE:\n   app rm\n\nOPTIONS:\n   --force     \n   --help, -h  show help\nerror: flag provided but not defined: -bar\n```\n\n## Expected behavior\n\nThe args after `--` reach the default command as arguments, as they do with `app rm -- ...`:\n\n```\n$ app -- --force\nrm: force=false args=[\"--force\"]\n$ app x -- --force\nrm: force=false args=[\"x\" \"--force\"]\n$ app -- --bar\nrm: force=false args=[\"--bar\"]\n```\n\n## Additional context\n\n`parseFlags` in `command_parse.go` drops the `--` (it keeps it only in shell completion mode). `run` in `command_run.go` then puts the default command's name in front of the remaining args, and the default command parses them again without the `--`.\n\n## Want to fix this yourself?\n\nYes, a small PR follows.\n\n## Run `go version` and paste its output here\n\n```\ngo version go1.27.4 darwin/arm64\n```\n\nAI-assisted.",
+  "issues": [
+   2566
+  ],
+  "lang": "go",
+  "src_lines": 16
+ },
+ {
+  "id": "cli-2570",
+  "repo": "urfave/cli",
+  "pr": 2570,
+  "merged": "2026-12-11",
+  "fix": "73286d3754d7c08d433bea7bc692bec299419aa0",
+  "prompt": "Shell completion truncates command names that contain a colon\n\nWith urfave/cli v3 at d5c06cb0, an app with subcommands `remote host:port` (usage `connect`) and `remote db:migrate` (no usage) prints this for `app remote --generate-shell-completion`:\n\n```\nhost:port:connect\ndb:migrate\nhelp:Shows a list of commands or help for one command\n```\n\nThe bash, fish and PowerShell scripts split each line at its first colon to separate the name from the usage (`token=\"${line%%:*}\"`, `string split -m 1 \":\"`, `$_.Split(':', 2)`), and zsh's `_describe` treats an unescaped colon as the separator. Calling the generated bash completion function for `app remote ` returns `host`, `db` and `help`.\n\nOne option is to print `\\:` for colons in names (zsh's `_describe` accepts that) and have the bash, fish and PowerShell scripts split at the first unescaped colon. That changes the output of `--generate-shell-completion` for names containing a colon, so would you like a PR for that, or do you prefer another approach?\n\nFound by Claude Opus 5.5 running Quality Playbook (https://github.com/andrewstellman/quality-playbook); this issue was drafted with Claude Opus 5.5 and reviewed by me.",
+  "issues": [
+   2565
+  ],
+  "lang": "go",
+  "src_lines": 14
+ },
+ {
+  "id": "chi-1264",
+  "repo": "go-chi/chi",
+  "pr": 1264,
+  "merged": "2026-12-07",
+  "fix": "a13852e080eae0ce6855d94aaab2a3e0ce92f23b",
+  "prompt": "RouteHeaders can choose different matching handlers for identical requests\n\n## Description\n\nWhen a request matches routes registered for two different headers, `HeaderRouter.Handler` ranges over the `HeaderRouter` map and runs the first match it encounters. Go map iteration order is unspecified, so identical requests can be sent through different middleware handlers.\n\n## Reproduction\n\n```go\npackage main\n\nimport (\n    \"fmt\"\n    \"io\"\n    \"net/http\"\n    \"net/http/httptest\"\n\n    \"github.com/go-chi/chi/v5/middleware\"\n)\n\nfunc main() {\n    respond := func(value string) func(http.Handler) http.Handler {\n        return func(next http.Handler) http.Handler {\n            return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n                io.WriteString(w, value)\n            })\n        }\n    }\n    routes := middleware.RouteHeaders().\n        Route(\"X-Region\", \"example.com\", respond(\"region\")).\n        Route(\"Origin\", \"https://example.com\", respond(\"origin\"))\n    h := routes.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))\n\n    seen := map[string]bool{}\n    for i := 0; i < 1000; i++ {\n        req := httptest.NewRequest(http.MethodGet, \"http://example.com/\", nil)\n        req.Header.Set(\"X-Region\", \"example.com\")\n        req.Header.Set(\"Origin\", \"https://example.com\")\n        rr := httptest.NewRecorder()\n        h.ServeHTTP(rr, req)\n        seen[rr.Body.String()] = true\n    }\n    fmt.Println(seen) // observed both \"region\" and \"origin\"\n}\n```\n\nI reproduced this on current master (`c64ed7d`) with Go 1.27.3; the same router and request produced both results across repeated requests.\n\n## Expected behavior\n\nRequests matching multiple configured header routes should select a deterministic handler (for example, by registration order), or the API should explicitly define that such configurations are unsupported. Currently the selected handler can vary, which can apply different middleware stacks to identical requests.",
+  "issues": [
+   1263
+  ],
+  "lang": "go",
+  "src_lines": 23
+ },
+ {
+  "id": "chi-1245",
+  "repo": "go-chi/chi",
+  "pr": 1245,
+  "merged": "2026-12-06",
+  "fix": "0dcaf76138c83279bb7f656c55392001526f936c",
+  "prompt": "NoCache middlewares should not remove preconditions from request\n\nNoCache middleware [removes](https://github.com/go-chi/chi/blob/master/middleware/nocache.go#L42) preconditions from request but describes itself as cache disabling middleware. According to https://www.rfc-editor.org/rfc/rfc7232 preconditions may be used for protection against lost updates even when no caching is enabled for resource.\r\n\r\nNoCache middleware should touch only response headers not request headers probably and should not block headers required for conditional requests to work.",
+  "issues": [
+   801
+  ],
+  "lang": "go",
+  "src_lines": 18
+ },
+ {
+  "id": "fiber-4995",
+  "repo": "gofiber/fiber",
+  "pr": 4995,
+  "merged": "2026-12-09",
+  "fix": "5c2930d96c97d36136b27a3a1f1516375897de75",
+  "prompt": "🐛 [Bug]: Vary and Append leave a lower-case field line next to the rewritten one\n\n### Bug Description\n\nWith `DisableHeaderNormalizing`, a response field line stored under a lower-case name is found by the case-insensitive read in `Res.Vary()` and `Res.Append()`, but the value is then written back with a byte-exact `Set` under the canonical spelling, so the response carries both lines. When there were several lines, the extras are removed with a byte-exact `Header.Del`, which misses a lower-case one too.\n\nRecipients join repeated field lines into one list (RFC 9110 §5.3), so the results below read as `Origin, *` and `no-store, no-store, private`. The `Vary` docs say adding `\"*\"` collapses the header to a single `*`, and RFC 9110 §12.5.5 gives `*` meaning only as the sole member. `Format`, `AutoFormat` and the CORS middleware reach this through `Vary`. `Res.Links()` already handles the lower-case case (its \"lower-case name\" test).\n\n### How to Reproduce\n\n1. `app := fiber.New(fiber.Config{DisableHeaderNormalizing: true})`\n2. In a handler: `c.Set(\"vary\", \"Origin\")` then `c.Vary(\"*\")`\n3. The response has `vary: Origin` and `Vary: *`.\n\nThe same happens with `c.Vary(\"Accept\")` after `c.Set(\"vary\", \"Origin\")` (response: `vary: Origin` and `Vary: Origin, Accept`), and with `c.Append(\"Cache-Control\", \"private\")` after `c.Set(\"cache-control\", \"no-store\")` (response: `cache-control: no-store` and `Cache-Control: no-store, private`).\n\n### Expected Behavior\n\nOne line each: `Vary: *`, `Vary: Origin, Accept`, and `Cache-Control: no-store, private`.\n\n### Fiber Version\n\nmain (287d245)\n\n### Code Snippet (optional)\n\n```go\napp := fiber.New(fiber.Config{DisableHeaderNormalizing: true})\napp.Get(\"/\", func(c fiber.Ctx) error {\n\tc.Set(\"vary\", \"Origin\")\n\tc.Vary(\"*\")\n\treturn nil\n})\n// response: \"vary: Origin\" and \"Vary: *\"\n```\n\nI'd like to send a fix: remove the folded lines in every spelling with `Res.Del` (as `Links` does) when there are several or the one line is spelled differently, with a table test covering `Vary`, `Vary(\"*\")` and `Append`.\n\n### Checklist:\n\n- [x] I agree to follow the gofiber [Code of Conduct](https://github.com/gofiber/.github/blob/main/CODE_OF_CONDUCT.md).\n- [x] I have checked for existing issues that describe my problem prior to opening this one.\n- [x] I understand that improperly formatted bug reports may be closed without explanation.",
+  "issues": [
+   4994
+  ],
+  "lang": "go",
+  "src_lines": 26
+ },
+ {
+  "id": "zerolog-836",
+  "repo": "rs/zerolog",
+  "pr": 836,
+  "merged": "2026-12-07",
+  "fix": "63cbf12cb9993d681c404c3398cbcbd3c8e5ffd8",
+  "prompt": "Global logger logging context value, even tough a key does not exist in the event map.\n\nI've implemented an RequestID middleware, so that I can log an UUID for each Request in my logs.\n\nThe problem is that when I don't use the logger in the context, and use the global zerolog Logger  a `%!s(<nil>)` string is printed. I expected it to not log anything for the UUID part, since it's not set in the context of the global logger.\n\n```\npackage logger\n\nvar once sync.Once\n\nvar logger zerolog.Logger\n\nfunc NewLogger() zerolog.Logger {\n\tonce.Do(func() {\n\n\t\tconsoleWriter := zerolog.ConsoleWriter{\n\t\t\tOut:        os.Stderr,\n\t\t\tTimeFormat: time.RFC3339,\n\t\t\tPartsOrder: []string{\n\t\t\t\tzerolog.TimestampFieldName,\n\t\t\t\tzerolog.LevelFieldName,\n\t\t\t\tzerolog.CallerFieldName,\n\t\t\t\t\"request_id\",\n\t\t\t\tzerolog.MessageFieldName,\n\t\t\t},\n\t\t\tFieldsExclude: []string{\"request_id\"},\n\t\t\tFormatCaller: func(i interface{}) string {\n\t\t\t\treturn colorize(i, colorBold)\n\t\t\t},\n\t\t\tFormatMessage: func(i interface{}) string {\n\t\t\t\treturn colorize(\"> \", colorCyan) + colorize(i, colorBold)\n\t\t\t},\n\t\t\tFormatFieldName: func(i interface{}) string {\n\t\t\t\tfmt.Println(i)\n\t\t\t\treturn fmt.Sprintf(\"%s:\", i)\n\t\t\t},\n\t\t\tFormatPrepare: func(evt map[string]interface{}) error {\n\t\t\t\tmsg, ok := evt[\"request_id\"]\n\n\t\t\t\tif ok {\n\t\t\t\t\tif msg == nil || msg == \"\" {\n\t\t\t\t\t\tdelete(evt, \"request_id\")\n\t\t\t\t\t} else {\n\t\t\t\t\t\tevt[\"request_id\"] = fmt.Sprintf(colorize(msg, colorBlue))\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\treturn nil\n\t\t\t},\n\t\t\tFormatExtra: func(evt map[string]interface{}, buffer *bytes.Buffer) error {\n\t\t\t\tmsg, ok := evt[\"request_id\"]\n\t\t\t\tif ok {\n\t\t\t\t\tif msg == nil || msg == \"\" {\n\t\t\t\t\t\tdelete(evt, \"request_id\")\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\treturn nil\n\t\t\t},\n\t\t}\n\n\t\tlogger = zerolog.New(consoleWriter).With().Timestamp().Caller().Logger()\n\n\t})\n\n\treturn logger\n}\n```\n\nThese are my middleware funcs\n```\nfunc RequestIDMiddleware(next http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\treqID := uuid.New().String()\n\n\t\tctx := context.WithValue(r.Context(), service.RequestIDKey, reqID)\n\n\t\tnext.ServeHTTP(w, r.WithContext(ctx))\n\t})\n}\n\nfunc LoggerMiddleware(next http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\treqId, ok := r.Context().Value(service.RequestIDKey).(string)\n\t\tif !ok {\n\t\t\treqId = uuid.New().String()\n\t\t}\n\n\t\tl := log.Logger.With().Str(\"request_id\", reqId).Logger()\n\n\t\tr = r.WithContext(l.WithContext(r.Context()))\n\n\t\tnext.ServeHTTP(w, r)\n\n\t})\n}\n```\n```\nfunc main() {\n\tl := logger.NewLogger()\n\tlog.Logger = l\n\tzerolog.DefaultContextLogger = &l\n\n\ts := service.NewService()\n\th := handler.NewHandler(s)\n\n\trouter := mux.NewRouter()\n\n\trouter.Handle(\"/context-logger-message\", RequestIDMiddleware(LoggerMiddleware(\n\t\thttp.HandlerFunc(h.MessageWithLoggerInContext)))).Methods(\"GET\")\n\n\tlog.Info().Msg(\"Starting server\")\n\tif err := http.ListenAndServe(\":8080\", router); err != nil {\n\t\tlog.Fatal().Err(err).Msg(\"Server failed\")\n\t}\n}\n```\n\nWhen I start the application I receive the following log message:\n```\n2025-02-23T00:39:35+02:00 INF D:/dev/git/trainings/golang/request_id_logging/main.go:26 %!s(<nil>) > Starting server\n```\n\nFrom what I understand, the global logger should not contain the context data, for the request ID and not print the `%!s(<nil>)` string.\n\nHitting the HTTP Request, works, and logs a proper log with an UUID part.",
+  "issues": [
+   710
+  ],
+  "lang": "go",
+  "src_lines": 5
+ },
+ {
+  "id": "expr-1014",
+  "repo": "expr-lang/expr",
+  "pr": 1014,
+  "merged": "2026-11-24",
+  "fix": "d68b9a8dae065ed22501feee57a7cc6c643d1d2a",
+  "prompt": "`in` operator on a struct doesn't respect `expr` tags\n\nWhile the documentation doesn't say that the `in` operator can be used on structs, it does actually work.\nHowever it doesn't respect the `expr` tag and instead checks membership using the struct's go field names.\n\n**Example**\n\nWith an environment built from:\n```go\ntype Outer struct {\n\tInner map[string]struct{} `expr:\"bar\"`\n}\ntype Env struct {\n\tOuter Outer `expr:\"foo\"`\n}\n```\n\n`in` operator:\n`\"bar\" in foo` => false\n`\"Inner\" in foo` => true\n\nField access behaves the opposite:\n`foo.bar` => `map[]`\n`foo.Inner` => compilation error\n\nPlayground: https://go.dev/play/p/GqjjiidBOx0",
+  "issues": [
+   990
+  ],
+  "lang": "go",
+  "src_lines": 16
+ },
+ {
+  "id": "lipgloss-711",
+  "repo": "charmbracelet/lipgloss",
+  "pr": 711,
+  "merged": "2026-11-09",
+  "fix": "3ab3b5f4cf21719e23eb9f91c59261be28fe7eef",
+  "prompt": "Margin background color spills into the end of the line in the top and bottom right corners\n\nWhen using `MarginBackground`, the escape code to  terminate the background color is not properly inserted on the first and last line.\r\n\r\nSee for example:\r\n\r\n![Screenshot_2022-09-03_23-48-14](https://user-images.githubusercontent.com/642886/188288637-08b0e597-8d40-4b68-8c9d-2514c93b06d4.png)\r\n\r\n![Screenshot_2022-09-03_23-49-05](https://user-images.githubusercontent.com/642886/188288647-dc8d4b6f-a48f-494b-b7e4-03294501eaa5.png)\r\n\r\nI would expect the `ESC[0m` ansi sequence to appear at the end of the first line, instead of the beginning of the 2nd line, like the rest.\r\n\r\nFound while working on #109 \r\n\r\ncc @meowgorithm @muesli",
+  "issues": [
+   115
+  ],
+  "lang": "go",
+  "src_lines": 8
+ },
+ {
+  "id": "lipgloss-708",
+  "repo": "charmbracelet/lipgloss",
+  "pr": 708,
+  "merged": "2026-11-09",
+  "fix": "ce49a2aad151044dee3516bc1abf9baf95b72097",
+  "prompt": "style.go::Render at 'Render core text' is not ansi aware when using a spaced styler\n\n**Describe the bug**\r\nThe Render function gumbles up a potentially already rendered string or some other input which contains ansi sequences when using a spaced styler (useSpaceStyler==true). This happens because the processing happens rune wise and is not ansi aware.\r\n\r\n**Setup**\r\n - OS: Fedora release 38 (Thirty Eight)\r\n - Shell bash\r\n - Terminal Emulator gnome-terminal-server\r\n - Terminal Multiplexer \r\n - Locale en_US.UTF-8\r\n\r\n**To Reproduce**\r\nsee source code which results in \r\n\r\n**Source Code**\r\n```go\r\npackage main\r\n\r\nimport (\r\n\t\"fmt\"\r\n\r\n\t\"github.com/charmbracelet/lipgloss\"\r\n)\r\n\r\nfunc main() {\r\n\tfancy := \"Fancy\"\r\n\tfmt.Println(fancy)\r\n\r\n\tfancyBold := lipgloss.NewStyle().Bold(true).Render(fancy)\r\n\tfmt.Println(fancyBold)\r\n\r\n\tfancyBoldStrikethrough := lipgloss.NewStyle().Strikethrough(true).Render(fancyBold)\r\n\tfmt.Println(fancyBoldStrikethrough)\r\n}\r\n``` \r\n<details><summary>Result</summary>\r\n<p>\r\nFancy <br>\r\n<b>Fancy</b> <br>\r\n<s>1mFancy[0m</s><br>\r\n</p>\r\n</details> \r\n\r\n**Expected behavior**\r\nFancy \r\n**Fancy**\r\n**Fancy** (with strike-through effect)\r\n\r\n\r\n**Additional context**\r\nspace styling can be enabled other ways as well but \".Strikethrough(true)\" will do just fine.",
+  "issues": [
+   233
+  ],
+  "lang": "go",
+  "src_lines": 38
+ },
+ {
+  "id": "bubbletea-1741",
+  "repo": "charmbracelet/bubbletea",
+  "pr": 1741,
+  "merged": "2026-11-20",
+  "fix": "b681f235592084b01a4cb2d21847a767970627b8",
+  "prompt": "v2: no way to sync tea.Println/insertAbove with the frame flush (stale frame row welded into scrollback)\n\n**Describe the bug**\n\nThere's no way to synchronize `tea.Println` / `insertAbove` with the frame flush. `insertAbove` runs synchronously in the event loop and scrolls using the **last-flushed** frame (`cellbuf` / `scr.Position()`), while `View()` is only stored by `render()` and flushed **asynchronously on the FPS ticker**. So in an inline (non-alt-screen) app that commits to scrollback via `tea.Println` while the live `View()` changes height, a stale live-frame row can get welded into scrollback (e.g. a table's top border duplicated above the correct block). There's no flush-ack to gate on either — `p.Send` is async and `tea.Sequence` only orders enqueue.\n\n**Setup:** v2.0.8 (same on `main`), inline mode.\n\n**Question:** would you accept flushing `s.view` before `insertAbove` in the `printLineMessage` handler — or is there a supported way to sync a `Println` with a completed flush?\n\nReal-world symptom + downstream context: genai-io/san#314. Related: #1666, #1613 / #1678.\n\nv2: tea.Println returned from the Update that leaves the alt screen is written into the alt screen and lost\n\n**Describe the bug**\nWhen `Update` turns `View.AltScreen` off and returns `tea.Println(...)`, the line never appears. It is written while the terminal is still on the alt screen, and the next frame leaves the alt screen and takes the line with it. In v1 you could order the two with `tea.Sequence(tea.ExitAltScreen, tea.Println(...))`. v2 has no `ExitAltScreen` and nothing else to wait on.\n\n- `cursedRenderer.render` only stores the view. The frame ticker writes it, alt-screen exit included, up to 1/fps later ([tea.go#L1437-L1466](https://github.com/charmbracelet/bubbletea/blob/v2.1.0/tea.go#L1437-L1466)).\n- `printLineMessage` goes to `cursedRenderer.insertAbove`, which writes to the terminal immediately ([cursed_renderer.go#L772-L828](https://github.com/charmbracelet/bubbletea/blob/v2.1.0/cursed_renderer.go#L772-L828)).\n\nThis has the same root cause as #1736: there is no way to order `tea.Println` with the frame flush.\n\n**To Reproduce**\n```go\npackage main\n\nimport (\n    \"fmt\"\n\n    tea \"charm.land/bubbletea/v2\"\n)\n\ntype model struct{ alt bool }\n\nfunc (m model) Init() tea.Cmd { return nil }\n\nfunc (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {\n    if k, ok := msg.(tea.KeyPressMsg); ok {\n        switch k.String() {\n        case \"enter\":\n            m.alt = false\n            return m, tea.Println(\"printed after leaving the alt screen\")\n        case \"q\":\n            return m, tea.Quit\n        }\n    }\n    return m, nil\n}\n\nfunc (m model) View() tea.View {\n    v := tea.NewView(fmt.Sprintf(\"alt=%v  enter: leave the alt screen and print · q: quit\", m.alt))\n    v.AltScreen = m.alt\n    return v\n}\n\nfunc main() {\n    if _, err := tea.NewProgram(model{alt: true}).Run(); err != nil {\n        fmt.Println(err)\n    }\n}\n```\nRun it and press Enter.\n\n**Expected behavior**\n`printed after leaving the alt screen` appears above the inline view.\n\n**Actual behavior**\nOnly the inline view appears. If the same `tea.Println` is returned from a `tea.Tick(50*time.Millisecond, …)` message instead, the line appears.\n\n**Fix**\n#1741 (flush the queued view before `insertAbove`) fixes this. I ran the repro above in tmux 3 times against each build. On v2.1.0 the line printed 0 of 3 times. With #1741 (fc7e01f) it printed 3 of 3 times. `go test ./...` passes on that branch.\n\n#1804, as described, makes `Println` a no-op while the alt screen is active. That would still drop this line, because the renderer is still on the alt screen when the print arrives.\n\n**Setup**\n- charm.land/bubbletea/v2 v2.1.0\n- macOS 26, tmux; also seen under asciinema",
+  "issues": [
+   1736,
+   1881
+  ],
+  "lang": "go",
+  "src_lines": 19
+ },
+ {
+  "id": "glamour-634",
+  "repo": "charmbracelet/glamour",
+  "pr": 634,
+  "merged": "2026-11-26",
+  "fix": "796d313ae2fa5066d6c7bb36615137833e7b561e",
+  "prompt": "Changing the styles does not apply to codeblocks\n\nWe have a case where we want to support switching the theme while the TUI is running and this https://github.com/charmbracelet/glamour/blob/9ac2f29f1e4c2ac93c2331a8619c7352c50de7fa/ansi/codeblock.go#L89-L91 is not allowing that I have come up with a workaround here https://github.com/opencode-ai/opencode/pull/113/commits/7390d568d945e024a6626af4c2c28f1fb0a10e82 But maybe a better way to do this is to allow another option when using `WithStyle` so you can specify the name also for a given style.\n\ncaching leads to unexpected behavior in chroma\n\n### Description\n\n**Describe the bug**\nin one process, every code block is drawn in the code colours of the\nfirst style that rendered one. a later style's chroma section is never\nread.\n\nit happens with the built-in styles too. one fenced go block, rendered\nin one process with dark, light, dracula and light again; the colour in\nfront of `Println`:\n\n    dark      38;5;42\n    light     38;5;42    (alone: 38;5;35)\n    dracula   38;5;42    (alone: 38;5;84)\n    light     38;5;42    (alone: 38;5;35)\n\nso a program that switches styles, or renders again as someone edits\none, keeps the first style's code colours.\n\nthe cause is in `ansi/codeblock.go`. a style's chroma section is\nregistered in chroma's package-wide registry under the fixed name\n`charm`, only if that name is free, and then looked up by name. the\nfirst render takes the name and every later style is skipped.\n\nthe register-once check came from #156, which fixed `concurrent map\nwrites` in wish apps. i asked about this there before filing\n(https://github.com/charmbracelet/glamour/pull/156#issuecomment-5997998363).\ntheattached diff keeps that fix.\n\n**Other places this bug is mentioned**\n- #436 this patch resolves that in a broader way that preserves the request made in #156\n- #574 attempts to fix the issue but creates overlapping/bleeding `charm` pointers, so is an incomplete fix; this patch resolves\n- #539 (closed) same bug\n- #625 kind of competes with this patch. similar fixes. \n\n**Setup**\n - glamour main at ef14de4 (v2.0.1-9); also v2.0.1\n - Go 1.26.4, macOS\n - shell, terminal emulator, multiplexer: none needed; it is in the\n   renderer, and the program below needs no terminal\n\n**To Reproduce**\n1. save the source below as `main.go` in an empty module\n2. `go get charm.land/glamour/v2@v2.0.1`\n3. `go run .`\n4. both lines say `38;5;196`\n\n**Source Code**\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\n\t\"charm.land/glamour/v2\"\n\t\"charm.land/glamour/v2/ansi\"\n)\n\n// render draws one fenced Go block with a style whose only chroma colour\n// is the one given, and reports which 256-colour code Println got.\nfunc render(color string) string {\n\tvar s ansi.StyleConfig\n\ts.CodeBlock.Chroma = &ansi.Chroma{}\n\ts.CodeBlock.Chroma.Name.Color = &color\n\n\tr, err := glamour.NewTermRenderer(glamour.WithStyles(s))\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tout, err := r.Render(\"```go\\nfmt.Println(x)\\n```\\n\")\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tfor _, code := range []string{\"38;5;196\", \"38;5;46\"} {\n\t\tif strings.Contains(out, code) {\n\t\t\treturn code\n\t\t}\n\t}\n\treturn \"neither\"\n}\n\nfunc main() {\n\tfmt.Println(\"asked #ff0000, got\", render(\"#ff0000\")) // 38;5;196\n\tfmt.Println(\"asked #00ff00, got\", render(\"#00ff00\")) // should be 38;5;46\n}\n```\n\n**Expected behavior**\neach renderer draws code in its own style's colours: the second line\nsays `38;5;46`.\n\n**Additional context**\n#634 fixes it. each render builds its chroma style from its own rules\nand hands it to the formatter directly; nothing is registered. a named\ntheme is still looked up with `styles.Get`. since nothing writes\nchroma's registry any more, #156's concurrent writes cannot happen, and\nits mutex has nothing left to guard.\n\nit also returns an error instead of panicking on a colour chroma cannot\nparse (`NewStyle` for `MustNewStyle`), which matters now that every\nrender reads its own style. two new tests in `ansi/codeblock_test.go`;\nboth fail at 49df656 and pass with the patch.\n\nthe cost is one chroma style, thirty-one entries, built per code block.\nif that is too much, a cache keyed by the style's contents keeps it to\nonce per style without bringing this back.\n\n### Version\n\nv2.0.1-9\n\n### Environment\n\nmacos",
+  "issues": [
+   436,
+   647
+  ],
+  "lang": "go",
+  "src_lines": 126
+ },
+ {
+  "id": "tablewriter-379",
+  "repo": "olekukonko/tablewriter",
+  "pr": 379,
+  "merged": "2026-12-04",
+  "fix": "670ef10837a0a797b7ff58ee9a3c2354bb8e44f0",
+  "prompt": "WrapNormal drops characters when a word is wider than a fixed column\n\nWhen a column has a fixed width (`WithMaxWidth`, `Widths.Global` or `Widths.PerColumn`) and a row cell contains a word wider than that column, the default `WrapNormal` mode silently drops characters, including from words that would have fit.\n\n```go\nt := tablewriter.NewTable(os.Stdout, tablewriter.WithMaxWidth(20))\nt.Append(\"alpha\", \"a very long description text that wraps\")\nt.Render()\n```\n\nOutput on master (9e76461):\n\n```\n┌───────┬──────────┐\n│ alpha │ a very l │\n│       │ descript │\n│       │ text tha │\n│       │ wraps    │\n└───────┴──────────┘\n```\n\n\"ong\", \"ion\" and \"t\" are gone. The same table with `Widths: tw.CellWidth{Global: 20}` or `Widths.PerColumn` set to 10 for the second column gives the same output.\n\n`twwarp.WrapString` (and `WrapStringWithSpaces`) raise the wrap limit to the longest word, here 11 for \"description\", and return that new limit. `prepareContent` ignores it, so the lines are built for width 11 (\"a very long\", \"text that\") and the renderer then cuts each one to the 8-column cell.\n\nExpected: nothing is lost. Words that fit wrap as usual and only the word that is wider than the column is split:\n\n```\n│ alpha │ a very   │\n│       │ long     │\n│       │ descript │\n│       │ ion text │\n│       │ that     │\n│       │ wraps    │\n```",
+  "issues": [
+   378
+  ],
+  "lang": "go",
+  "src_lines": 43
+ },
+ {
+  "id": "tablewriter-362",
+  "repo": "olekukonko/tablewriter",
+  "pr": 362,
+  "merged": "2026-11-21",
+  "fix": "ed86c9dd922548c00b20470649bcef92857a8b59",
+  "prompt": "HTML renderer writes a separate <thead>/<tfoot> for each line of a multi-line header or footer\n\nThe HTML renderer opens a new `<thead>` (or `<tfoot>`) for every line of a multi-line header (or footer). The table core passes each line of a cell with a `\\n` to the renderer as its own `Header`/`Footer` call, and both methods open and close their section on every call.\n\n```go\ntable := tablewriter.NewTable(os.Stdout,\n\ttablewriter.WithRenderer(renderer.NewHTML()),\n\ttablewriter.WithHeaderAutoFormat(tw.Off),\n)\ntable.Header(\"Name\\nfirst\", \"Age\")\ntable.Append(\"Alice\", \"25\")\ntable.Footer(\"Total\\nall\", \"1\")\ntable.Render()\n```\n\nOutput on master (c25fd07):\n\n```html\n<table>\n<thead>\n  <tr><th style=\"text-align: center;\">Name</th><th style=\"text-align: center;\">Age</th></tr>\n</thead>\n<thead>\n  <tr><th style=\"text-align: center;\">first</th><th style=\"text-align: center;\"></th></tr>\n</thead>\n<tbody>\n  <tr><td style=\"text-align: left;\">Alice</td><td style=\"text-align: left;\">25</td></tr>\n</tbody>\n<tfoot>\n  <tr><td style=\"text-align: right;\">Total</td><td style=\"text-align: right;\">1</td></tr>\n</tfoot>\n<tfoot>\n  <tr><td style=\"text-align: right;\">all</td><td style=\"text-align: right;\"></td></tr>\n</tfoot>\n</table>\n```\n\nA `<table>` may have at most one `<thead>` and one `<tfoot>` ([HTML content model](https://html.spec.whatwg.org/multipage/tables.html#the-table-element)), and in CSS only the first header/footer group is treated as one; the rest become plain row groups. With `HeaderClass`/`FooterClass` set, the class is repeated on every copy.\n\nExpected: one `<thead>` with a `<tr>` per header line, and one `<tfoot>` with a `<tr>` per footer line. Body rows already work this way (one `<tbody>`, a `<tr>` per line).",
+  "issues": [
+   361
+  ],
+  "lang": "go",
+  "src_lines": 43
+ },
+ {
+  "id": "yq-2856",
+  "repo": "mikefarah/yq",
+  "pr": 2856,
+  "merged": "2026-10-26",
+  "fix": "93194a34bd3b6570e612d5d8aba2605eaef7ba92",
+  "prompt": "Spurious comment line duplication in yq v4.50.1\n\nMay be related to: https://github.com/mikefarah/yq/issues/2572\n\n**test.yml**:\n\n```yml\n# This file is automatically generated by ...\n#\n\ncontent-index:\n\n  timestamp: \"2026-01-16T00:00:00Z\"\n```\n\nTest:\n\n```console\nyq.exe e \".\\\"content-index\\\".timestamp=\\\"123\\\"\" test.yml > test2.yml\n```\n\nTested versions: `4.50.1`, `4.49.2` (amd64)\n\n4.49.2:\n\n```yaml\n# This file is automatically generated by ...\n#\ncontent-index:\n  timestamp: \"123\"\n```\n\n4.50.1:\n\n```yaml\n# This file is automatically generated by ...\n#\n# \ncontent-index:\n  timestamp: \"123\"\n```",
+  "issues": [
+   2578
+  ],
+  "lang": "go",
+  "src_lines": 2
+ },
+ {
+  "id": "yq-2939",
+  "repo": "mikefarah/yq",
+  "pr": 2939,
+  "merged": "2026-10-26",
+  "fix": "f488e74a19e2f0286f84f0506d07e91fbf99960a",
+  "prompt": "Line numbers reported incorrectly when YAML document starts with trivia\n\n**Describe the bug**\r\n\r\nIf `line` is used to get the line number of a match, the value is incorrectly offset by the number of lines at the start of the document that are trivia before the first key.\r\n\r\nVersion of yq: 4.42.1\r\nOperating system: Ubuntu 22.04.2\r\nInstalled via: Binary from GitHub releases\r\n\r\n**Input Yaml**\r\n\r\n```yaml\r\n---\r\n\r\nfoo:\r\n  bar: 42\r\n\r\n```\r\n\r\n\r\n**Command**\r\n\r\nThe command you ran:\r\n\r\n```\r\nyq \".foo.bar | line\"\r\n```\r\n\r\n**Actual behavior**\r\n\r\n```yaml\r\n2\r\n```\r\n\r\n**Expected behavior**\r\n\r\n```yaml\r\n4\r\n```",
+  "issues": [
+   1956
+  ],
+  "lang": "go",
+  "src_lines": 8
+ },
+ {
+  "id": "validator-1678",
+  "repo": "go-playground/validator",
+  "pr": 1678,
+  "merged": "2026-10-28",
+  "fix": "563e7380fd04c2e06056288b3bb0c47b10c99afc",
+  "prompt": "bcp47_strict_language_tag accepts repeated variant subtags forbidden by RFC5646\n\nThe `bcp47_strict_language_tag` validator currently accepts repeated variant subtags, including the invalid example in RFC5646 section2.2.5:\n\n```go\nv := validator.New()\nfmt.Println(v.Var(\"de-DE-1901-1901\", \"bcp47_strict_language_tag\")) // <nil>\nfmt.Println(v.Var(\"sl-rozaj-biske-rozaj\", \"bcp47_strict_language_tag\")) // <nil>\nfmt.Println(v.Var(\"sl-ROZAJ-rozaj\", \"bcp47_strict_language_tag\")) // <nil>\n```\n\nExpected: each fails validation. RFC5646 section2.2.5 item5 states “The same variant subtag MUST NOT be used more than once within a language tag” and explicitly identifies `de-DE-1901-1901` as invalid: https://www.rfc-editor.org/rfc/rfc5646.html#section-2.2.5.\n\nThe current implementation validates each variant in isolation against the parser and registry but never checks whether an earlier variant in the same tag has already used it. The tag has already been lowercased, so case-insensitive duplicate tracking can stay local to that loop.\n\nReproduced on master a5843c6fbb596822bb41c4f12bdd5fec6420dc58, Go1.27.3/Linuxamd64. Five negative subtests fail on current source; five controls with distinct variants or repeated private-use subtags pass. This report concerns only duplicate variants; other BCP47 behavior and the non-strict validator are outside its scope. No security impact is claimed.\n\nAI disclosure: OpenAI GPT-6.1 (`cpa/gpt-6.1-sol`) via OpenClaw performed source analysis, reproduction, patch/test generation and drafted this report. Outputs were locally verified; no human code review is claimed.",
+  "issues": [
+   1677
+  ],
+  "lang": "go",
+  "src_lines": 7
+ },
+ {
+  "id": "go-git-2301",
+  "repo": "go-git/go-git",
+  "pr": 2301,
+  "merged": "2026-12-10",
+  "fix": "888f972252dd98ce5170fdb9692235f03c08d4c0",
+  "prompt": "Worktree.Status() initialises registered-but-uncloned submodules on disk — a read operation that writes\n\n### Bug Description\n\n**Title:** `Worktree.Status()` initialises registered-but-uncloned submodules on disk — a read operation that writes (and on Windows writes an unresolvable backslash `.git` pointer)\n\n## Description\n\n`Worktree.Status()` has a write side effect. For every submodule that is\nregistered in the repository's `.git/config` (i.e. `git submodule init` has\nrun) but whose module storer has no HEAD yet (its `git submodule update` has\nnot cloned it), the call chain\n\n```\nWorktree.Status()\n  → getSubmodulesStatus()\n    → Submodule.Status()\n      → Submodule.Repository()      // submodule.go\n        → Init(storer, WithWorkTree(worktree))   // storer has no HEAD → Init, not Open\n```\n\n**creates a repository on disk as a side effect of a status read**:\n\n1. an unborn gitdir skeleton under `.git/modules/<name>/` (HEAD =\n   `ref: refs/heads/master`, minimal config, empty object store), and\n2. a `.git` pointer file in the submodule's working-tree directory, written by\n   `createDotGitFile` via `filepath.Rel` — which on **Windows produces\n   backslash separators**: `gitdir: ..\\..\\.git\\modules\\<name>`.\n\n## Why this is harmful\n\n- A status call is universally assumed to be read-only. Any caller that runs\n  `Status()` on a superproject between `git submodule init` and the\n  submodules' clones (a routine window in any sync/update flow) silently\n  mutates the repository.\n- The created state breaks the C git CLI afterwards: `git submodule update\n  --init` sees the `.git` pointer, treats the submodule as populated, cannot\n  resolve its HEAD, and fails with\n  `fatal: Unable to find current revision in submodule path '<name>'`.\n- On Windows the backslash pointer is unresolvable by any non-Windows git\n  (WSL, containers, CI runners sharing the working tree): they fail with\n  `fatal: not a git repository: <path>/..\\..\\.git\\modules\\<name>`.\n- In our application (a desktop tool managing ~500-submodule trees) one\n  status pass poisoned 13 submodules in an 80 ms burst; every subsequent\n  clone of those children failed until the artifacts were removed manually.\n\n## Reproduction (Linux or Windows; Windows additionally shows the backslash pointer)\n\n```go\npackage main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\t\"os/exec\"\n\t\"path/filepath\"\n\n\tgit \"github.com/go-git/go-git/v6\"\n)\n\nfunc run(dir string, args ...string) {\n\tcmd := exec.Command(\"git\", args...)\n\tcmd.Dir = dir\n\tif out, err := cmd.CombinedOutput(); err != nil {\n\t\tpanic(fmt.Sprintf(\"%v: %s\", err, out))\n\t}\n}\n\nfunc main() {\n\ttmp, _ := os.MkdirTemp(\"\", \"gogit-status-writes\")\n\tchild := filepath.Join(tmp, \"child\")\n\tparent := filepath.Join(tmp, \"parent\")\n\tos.MkdirAll(child, 0o755)\n\tos.MkdirAll(parent, 0o755)\n\n\t// Child repo to serve as the submodule source.\n\trun(child, \"init\")\n\trun(child, \"-c\", \"user.email=a@b\", \"-c\", \"user.name=t\", \"commit\", \"--allow-empty\", \"-m\", \"x\")\n\n\t// Parent with the submodule added, then reduced to the fresh-clone state:\n\t// .gitmodules + gitlink committed, registered in .git/config, NOT cloned.\n\trun(parent, \"init\")\n\trun(parent, \"-c\", \"protocol.file.allow=always\", \"submodule\", \"add\", child, \"sub\")\n\trun(parent, \"-c\", \"user.email=a@b\", \"-c\", \"user.name=t\", \"commit\", \"-m\", \"add sub\")\n\tos.RemoveAll(filepath.Join(parent, \"sub\"))\n\tos.MkdirAll(filepath.Join(parent, \"sub\"), 0o755)\n\tos.RemoveAll(filepath.Join(parent, \".git\", \"modules\", \"sub\"))\n\t// (config registration from `submodule add` is intact — same as after\n\t//  `git submodule init` on a fresh clone)\n\n\tr, _ := git.PlainOpen(parent)\n\tw, _ := r.Worktree()\n\t_, _ = w.Status() // ← a read\n\n\t// Both artifacts were created by the read:\n\tif _, err := os.Stat(filepath.Join(parent, \"sub\", \".git\")); err == nil {\n\t\tdata, _ := os.ReadFile(filepath.Join(parent, \"sub\", \".git\"))\n\t\tfmt.Printf(\"Status() wrote sub/.git: %q\\n\", data)\n\t}\n\tif _, err := os.Stat(filepath.Join(parent, \".git\", \"modules\", \"sub\", \"HEAD\")); err == nil {\n\t\tfmt.Println(\"Status() created .git/modules/sub (unborn gitdir)\")\n\t}\n}\n```\n\nObserved output (v6.0.0-alpha.2, Linux):\n\n```\nStatus() wrote sub/.git: \"gitdir: ../.git/modules/sub\\n\"\nStatus() created .git/modules/sub (unborn gitdir)\n```\n\nOn Windows the pointer content is `gitdir: ..\\.git\\modules\\sub` (backslashes).\n\nAfterwards, `git submodule update --init -- sub` in the parent fails:\n\n```\nfatal: Unable to find current revision in submodule path 'sub'\n```\n\n## Expected behavior\n\n`Worktree.Status()` (and `Submodule.Status()`) should be read-only.\n`Submodule.Status()` already handles the not-initialized case by reporting\nfrom the index (`Expected`) alone; the registered-but-uncloned case should do\nthe same — report `Expected` with a zero `Current` — instead of routing\nthrough `Submodule.Repository()`'s `Init` path. Alternatively,\n`Submodule.Repository()` could return `ErrSubmoduleNotInitialized` (or a\ndedicated error) for an empty storer instead of creating a repository as a\nside effect of what callers reasonably believe is a query.\n\nSecondarily, if `Init` keeps writing worktree `.git` pointer files,\n`createDotGitFile` should write forward slashes (`filepath.ToSlash`) — git\nitself always writes forward slashes, and backslash pointers are unreadable\nby git on any non-Windows platform sharing the tree.\n\n## Version\n\n- go-git v6.0.0-alpha.2 (also present in v5: `Worktree.Status()` →\n  `getSubmodulesStatus` has the same shape there)\n- Go 1.26.2\n- Reproduced on Linux (WSL2) and Windows 11\n\n## Workaround we use\n\nDetect the registered-without-module-HEAD state before calling\n`Worktree.Status()` and route those repositories to the git CLI instead,\nplus a lock between our own `submodule init` invocations and `Status()`\ncalls to close the re-read race inside `getSubmodulesStatus`.\n\n### go-git Version\n\ngo-git v6.0.0-alpha.2\n\n### Steps to Reproduce\n\n_No response_\n\n### Additional Information\n\n_No response_",
+  "issues": [
+   2297
+  ],
+  "lang": "go",
+  "src_lines": 13
+ },
+ {
+  "id": "go-git-2695",
+  "repo": "go-git/go-git",
+  "pr": 2695,
+  "merged": "2026-12-09",
+  "fix": "ff4230dd9d753816124b43196a3f6750f180b1de",
+  "prompt": "git: blame, Blame differs from Git when the blamed path changed type\n\n### go-git Version\n\nmain (12b788e4)\n\n### Bug Description\n\n`Blame` gives a different result from `git blame` when the blamed file replaced an entry of another type at the same path in a parent commit. If that entry was a submodule, `Blame` fails. If it was a symlink with the same contents, it blames the wrong commit.\n\n### Steps to Reproduce\n```sh\ngit init -q submodule && cd submodule\ngit update-index --add --cacheinfo 160000,6ecf0ef2c2dffb796033e5a02219af86ec6584e5,p\ngit commit -qm submodule\ngit rm -q --cached p\nprintf 'a\\nb\\n' > p\ngit add p\ngit commit -qm file\ncd ..\n\ngit init -q symlink && cd symlink\nln -s target p\ngit add p\ngit commit -qm symlink\nrm p\nprintf 'target' > p\ngit add p\ngit commit -qm file\n```\n\nThen blame `p` at `HEAD` of each repository:\n\n```go\nr, _ := git.PlainOpen(dir)\nhead, _ := r.Head()\nc, _ := r.CommitObject(head.Hash())\nresult, err := git.Blame(c, \"p\")\n```\n\n| Parent has at `p` | `git blame p` (2.47.1) | go-git `Blame` (`main` at 12b788e4) |\n|---|---|---|\n| a submodule | both lines blamed on `file` | `file not found` error |\n| a symlink with the same blob | the line blamed on `file` | the line blamed on `symlink` |\n\n### What Git does\n\n`find_origin` in Git's `blame.c` treats a type change as the path not existing in the parent ([blame.c#L1404-L1405](https://github.com/git/git/blob/v2.47.1/blame.c#L1404-L1405)):\n\n```c\ncase 'A':\ncase 'T':\n        /* Did not exist in parent, or type changed */\n        break;\n```\n\nThe rename search that follows only accepts real renames or copies (`R`/`C`) to the blamed path (443-L1444](https://github.com/git/git/blob/v2.47.1/blame.c#L1443-L1444)). So in both histories,every line is blamed on the commit that added the file.\n\n### Cause\n\n**Submodule.** This is a regression from #2243, which made `Patch` include submodule changes ([patch.go#L57](https://github.com/go-git/go-git/blob/12b788e49978b5807b748e425de6fba31af979c9/plumbing/object/patch.go#L57)).\n- Before #2243 (`d60654d4`), `Blame` blamed both lines on `file`, as Git does.\n- The parent's `p` isn't a blob, so `parentsContainingPath` falls back to rename detection ([blame.go#L549-L559](https://github.com/go-git/go-git/blob/12b788e49978b5807b748e425de6fba31af979c9/blame.go#L549-L559)). It\naccepts any file patch whose `to` is the blamed path.\n- The submodule-to-file change now shows up as a file patch from `p` to `p`. `Blame` takes it for a rename from `p`, then fails reading the submodule as a file.\n\n**Symlink.** `Blame` compares only blob hashes ([blame.go#L261](https://github.com/go-git/go-git/blob/12b788e49978b5807b748e425de6fba31af979c9/blame.go#L261)). The symlink and the file share a blob, so the parent counts as\nhaving the same file, and the line is blamed on `symlink`. This predates #2243.\n\n### Additional Information\n\nI'm currently working on performance improvements for Git Blame. I'll create another PR to address these regressions.",
+  "issues": [
+   2584
+  ],
+  "lang": "go",
+  "src_lines": 31
+ },
+ {
+  "id": "go-git-2533",
+  "repo": "go-git/go-git",
+  "pr": 2533,
+  "merged": "2026-10-23",
+  "fix": "820c5307813e5d058f2c56f5d40df0d23132a5b5",
+  "prompt": "HTTP push: large receive-pack requests use Content-Length unlike Git, causing HTTP 413\n\n### Bug Description\n\nLarge HTTP pushes can fail with go-git in an environment where command-line Git succeeds because the two implementations use different request framing.\n\n### Observed behavior\n\nI encountered this while pushing through an HTTP intermediary:\n\n- Command-line Git successfully pushed the repository.\n- go-git failed with HTTP 413.\n- Holding the encoded go-git request body constant, the request failed when sent with `Content-Length` and succeeded when sent without it. Both requests used HTTP/2.\n\nThis isolates the failure to request framing rather than the encoded Git payload.\n\n### Difference from Git\n\ngo-git buffers the receive-pack request body and sends it with a known content length regardless of its size. Git uses fixed-length requests when the complete request fits within its HTTP POST buffer’s usable capacity, and switches to an unknown-length upload for larger requests.\n\nThis behavior is implemented in Git’s [`post_rpc()` and `rpc_read_from_out()`](https://github.com/git/git/blob/v2.54.0/remote-curl.c) and described in the [`http.postBuffer` documentation](https://git-scm.com/docs/git-config#Documentation/git-config.txt-httppostBuffer).\n\n### Expected behavior\n\ngo-git should match Git’s default receive-pack request framing: preserve fixed-length small requests and use unknown-length framing for larger requests. This produces chunked transfer encoding over HTTP/1.1 and requests without `Content-Length` over HTTP/2.\n\nThe current difference causes otherwise successful Git pushes to fail with go-git, contrary to its stated Git-compatibility goal.\n\n### go-git Version\n\nv5.19.2\n\n### Steps to Reproduce\n\n_No response_\n\n### Additional Information\n\n_No response_",
+  "issues": [
+   2531
+  ],
+  "lang": "go",
+  "src_lines": 13
+ }
+]
