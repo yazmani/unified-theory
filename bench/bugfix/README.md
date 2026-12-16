@@ -16,8 +16,8 @@ sees. Results: [models](../../docs/findings/models.md#real-bugs-the-bug-fix-suit
 | [`tasks-go-fair.json`](tasks-go-fair.json) | 21 | the Go set without its 16 unfair tasks ([`unfair-go.json`](unfair-go.json)) |
 | [`tasks-rust.json`](tasks-rust.json) | 29 | Rust set: mined the same way from 15 Rust crates and tools, merged 2026-10-15 to 2026-12-15 |
 | [`tasks-rust-fair.json`](tasks-rust-fair.json) | 16 | the Rust set without its 13 unfair tasks ([`unfair-rust.json`](unfair-rust.json)) |
-| [`tasks-ts.json`](tasks-ts.json) | 28 | TypeScript set: mined the same way from 10 TypeScript libraries tested with vitest, merged 2026-10-18 to 2026-12-16 |
-| [`tasks-ts-fair.json`](tasks-ts-fair.json) | 19 | the TypeScript set without its 9 unfair tasks ([`unfair-ts.json`](unfair-ts.json)) |
+| [`tasks-ts.json`](tasks-ts.json) | 62 | TypeScript set: mined the same way from 20 TypeScript libraries tested with vitest or jest, merged 2026-10-17 to 2026-12-16 |
+| [`tasks-ts-fair.json`](tasks-ts-fair.json) | 37 | the TypeScript set without its 25 unfair tasks ([`unfair-ts.json`](unfair-ts.json)) |
 
 The fixes are recent, so few models can have seen them: check a model's cutoff against the fix dates. The main and hard sets are near their ceiling for the best local models (60 of 63 and 20 of 22), which is
 why the fresh set exists.
@@ -56,13 +56,13 @@ enough to pass them. Only the 33 held-out tasks no run solved and the quick set'
 `mine.py --lang go|rust|ts`. Go copies hold their module caches, Rust crates sit read-only beside the template so
 each copy reuses its build, and TypeScript templates hold `node_modules`. All run offline, graded per test; Go and
 Rust test files that build with the hidden ones are reset first. Fewer mined tasks are fair: of those the baseline
-missed, 16 of 23 Go, 13 of 15 Rust and 9 of 15 TypeScript need more than their issue gives.
+missed, 16 of 23 Go, 13 of 15 Rust and 25 of 37 TypeScript need more than their issue gives.
 
 | Set | Fast setup solved (95% interval) | Of the fair | Attempt-min | Result |
 |---|---|---|---|---|
 | Go | 14 of 37 (24–54%) | 14 of 21 | 93 | [bugfix.json](../../results/sprint/gsqxxs-swift-go-stack2/bugfix.json) |
 | Rust | 14 of 29 (31–66%) | 14 of 16 | 98 | [bugfix.json](../../results/sprint/gsqxxs-swift-rust-stack2/bugfix.json) |
-| TypeScript | 13 of 28 (30–64%) | 13 of 19 | 61 | [bugfix.json](../../results/sprint/gsqxxs-swift-ts-stack2/bugfix.json) |
+| TypeScript | 25 of 62 (29–53%) | 25 of 37 | 168 | [bugfix.json](../../results/sprint/gsqxxs-swift-ts62-stack2/bugfix.json) |
 
 ### SWE-rebench set (public tasks)
 
@@ -123,7 +123,7 @@ python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
 
 ## Limits
 
-- Python, Go, Rust and TypeScript (vitest) only, one harness per run (pi by default).
+- Python, Go, Rust and TypeScript (vitest or jest) only, one harness per run (pi by default).
 - Three runs of 21 tasks give a margin of about ±12 points on the pass rate.
 - Grading waits up to 10 minutes for a task's tests (`PYTEST_TIMEOUT` in [`common.py`](common.py)); the slowest valid
   run takes under 5 with four attempts at once.

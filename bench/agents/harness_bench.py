@@ -343,7 +343,7 @@ def agent_path(env: dict, ws: Path, cargo_home=None) -> None:
     off it: with it there, a plain `python3` was the bench's Python, and under the sandbox it failed on that
     virtualenv's unreadable pyvenv.cfg. The project's own .venv, when it has one, goes first and becomes VIRTUAL_ENV,
     so plain `python` and `pytest` are the project's. A Go project gets the go command's settings for its own caches
-    (bench/bugfix/common.py go_env), a Rust project cargo's, with its task's crates (rust_env), a TypeScript one CI mode for vitest."""
+    (bench/bugfix/common.py go_env), a Rust project cargo's, with its task's crates (rust_env), a TypeScript one CI mode for vitest or jest."""
     own = [env.get("VIRTUAL_ENV"), sys.prefix if sys.prefix != sys.base_prefix else None]
     drop = {os.path.realpath(os.path.join(v, "bin")) for v in own if v}
     parts = [p for p in env.get("PATH", "").split(os.pathsep) if p and os.path.realpath(p) not in drop]
@@ -359,9 +359,11 @@ def agent_path(env: dict, ws: Path, cargo_home=None) -> None:
     if (ws / ".gomodcache").is_dir():   # a Go task: the module and build caches inside the project, no network
         from common import go_env
         env.update(go_env(ws))
-    if (ws / "node_modules/.bin/vitest").exists():   # a TypeScript task: vitest runs once, not in watch mode
-        from common import TS_ENV
+    if (ws / "package.json").exists() and (ws / "node_modules").is_dir():   # a TypeScript task: run once, no watch mode
+        from common import TS_ENV, jest_env, ts_runner
         env.update(TS_ENV)
+        if ts_runner(ws) == "jest":
+            env.update(jest_env(ws))
     if cargo_home and Path(cargo_home).is_dir():   # a Rust task: its crates beside the template, read-only, offline
         from common import rust_env
         env.update(rust_env(cargo_home))

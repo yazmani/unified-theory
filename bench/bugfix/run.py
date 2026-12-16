@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from common import clear_attempt, lang_of, load_tasks, save_patch  # noqa: E402
+from common import clear_attempt, lang_of, load_tasks, save_patch, ts_runner  # noqa: E402
 from grade import grade  # noqa: E402
 
 SUFFIX = ("\n\nThe repository is in the current directory. A virtualenv in `.venv` has the package installed "
@@ -33,7 +33,19 @@ SUFFIXES = {"python": SUFFIX,
                     "Fix the bug in the library code; you may add or update tests. Don't commit.",
             "ts": "\n\nThe repository is in the current directory. Its dependencies are installed in node_modules and "
                   "the tests run offline with vitest: run single test files, e.g. `npx vitest run path/to/file.test.ts`. "
-                  "Fix the bug in the library code; you may add or update tests. Don't commit."}
+                  "Fix the bug in the library code; you may add or update tests. Don't commit.",
+            "ts-jest": "\n\nThe repository is in the current directory. Its dependencies are installed in node_modules and "
+                       "the tests run offline with jest: run single test files, e.g. `npx jest path/to/file.test.ts`. "
+                       "Fix the bug in the library code; you may add or update tests. Don't commit."}
+
+
+def suffix(task, tdir: Path) -> str:
+    """The prompt's last paragraph: how to run the task's tests (for TypeScript, with the runner of its tests)."""
+    lang = lang_of(task)
+    if lang == "ts":
+        targets = json.loads((tdir / "meta.json").read_text()).get("targets") or [None]
+        return SUFFIXES["ts-jest" if ts_runner(tdir / "template", targets[0]) == "jest" else "ts"]
+    return SUFFIXES[lang]
 
 
 def wilson(k, n, z=1.96):
@@ -96,7 +108,7 @@ def main():
         tdir = cache / "tasks" / t["id"]
         name = f"{a.label}-{t['id']}-r{r}"
         turns = priv / f"{name}.turns.json"
-        turns.write_text(json.dumps([t["prompt"] + SUFFIXES[lang_of(t)]]))
+        turns.write_text(json.dumps([t["prompt"] + suffix(t, tdir)]))
         metrics = priv / f"{name}.metrics.json"
         cmd = [sys.executable, "-I", str(HERE.parent / "agents" / "harness_bench.py"), "--harness", a.harness,
                "--label", name, "--base-url", a.base_url, "--model", a.model, "--template", str(tdir / "template"),

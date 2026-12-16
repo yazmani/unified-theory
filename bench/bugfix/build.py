@@ -97,22 +97,26 @@ def make_rust_env(dest: Path, cargo_home: Path):
 
 def make_ts_env(dest: Path, tdir: Path):
     """A TypeScript task's node_modules inside the template (git ignores it), installed from the project's own lock
-    file: the agent and the grader then run vitest offline. pnpm's store sits beside the template only while
+    file: the agent and the grader then run vitest or jest offline. pnpm's store sits beside the template only while
     installing: its files are cloned into node_modules."""
     with open(dest / ".git/info/exclude", "a") as f:
         f.write("node_modules/\n")
     env = {**os.environ, **BUILD_ENV, "CI": "1"}
     if (dest / "pnpm-lock.yaml").exists():
         run(["pnpm", "install", "--frozen-lockfile", "--store-dir", str(tdir / "pnpm-store"),
-             "--config.package-import-method=clone-or-copy"], dest, env=env)
+             "--config.package-import-method=clone-or-copy",
+             # node_modules must hold its packages: a global virtual store (a project can opt in) links into the
+             # store, which is deleted below
+             "--config.virtual-store-type=project", "--config.enable-global-virtual-store=false"], dest, env=env)
     elif (dest / "package-lock.json").exists():
         run(["npm", "ci", "--no-audit", "--no-fund", "--cache", str(tdir / "npm-cache")], dest, env=env)
     else:
         raise RuntimeError("no pnpm or npm lock file")
     for store in ("pnpm-store", "npm-cache"):   # node_modules holds its own clones: the store is not needed again
         shutil.rmtree(tdir / store, ignore_errors=True)
-    if not (dest / "node_modules/.bin/vitest").exists():
-        raise RuntimeError("the project does not use vitest")
+    bins = [f"{'*/' * depth}node_modules/.bin/{r}" for depth in range(4) for r in ("vitest", "jest")]
+    if not any(any(dest.glob(b)) for b in bins):   # at the top, or (monorepos) only inside packages
+        raise RuntimeError("the project uses neither vitest nor jest")
 
 
 def warm_rust(template: Path, targets, cargo_home: Path):

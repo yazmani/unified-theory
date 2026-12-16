@@ -245,5 +245,239 @@
   ],
   "lang": "ts",
   "src_lines": 28
+ },
+ {
+  "id": "apollo-client-13562",
+  "repo": "apollographql/apollo-client",
+  "pr": 13562,
+  "merged": "2026-12-11",
+  "fix": "634fe780fef6ef77f61683bd0cd778d1161c1f48",
+  "prompt": "SSR with useSuspenseQuery delays Node.js process shutdown by 30 seconds\n\n### Issue Description\n\nWhen using `prerenderStatic` to render a React component that uses Apollo client's `useSuspenseQuery`, the Node process remains alive for 30 seconds after the rendering completes.\n\nThis is a problem e.g. when testing a server that does SSR, because it'd be preferable for the test run to exit immediately after closing the server without having to forcefully exit the process with `process.exit()`.\n\nI found out that setting the `autoDisposeTimeoutMs` option (discussed [here](https://github.com/apollographql/apollo-feature-requests/issues/461)) on the client to zero removes the shutdown delay, but I'm not sure if this is the right thing to do in every SSR scenario.\n\nHere's a minimal repro: https://gist.github.com/joukosaastamoinen/4811979d71ee07910eb20c3e21f55b58\n\nI'm filing this as a bug, because it seems very surprising that the code in the repro leaves the process hanging. At least, it'd be great to document this behavior and suggest a solution/workaround for scenarios where shutting the process down quickly is required.\n\n### Link to Reproduction\n\nhttps://gist.github.com/joukosaastamoinen/4811979d71ee07910eb20c3e21f55b58\n\n### Reproduction Steps\n\n1. Create a React component that fetches data using `useSuspenseQuery`\n2. Render the component with `prerenderStatic` in a Node process\n3. Observe how long it takes for the process to shutdown\n\n### `@apollo/client` version\n\n4.3.9",
+  "issues": [
+   13558
+  ],
+  "lang": "ts",
+  "src_lines": 16
+ },
+ {
+  "id": "react-hook-form-14133",
+  "repo": "react-hook-form/react-hook-form",
+  "pr": 14133,
+  "merged": "2026-12-14",
+  "fix": "b38ffe507de977f65405c50a61b2180cf215eda8",
+  "prompt": "issue: trigger() right after reset() no longer shows resolver errors in 7.93.0\n\n## Version Number\n\n7.93.0. It also fails on current `master` (063d1656). 7.92.0 works.\n\n## Codesandbox/Expo snack\n\n7.93.0: https://codesandbox.io/s/5gmzy9\n\nSame code on 7.92.0: https://codesandbox.io/s/ly5g86\n\nIt has two buttons. On 7.93.0, \"reset, then trigger\" shows `no-error`. On 7.92.0 it shows `invalid variable`. On both versions, \"reset, then trigger one tick later\" shows `invalid variable`.\n\n## Steps to reproduce\n\n```tsx\nimport { useForm } from 'react-hook-form'\n\ntype FormValues = { subject: string }\n\n// Any resolver that reports an error for the reset value.\nconst resolver = async (values: FormValues) =>\n  values.subject.includes('{{bad}}')\n    ? {\n        values: {},\n        errors: { subject: { type: 'validate', message: 'invalid variable' } },\n      }\n    : { values, errors: {} }\n\nexport function Form() {\n  const {\n    register,\n    reset,\n    trigger,\n    formState: { errors },\n  } = useForm<FormValues>({\n    defaultValues: { subject: 'ok' },\n    resolver,\n    mode: 'onChange',\n  })\n\n  return (\n    <form>\n      <input {...register('subject')} />\n      <button\n        type=\"button\"\n        onClick={() => {\n          reset({ subject: 'has {{bad}}' })\n          void trigger()\n        }}\n      >\n        reset\n      </button>\n      <p>{errors.subject?.message ?? 'no-error'}</p>\n    </form>\n  )\n}\n```\n\n1. Render the form.\n2. Click \"reset\".\n3. `reset()` sets a value that the resolver rejects. `trigger()` runs in the same click handler, right after it.\n\nSame test for this repository (`src/__tests__/`), it passes on `v7.92.0` and fails on `v7.93.0` and on `master`:\n\n```tsx\nimport React from 'react';\nimport { act, render, screen } from '@testing-library/react';\n\nimport { useForm } from '../useForm';\n\ntype FormValues = { subject: string };\n\nconst resolver = async (values: FormValues) =>\n  values.subject.includes('{{bad}}')\n    ? {\n        values: {},\n        errors: { subject: { type: 'validate', message: 'invalid variable' } },\n      }\n    : { values, errors: {} };\n\nfunction Form() {\n  const {\n    register,\n    reset,\n    trigger,\n    formState: { errors },\n  } = useForm<FormValues>({\n    defaultValues: { subject: 'ok' },\n    resolver: resolver as never,\n    mode: 'onChange',\n  });\n\n  return (\n    <form>\n      <input {...register('subject')} />\n      <button\n        type=\"button\"\n        onClick={() => {\n          reset({ subject: 'has {{bad}}' });\n          void trigger();\n        }}\n      >\n        reset\n      </button>\n      <p>{errors.subject?.message ?? 'no-error'}</p>\n    </form>\n  );\n}\n\nit('shows the resolver error after reset() then trigger() in the same tick', async () => {\n  render(<Form />);\n\n  await act(async () => {\n    screen.getByText('reset').click();\n  });\n  await act(async () => {\n    await new Promise((resolve) => setTimeout(resolve, 50));\n  });\n\n  expect(screen.getByText('invalid variable')).toBeTruthy();\n});\n```\n\n## Expected behaviour\n\nThe error from the resolver is shown, as in 7.92.0. `trigger()` runs after `reset()`, so it validates the reset values.\n\nActual: the paragraph shows `no-error`.\n\nIf `trigger()` runs one tick later (`setTimeout(() => void trigger(), 0)` or `queueMicrotask`), the error is shown on 7.93.0.\n\n## Notes\n\nI bisected `v7.92.0..v7.93.0`. The first bad commit is 512bfb9b, \"fix(resetField): discard validation results that were pending when the field was reset (#14091)\".\n\nThe cause looks like this:\n\n- `executeSchemaAndUpdateState` stores `_registerCallId` when it starts.\n- At the end, a new loop over `_names.mount` keeps the previous error for every field where `_isStale(name, registerCallId)` is true. That is, where `_registerCallIds[name] > registerCallId`.\n- `reset()` clears the fields. The next render calls `register()` again, and `register()` sets a new `_registerCallIds[name]` because the field is missing.\n- That render happens while the `trigger()` started after `reset()` is still waiting for the resolver. So the field looks like it was registered after the validation started, and its error is dropped.\n\nI checked this in two ways on `v7.93.0`:\n\n- With `_isStale` always returning `false`, the test above passes.\n- A log shows the order. The field is registered with id 1 at mount. The validation started by `trigger()` stores id 1. Then `register()` gives the field id 2, before the resolver returns.\n\n#14091 is about `resetField()`. This case uses `reset()`, and the validation starts after the reset, not before it.\n\nI did not test other modes, field arrays, or `Controller`.\n\n## What browsers are you seeing the problem on?\n\nNot browser specific. I reproduced it in jsdom.",
+  "issues": [
+   14130
+  ],
+  "lang": "ts",
+  "src_lines": 51
+ },
+ {
+  "id": "react-hook-form-14107",
+  "repo": "react-hook-form/react-hook-form",
+  "pr": 14107,
+  "merged": "2026-12-09",
+  "fix": "6a251d19a2c236011689861885c402cea5b60e0c",
+  "prompt": "issue: after a values update with fewer array items, a newly appended field inherits the unmounted field's ref, and useFieldArray focuses it\n\n### Version Number\n\n7.93.0 (also seen in production on an earlier 7.x release)\n\n### Codesandbox/Expo snack\n\nhttps://codesandbox.io/p/sandbox/fck7js\n\n### Steps to reproduce\n\nIn the codesandbox click shrink, then append.\n\n1. Render a form with `useForm({ values })` and a `useFieldArray` with two items. Each item is a `useController` field whose ref receives an imperative handle (as with MUI's `Select`). The input renders only after a first effect, as a select does when it loads its options before rendering.\n2. Update `values` to only one item, for example after a refetch.\n3. Call `append()`.\n\n### Expected behaviour\n\n`append()` does not call `focus()` on a field that is no longer mounted, and the new field does not inherit another field's ref.\n\n### What actually happens\n\n1. **The old entry stays.** The `values` prop resets with `keepFieldsRef: true`, so `_fields` keeps the entry for `items.1.value` after its component has unmounted. Its `_f.mount` is `false`, but `_f.ref` is still the proxy from `useController` around the old, unmounted element/handle.\n2. **The new field copies it.** On `append()`, the new item renders and `register(\"items.1.value\")` builds its `_f` from the existing entry: `...(field && field._f ? field._f : { ref: { name } })`. This carries the old ref over even though that entry is unmounted.\n3. **The ref is only fixed later.** It gets replaced only when the new control's ref callback runs with an element. If the control has not rendered its input in the first commit, the old ref is still there when the `useFieldArray` effect runs `iterateFieldsByAction(control._fields, ...)` with `_names.focus` (`items.1.`).\n4. **Result:** `focus()` is called on the unmounted control. A DOM `<input>` ignores this, so focus is lost without any error. An imperative handle like MUI `Select`'s throws.\n\nWhen the input renders immediately, the ref callback replaces the old ref before the effect runs, which is why that case shows no error.\n\n### Possible fix (just ideas, i am not deep into the code)\n\n- In `register`, do not carry over `ref` (and `refs`) from an entry whose `_f.mount` is `false`.\n- Or, when `keepFieldsRef` keeps `_fields`, drop entries whose names are not in the new values.\n\n### Related\n\n- #14022 / #14023 also concern `keepFieldsRef`, but they changed `_names.mount`, not the leftover `_fields` entries.\n\n### What browsers are you seeing the problem on?\n\nChrome\n\n### Relevant log output\n\n```shell\nTypeError: Cannot read properties of null (reading 'focus')\n    at Object.focus (Select)                 // MUI SelectInput handle: displayRef.current.focus()\n    at Object.focus (react-hook-form)        // useController ref proxy\n    at react-hook-form                       // useFieldArray effect callback\n    at iterateFieldsByAction (x4)\n    at react-hook-form                       // useFieldArray useEffect\n```\n\n### Code of Conduct\n\n- [x] I agree to follow this project's Code of Conduct",
+  "issues": [
+   14106
+  ],
+  "lang": "ts",
+  "src_lines": 5
+ },
+ {
+  "id": "react-hook-form-14054",
+  "repo": "react-hook-form/react-hook-form",
+  "pr": 14054,
+  "merged": "2026-11-22",
+  "fix": "b22991756dbbd2f008d37cd269d86080395cf511",
+  "prompt": "issue: useFieldArray publishes resolver row errors immediately after append with mode: 'onTouched' (regression in 7.92.0)\n\n### Version Number\n\n7.92.0\n\n### Codesandbox/Expo snack\n\nhttps://codesandbox.io/p/sandbox/usefieldarrayonchangeexample-not-working-with-7-92-0-qlcph9\n\n### Steps to reproduce\n\n1. useForm with mode: 'onTouched' and a zod resolver (@hookform/resolvers/zod).\n2. useFieldArray({ control, name: 'items' }), where each row has a required string field.\n3. Call append({ name: '' }) and do not interact with the new input.\n4. Observe formState.errors.items[0].name immediately.\n\nWith version 7.91.0 this issue did not appear ([codsesandbox example with version 7.91.0](https://codesandbox.io/p/sandbox/practical-robinson-llwmcq))\n\n### Expected behaviour\n\nNo error until the field is blurred (touched), matching mode: 'onTouched' and the 7.91.0 behavior.\n\n### Additional Context\n\n- The change comes from #14008, which fixed #14005 (\"row errors are ignored after array operations\"). The comparison now uses deepEqual, so resolver row errors are published after an array operation.\n- #14005 used mode: 'onChange'. The question is whether onTouched (and onBlur) should still defer these errors for rows that haven't been touched yet.\n- Regression window: 7.91.0 behaves as expected, 7.92.0 does not.\n\n### What browsers are you seeing the problem on?\n\nChrome\n\n### Relevant log output\n\n```shell\n\n```\n\n### Code of Conduct\n\n- [x] I agree to follow this project's Code of Conduct",
+  "issues": [
+   14038
+  ],
+  "lang": "ts",
+  "src_lines": 10
+ },
+ {
+  "id": "react-hook-form-14037",
+  "repo": "react-hook-form/react-hook-form",
+  "pr": 14037,
+  "merged": "2026-11-21",
+  "fix": "d043c0130b8757c8ff37b2f565f62266e88ef155",
+  "prompt": "issue: reset() throws when a form control is named reset\n\n### Version Number\n\n7.92.0; master 265ecb970fdaa8eea0442896df1243633f563946\n\n### Codesandbox/Expo snack\n\nhttps://codesandbox.io/p/sandbox/42wc26\n\n### Steps to reproduce\n\n1. Render a form with `useForm({ defaultValues: { reset: \"initial\" } })` and `<input {...register(\"reset\")} />`.\n2. Change the input to `edited`.\n3. Call `reset()` without arguments using a `type=\"button\"` button.\n\nA control named or identified as `reset` [masks the native method](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/reset). RHF calls `form.reset()` directly, which throws instead of restoring the values.\n\nThe linked Sandbox contains this minimal example with React 19.0.0 and RHF 7.92.0. Its source was saved, but I could not run its preview here: Cloudflare blocked the csb.app preview domain. I am not claiming a real-browser reproduction.\n\nRegression evidence: in the project Jest suite, explicitly modeling the named property (jsdom does not implement it) reproduces the exception on master `265ecb970fdaa8eea0442896df1243633f563946` in both normal-document and iframe cases. Both input and watched values remain edited. The same tests pass with a prototype-reset fallback. [Regression tests](https://github.com/wozhenbang2004/react-hook-form/blob/808ed28b457a4b8a4e9e826c9a90e2d59984ead5/src/__tests__/useForm/reset.test.tsx#L318-L381).\n\n### Expected behaviour\n\nreset() restores the input and form state without requiring the control to be renamed. Callable form.reset overrides should keep their existing behavior.\n\n### What browsers are you seeing the problem on?\n\n_No response_\n\n### Relevant log output\n\n```shell\n\n```\n\n### Code of Conduct\n\n- [x] I agree to follow this project's Code of Conduct",
+  "issues": [
+   14036
+  ],
+  "lang": "ts",
+  "src_lines": 6
+ },
+ {
+  "id": "react-router-15756",
+  "repo": "remix-run/react-router",
+  "pr": 15756,
+  "merged": "2026-12-14",
+  "fix": "b64e6b1177a56e94a6d6a48606c248f540fcb1bc",
+  "prompt": "useFetcher: effect on fetcher.data never runs if a no-op render happens before the router's transition\n\n### Reproduction\n\nhttps://github.com/strooooke/rr-fetcher-effect-repro\n\n1. npm install && npm run build && npm start\n2. Open http://localhost:3000/ and click \"fetcher page\".\n3. \"token rendered\" shows an id, but \"token seen by effect\" stays none.\n\nIt also fails with npm run dev. npm run check runs it 10 times with Playwright. The whole case is in app/routes/fetcher.tsx:\n\n```\nconst { load, data } = useFetcher<{ token: string }>();\nconst token = data?.token ?? null;\n\nuseEffect(() => { void load(\"/token\"); }, [load]);\n\nconst [tokenSeenByEffect, setTokenSeenByEffect] = useState<string | null>(null);\nuseEffect(() => { setTokenSeenByEffect(token); }, [token]);\n\n// Any unrelated update that ends with \"no change\", e.g. a store\n// subscription that sets the same value again.\nconst router = useContext(UNSAFE_DataRouterContext)?.router;\nconst [, setTick] = useState(0);\nuseEffect(() => router?.subscribe(() => { setTick(1); setTick(0); }), [router]);\n\n```\n\n### System Info\n\n```shell\nSystem: Linux, Node 24.22.1, npm 11.19.1, Chromium 156\nreact-router, @react-router/dev, @react-router/node, @react-router/serve: 8.5.1 (also fails on 7.18.4)\nreact, react-dom: 19.3.1\nvite: 7.3.7 (6.4.3 with 7.18.4)\n```\n\n### Used Package Manager\n\nnpm\n\n### Expected Behavior\n\nAn effect that depends on `fetcher.data` runs once the new data is committed.\n\n### Actual Behavior\n\nThe effect never runs for the new data. It fails in 10 of 10 runs (production build) and 6 of 6 (dev). If you remove the `setTick(1); setTick(0)` subscription, it works in 6 of 6.\n\nWhat happens:\n\n1. `RouterProvider`'s `setState` writes the fetcher data into `fetcherData.current` first. Then it applies the new router state inside `React.startTransition`.\n2. `useFetcher` reads `fetcherData.get(fetcherKey)` during render. So any render in between already sees the new data.\n3. Something (in our real app, a subscription; here, the state update without actual change) causes such a render at default priority. Its state ends equal, so React bails out (`didReceiveUpdate === false`, `bailoutHooks`). The bailout keeps the new hook state, including the new effect deps, but drops the passive effect.\n4. The transition render then compares deps against the kept deps. They are equal, so the effect is never scheduled.\nI confirmed steps 3–4 by logging inside React's `updateEffectImpl`, `commitHookEffectListMount` and `bailoutHooks`. Effects that also depend on `fetcher.state` are not affected: `state` comes from React state and changes in the transition render.\n\nIn our app this broke a connection setup. The token arrived and rendered, but the effect that starts the connection never ran.",
+  "issues": [
+   15724
+  ],
+  "lang": "ts",
+  "src_lines": 8
+ },
+ {
+  "id": "react-router-15886",
+  "repo": "remix-run/react-router",
+  "pr": 15886,
+  "merged": "2026-12-14",
+  "fix": "255208833546974ddb95f50557f348a1dcf663a1",
+  "prompt": "createArcTableSessionStorage returns sessions after their TTL has passed\n\n### Reproduction\n\nCame across this while reading `arcTableSessionStorage.ts`. `readData` returns whatever `table.get()` gives back without looking at the `ttl` attribute:\n\nhttps://github.com/remix-run/react-router/blob/170b011a8140bf281a7c5393c13439ecc05619e2/packages/react-router-architect/sessions/arcTableSessionStorage.ts#L93-L101\n\nDynamoDB deletes expired items lazily (AWS says usually within a few days), and until then [reads still return them](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html). So a session that's past its `expires`/`maxAge` still loads if the cookie is sent again. The memory and file storages both check `expires > new Date()` in `readData`, so this looks like an oversight in the port, unless I'm missing something.\n\nMinimal failing test (mock table that keeps items like DynamoDB does): https://github.com/bhargavjoshi1237/react-router/blob/fix/arc-session-expired-ttl/packages/react-router-architect/__tests__/arcTableSessionStorage-test.ts\n\n```ts\nlet { getSession, commitSession } = createArcTableSessionStorage({\n  table: createMockTable(), // in-memory get/put/delete keyed on _idx\n  idx: \"_idx\",\n  ttl: \"_ttl\",\n  cookie: { secrets: [\"secret1\"] },\n});\nlet session = await getSession();\nsession.set(\"user\", \"mjackson\");\nlet setCookie = await commitSession(session, {\n  expires: new Date(Date.now() - 60_000),\n});\nsession = await getSession(setCookie.split(/;\\s*/)[0]);\nexpect(session.get(\"user\")).toBeUndefined(); // Received: \"mjackson\"\n```\n\n### System Info\n\n```shell\n  System:\n    OS: Windows 10 10.0.19045\n    CPU: (12) x64 AMD Ryzen 5 9600X 6-Core Processor\n    Memory: 6.94 GB / 15.16 GB\n  Binaries:\n    Node: 24.18.0 - C:\\nvm4w\\nodejs\\node.EXE\n    npm: 11.16.0 - C:\\nvm4w\\nodejs\\npm.CMD\n    pnpm: 11.7.0 - C:\\nvm4w\\nodejs\\pnpm.CMD\n  Browsers:\n    Chrome: 158.0.8127.107\n    Edge: Chromium (155.0.4283.60)\n  npmPackages:\n    vite: ^7.0.0 => 7.3.1\n    @react-router/architect: workspace, main @ 170b011\n```\n\n### Used Package Manager\n\npnpm\n\n### Expected Behavior\n\n`getSession` returns an empty session once the item's TTL has passed, like `createMemorySessionStorage` and `createFileSessionStorage` do.\n\n### Actual Behavior\n\nThe expired session data is returned until DynamoDB gets around to deleting the item.",
+  "issues": [
+   15885
+  ],
+  "lang": "ts",
+  "src_lines": 8
+ },
+ {
+  "id": "graphql-yoga-4683",
+  "repo": "dotansimha/graphql-yoga",
+  "pr": 4683,
+  "merged": "2026-11-28",
+  "fix": "3f0338cc67259925c0220485a4acc20ac1d09c8f",
+  "prompt": "@envelop/prometheus: graphql_envelop_deprecated_field walks the whole document on every request\n\n### Summary\n\nWhen `graphql_envelop_deprecated_field` is enabled, `@envelop/prometheus` calls `extractDeprecatedFields(params.document, typeInfo)` in the parse hook on every request. It walks the whole document with `visit` and `visitWithTypeInfo`, even when the document comes from the parse cache and the schema hasn't changed, so the result is always the same.\n\nThe metric is on by default in `@graphql-mesh/plugin-prometheus` (Hive Gateway's `usePrometheus`), so every Hive Gateway with Prometheus enabled pays for it.\n\n### Numbers\n\nHive Gateway (`@graphql-hive/gateway-runtime` 2.13.3, `@envelop/prometheus` 14.2.1), one subgraph, a small query, load at saturation. In a CPU profile, `visit` called from `extractDeprecatedFields` took about 2% of the busy CPU time. It grows with the size of the operation.\n\n### Where\n\n`packages/envelop/plugins/prometheus/src/index.ts` on `main`, the `phasesToHook.parse` handler for `deprecationCounter`.\n\n### Suggestion\n\nCache the deprecated fields per document, for example in a `WeakMap<DocumentNode, DeprecatedFieldInfo[]>`, and reset the cache in the `schema` hook together with `typeInfo`. Labels would still be filled per request, so the counter wouldn't change.",
+  "issues": [
+   4677
+  ],
+  "lang": "ts",
+  "src_lines": 19
+ },
+ {
+  "id": "graphql-tools-8756",
+  "repo": "ardatan/graphql-tools",
+  "pr": 8756,
+  "merged": "2026-12-15",
+  "fix": "156518e38c3f8814011bab0ca30956df2eb01b66",
+  "prompt": "`@graphql-tools/webpack-loader` 8.1.0 increases bundle size for default imports in both CommonJS and ESM\n\n### Issue workflow progress\n\n_Progress of the issue based on the\n[Contributor Workflow](https://github.com/the-guild-org/Stack/blob/master/CONTRIBUTING.md#a-typical-contributor-workflow)_\n\n- [ ] 1. The issue provides a reproduction available on Github, Stackblitz or CodeSandbox\n  > Make sure to fork this template and run `npm run generate` in the terminal.\n  >\n  > Please make sure the GraphQL Tools package versions under `package.json` matches yours.\n- [ ] 2. A failing test has been provided\n- [ ] 3. A local solution has been provided\n- [ ] 4. A pull request is pending review\n\n---\n\n**Describe the bug**\n\nWe only import the default document from each `.gql` file. After upgrading from 8.0.1 to 8.1.0, our production JavaScript grew:\n\n| Module output | Uncompressed | Gzip | Brotli |\n|---|---:|---:|---:|\n| CommonJS | +3.76% | +1.10% | +1.05% |\n| ESM | +2.32% | +1.02% | +0.84% |\n\nThe named export support added in #8605 generates code to build named documents even for a file with a single operation. Rspack couldn't tree-shake it in our build.\n\n**To Reproduce** Steps to reproduce the behavior:\n\nSee https://github.com/alexeyr-ci6/repro-graphql-tools-webpack-loader\n\n**Expected behavior**\n\nApplications that only import the default document should be able to avoid the cost of collecting fragment references and constructing named exports.\n\nThe simplest way to achieve that is probably an option `namedExports: false`. Making it tree-shakable would work too.\n\n**Environment:**\n\n- OS: Ubuntu 22.04.5 LTS, x86_64\n- `@graphql-tools/webpack-loader`: 8.1.0\n- `@graphql-tools/webpack-loader-runtime`: 8.0.0\n- `@graphql-tools/optimize`: 3.0.0\n- NodeJS: 24.22.3\n- GraphQL: 16.14.2\n- Rspack: 2.3.3\n\n**Additional context**",
+  "issues": [
+   8755
+  ],
+  "lang": "ts",
+  "src_lines": 14
+ },
+ {
+  "id": "graphql-tools-8717",
+  "repo": "ardatan/graphql-tools",
+  "pr": 8717,
+  "merged": "2026-11-29",
+  "fix": "c80799523e49dcc2e95b3ed637bdf371e57d6a38",
+  "prompt": "executor: deferred fragments in repeated list items split into extra deeper pending IDs (incrementalSpec v0.2)\n\n## Summary\n\nWith `incrementalSpec: 'v0.2'`, a deferred fragment inside repeated list items is split into extra, deeper pending IDs when its nested field resolves asynchronously. Each item should get one pending ID per `@defer`, and its patch should contain the fragment's whole nested selection. Instead, some items get a second pending entry, with the same label, at `<item path> + \"<field>\"`.\n\n## Versions\n\n- `@graphql-tools/executor` 4.1.9 (latest), and also `4.2.0-alpha-20261126193833-0f0ef53db56cec5b80d3e3a706713fb82a4b7616`\n- `graphql` 16.15.0\n- Node 22\n\n## Reproduction\n\n`package.json`:\n\n```json\n{\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"@graphql-tools/executor\": \"4.1.9\",\n    \"graphql\": \"16.15.0\"\n  }\n}\n```\n\n`repro.mjs`:\n\n```js\nimport { execute } from '@graphql-tools/executor';\nimport { buildSchema, parse } from 'graphql';\n\nconst schema = buildSchema(`\n  directive @defer(if: Boolean = true, label: String)\n    on FRAGMENT_SPREAD | INLINE_FRAGMENT\n  type Query { parents: [Parent!]! }\n  type Parent { items: [Item!]! }\n  type Item { id: ID!, detail: Detail!, summary: Detail!, image: Detail! }\n  type Detail { text: String! }\n`);\nconst parents = ['a', 'b'].map(parent => ({\n  items: ['1', '2', '3'].map(item => {\n    const id = parent + item;\n    return {\n      id,\n      detail: () => Promise.resolve({ text: id }),\n      summary: () => Promise.resolve({ text: id }),\n      image: () => Promise.resolve({ text: id }),\n    };\n  }),\n}));\nconst result = await execute({\n  schema,\n  document: parse(`{\n    parents {\n      items {\n        id\n        ... @defer(label: \"Detail\") { detail { text } }\n        ... @defer(label: \"Summary\") { summary { text } }\n        ... @defer(label: \"Image\") { image { text } }\n      }\n    }\n  }`),\n  rootValue: { parents },\n  incrementalSpec: 'v0.2',\n});\nconst pending = [...(result.initialResult.pending ?? [])];\nconst incremental = [];\nfor await (const part of result.subsequentResults) {\n  pending.push(...(part.pending ?? []));\n  incremental.push(...(part.incremental ?? []));\n}\nconsole.log({\n  pending: pending.length,\n  incremental: incremental.length,\n  deeper: pending.filter(entry => entry.path.length > 4),\n});\n```\n\n## Expected\n\nThere are 2 parents × 3 items × 3 deferred fragments, so 18 pending entries and 18 incremental entries. Each pending path ends at an item (`[\"parents\", n, \"items\", m]`), and each patch carries the whole nested object, for example `{ detail: { text: \"a1\" } }`.\n\n## Actual\n\nThere are 27 pending entries and 27 incremental entries, and 9 of the pending entries are deeper, for example:\n\n```json\n{ \"id\": \"18\", \"path\": [\"parents\", 0, \"items\", 0, \"detail\"], \"label\": \"Detail\" }\n```\n\nThe patch at the item path then carries `{ detail: {} }`, and the deeper ID carries `{ text: \"a1\" }`. Nothing links the deeper ID back to the item's pending ID.\n\nWith plain (synchronous) values for `detail`, `summary` and `image`, the counts are the expected 18 and 18.\n\n## Likely cause\n\nIn `esm/execution/incrementalCollect.js` (around lines 162–178), each collected field node is associated with its defer usage in `deferUsageByFieldNode`. `esm/execution/execute.js` (around lines 1254–1293) reads that association back when completing object subfields. Repeated list items share the same parsed `FieldNode` object, so when one item's subfields are collected after another's, the association for the shared node is overwritten. A nested field that resolves later then completes under a different item's defer usage, and it gets its own deeper pending ID.\n\nA fix could keep the defer usage per field occurrence inside the execution branch that owns it. For example, carry it with the collected field, or key it by a per-occurrence identity instead of the shared AST node. A `v0.2` regression test with repeated parent and child list items and async nested fields would catch it.",
+  "issues": [
+   8716
+  ],
+  "lang": "ts",
+  "src_lines": 54
+ },
+ {
+  "id": "graphql-tools-8714",
+  "repo": "ardatan/graphql-tools",
+  "pr": 8714,
+  "merged": "2026-11-29",
+  "fix": "e17a55908745e000c44f3a0278ead381b0d633ab",
+  "prompt": "Resolver composition with multiple fields fails if there are more than two\n\n### Issue workflow progress\n\n_Progress of the issue based on the\n[Contributor Workflow](https://github.com/the-guild-org/Stack/blob/master/CONTRIBUTING.md#a-typical-contributor-workflow)_\n\n- [ ] 1. The issue provides a reproduction available on Github, Stackblitz or CodeSandbox\n  > Make sure to fork this template and run `npm run generate` in the terminal.\n  >\n  > Please make sure the GraphQL Tools package versions under `package.json` matches yours.\n- [ ] 2. A failing test has been provided\n- [ ] 3. A local solution has been provided\n- [ ] 4. A pull request is pending review\n\n---\n\n**Describe the bug**\n\nGiven the mapping ``` { 'Mutation.{foo, bar, baz, quux}': [someFn] } ``` (note the spaces before commas), Mutation.foo and Mutation.bar will be composed, while Mutation.baz and Mutation.quux will not.\n\n**To Reproduce** Steps to reproduce the behavior:\n\nSee above.\n\n**Expected behavior**\n\nAll fields are composed.\n\n**Environment:**\n\n- OS: Windows 10, Linux\n- `@graphql-tools/...`: 7.0.4 (code same in current version)\n- NodeJS: 22.20.0\n\n**Additional context**\n\nI traced this problem to https://github.com/ardatan/graphql-tools/blob/f52a887ef6750e0d8006e8d8cd0a7ef012e01861/packages/resolvers-composition/src/resolvers-composition.ts#L46 . As replace with a string first argument replaces **only** the first instance, ```Mutation.{foo, bar, baz, quux}``` becomes ```Mutation.{foo,bar, baz, quux}``` with first two then matching field names and last two not matching.\nSolution: use either a regexp with g flag or .replaceAll.",
+  "issues": [
+   8713
+  ],
+  "lang": "ts",
+  "src_lines": 2
+ },
+ {
+  "id": "graphql-tools-8653",
+  "repo": "ardatan/graphql-tools",
+  "pr": 8653,
+  "merged": "2026-11-08",
+  "fix": "8e8e032556c33dedcdd3a70708942235ab941a02",
+  "prompt": "executor: @stream item error drops earlier items, keeps streaming later ones, and drops the enclosing @defer payload\n\n### Issue workflow progress\n\n_Progress of the issue based on the\n[Contributor Workflow](https://github.com/the-guild-org/Stack/blob/master/CONTRIBUTING.md#a-typical-contributor-workflow)_\n\n- [ ] 1. The issue provides a reproduction available on Github, Stackblitz or CodeSandbox\n  > Make sure to fork this template and run `npm run generate` in the terminal.\n  >\n  > Please make sure the GraphQL Tools package versions under `package.json` matches yours.\n- [ ] 2. A failing test has been provided\n- [ ] 3. A local solution has been provided\n- [ ] 4. A pull request is pending review\n\n---\n\n**Describe the bug**\n\nWhen a streamed list item fails with a non-null error at index 1:\n\n1. the item already resolved at index 0 is never sent;\n2. streaming continues with index 2, although the list was nulled;\n3. inside `@defer`, the deferred payload (`{\"o\": []}`) is never sent.\n\ngraphql-js 17.1.0 (`legacyExecuteIncrementally`) sends item 0, then the error, and stops.\n\n**To Reproduce** Steps to reproduce the behavior:\n\n```js\nconst G = require(\"graphql\");\nconst { normalizedExecutor } = require(\"@graphql-tools/executor\");\nconst { GraphQLDeferDirective, GraphQLStreamDirective } = require(\"@graphql-tools/utils\");\n\nconst s0 = G.buildSchema(`type Query { a: [String!] o: [O!] } type O { x: String! }`);\ns0.getQueryType().getFields().a.resolve = () => [\"a0\", null, \"a2\"];\ns0.getQueryType().getFields().o.resolve = () => [{ x: \"ok0\" }, { x: null }, { x: \"ok2\" }];\nconst schema = new G.GraphQLSchema({\n  ...s0.toConfig(),\n  directives: [...G.specifiedDirectives, GraphQLDeferDirective, GraphQLStreamDirective],\n});\n\n(async () => {\n  for (const q of [\"{ a @stream(initialCount: 0) }\", \"{ ... @defer { o @stream(initialCount: 0) { x } } }\"]) {\n    console.log(\"---\", q);\n    const r = await normalizedExecutor({ schema, document: G.parse(q) });\n    for await (const p of r) console.log(JSON.stringify(p));\n  }\n})();\n```\n\nOutput:\n\n```\n--- { a @stream(initialCount: 0) }\n{\"data\":{\"a\":[]},\"hasNext\":true}\n{\"incremental\":[{\"items\":null,\"path\":[\"a\",1],\"errors\":[{\"message\":\"Cannot return null for non-nullable field Query.a.\",\"locations\":[{\"line\":1,\"column\":3}],\"path\":[\"a\",1]}]}],\"hasNext\":true}\n{\"incremental\":[{\"items\":[\"a2\"],\"path\":[\"a\",2]}],\"hasNext\":false}\n--- { ... @defer { o @stream(initialCount: 0) { x } } }\n{\"data\":{},\"hasNext\":true}\n{\"incremental\":[{\"items\":null,\"path\":[\"o\",1],\"errors\":[{\"message\":\"Cannot return null for non-nullable field O.x.\",\"locations\":[{\"line\":1,\"column\":45}],\"path\":[\"o\",1,\"x\"]}]}],\"hasNext\":false}\n```\n\n**Expected behavior**\n\nSame payloads as graphql-js 17.1.0 `legacyExecuteIncrementally` on the same schema and queries:\n\n```\n--- { a @stream(initialCount: 0) }\n{\"data\":{\"a\":[]},\"hasNext\":true}\n{\"hasNext\":true,\"incremental\":[{\"items\":[\"a0\"],\"path\":[\"a\",0]}]}\n{\"hasNext\":false,\"incremental\":[{\"items\":null,\"path\":[\"a\"],\"errors\":[{\"message\":\"Cannot return null for non-nullable field Query.a.\",\"locations\":[{\"line\":1,\"column\":3}],\"path\":[\"a\",1]}]}]}\n--- { ... @defer { o @stream(initialCount: 0) { x } } }\n{\"data\":{},\"hasNext\":true}\n{\"hasNext\":true,\"incremental\":[{\"data\":{\"o\":[]},\"path\":[]}]}\n{\"hasNext\":true,\"incremental\":[{\"items\":[{\"x\":\"ok0\"}],\"path\":[\"o\",0]}]}\n{\"hasNext\":false,\"incremental\":[{\"items\":null,\"path\":[\"o\"],\"errors\":[{\"message\":\"Cannot return null for non-nullable field O.x.\",\"locations\":[{\"line\":1,\"column\":45}],\"path\":[\"o\",1,\"x\"]}]}]}\n```\n\n(The `path` on `items: null` differs between graphql-js versions; the missing and extra payloads are the problem.)\n\n**Environment:**\n\n- OS: Debian 12 (x86_64)\n- `@graphql-tools/...`: executor 4.1.7, utils 13.2.1 (the only executor change on master since is d88dcc7, abort cleanup), graphql 17.1.0\n- NodeJS: v26.13.0\n\n**Additional context**\n\nIn `packages/executor/src/execution/execute.ts`, `executeStreamField` calls `filterSubsequentPayloads(exeContext, path, asyncPayloadRecord)` when an item fails. That cancels the existing stream records under `path` (dropping `a0`), does not add `path` to `exeContext.nulledPaths` when it is not initialized yet (so `a2` still runs), and when `@defer` is present the recorded `[\"o\"]` makes `pruneUnmergeableIncrementalData` strip `{\"o\": []}` from the deferred payload.\n\nCredit: https://ucsbplse.github.io/",
+  "issues": [
+   8652
+  ],
+  "lang": "ts",
+  "src_lines": 38
+ },
+ {
+  "id": "auth0-spa-js-1804",
+  "repo": "auth0/auth0-spa-js",
+  "pr": 1804,
+  "merged": "2026-10-21",
+  "fix": "26dbd12366633870231f77db2a5e6bcdad74f9bd",
+  "prompt": "MRRT missing-scopes token stays cached for the default audience\n\n### Description\n\nWith `useRefreshTokens: true` and `useMrrt: true`, a refresh that returns fewer scopes than requested throws `MissingScopesError`. Before throwing, the SDK removes the cache entry it just saved, so the partial-scope token is not reused.\n\nWhen no audience is configured on the client or passed to `getTokenSilently`, the removal uses `audience: undefined`, while the entry was saved under the `default` audience. The removal misses the entry, and the next `getTokenSilently()` call with the same scopes returns the partial-scope token from the cache without an error.\n\n### Reproduction\n\n1. Create the client with `useRefreshTokens: true`, `useMrrt: true` and no `authorizationParams.audience`.\n2. Log in.\n3. Call `getTokenSilently({ authorizationParams: { scope: 'read:foo' } })` where the refresh response does not include `read:foo`. The call throws `MissingScopesError`.\n4. Call `getTokenSilently({ authorizationParams: { scope: 'read:foo' }, cacheMode: 'cache-only' })`.\n\nExpected: `undefined`, because no token with `read:foo` was issued.\nActual: the access token from step 3, which lacks `read:foo`.\n\n### Cause\n\n`_getTokenUsingRefreshToken` in `src/Auth0Client.ts` calls `cacheManager.remove(clientId, options.authorizationParams.audience, scope)`. `_requestToken` saves the entry with `audience: options.audience || DEFAULT_AUDIENCE`.\n\n### Environment\n\n- `@auth0/auth0-spa-js` main (v2.28.4)",
+  "issues": [
+   1803
+  ],
+  "lang": "ts",
+  "src_lines": 2
+ },
+ {
+  "id": "styled-components-5841",
+  "repo": "styled-components/styled-components",
+  "pr": 5841,
+  "merged": "2026-10-19",
+  "fix": "d93f6c0e3f3a103b43e27ed48dccb4083f96a63c",
+  "prompt": "Object styles render numbers for `gridArea` and `lineClamp` with a `px` unit\n\n- styled-components 6.6.0 (`latest`) and current `main` (7.0.0 prerelease)\n- Any browser\n\n## Reproduction\n\n```tsx\nimport styled from 'styled-components';\n\nconst Item = styled.div({ gridArea: 2, lineClamp: 3 });\n\n<Item />;\n```\n\n## Steps to reproduce\n\n1. Render `Item`.\n2. Inspect the generated CSS.\n\n## Expected behavior\n\n```css\ngrid-area: 2;\nline-clamp: 3;\n```\n\nBoth properties take integers (`<grid-line>` in CSS Grid 2, `<integer [1,∞]>` for `max-lines` in CSS Overflow 4). React's inline `style` prop renders `style={{ gridArea: 2 }}` as `grid-area: 2`.\n\n## Actual behavior\n\n```css\ngrid-area: 2px;\nline-clamp: 3px;\n```\n\nBoth values are invalid, so the browser drops the declarations and the item is not placed or clamped.\n\nOther integer properties, such as `gridRow`, `gridColumn`, and `WebkitLineClamp`, already render without a unit.",
+  "issues": [
+   5840
+  ],
+  "lang": "ts",
+  "src_lines": 5
+ },
+ {
+  "id": "react-hook-form-14045",
+  "repo": "react-hook-form/react-hook-form",
+  "pr": 14045,
+  "merged": "2026-11-21",
+  "fix": "033034819d4d61d83f6eb188d7cdd9168dc6c458",
+  "prompt": "`useWatch` `compute` runs during unmount with `undefined` after its field-array item is removed (regression in 7.85.0)\n\n### Version Number\n\n7.92.0 (first broken in 7.85.0; 7.84.0 works)\n\n### Codesandbox/Expo snack\n\nhttps://codesandbox.io/s/8pqv4h\n\n### Steps to reproduce\n\n1. Click **Add**.\n2. Click **Clear**. It throws `TypeError: Cannot read properties of undefined (reading 'length')` inside `compute`, and the app unmounts.\n\n```tsx\ntype FormValues = { items: { date: string }[] };\n\nconst Row = ({ control }: { control: Control<FormValues> }) => {\n  const length = useWatch({\n    control,\n    name: \"items.0.date\",\n    compute: (date) => date.length, // typed as string, receives undefined on unmount\n  });\n  return <p>{length}</p>;\n};\n\nexport default function App() {\n  const { control } = useForm<FormValues>({ defaultValues: { items: [] } });\n  const { fields, append, replace } = useFieldArray({ control, name: \"items\" });\n\n  return (\n    <>\n      <button onClick={() => append({ date: \"2026-01-01\" })}>Add</button>\n      <button onClick={() => replace([])}>Clear</button>\n      {fields.length > 0 && <Row control={control} />}\n    </>\n  );\n}\n```\n\n### Current behavior\n\nSince #13633 (`<Activity />` support), the `useWatch` layout effect cleanup calls `snapshot(!disabled, () => _getCurrentOutput.current())`, which runs the user's `compute` again during unmount ([useWatch.ts#L238-L241](https://github.com/react-hook-form/react-hook-form/blob/265ecb970fdaa8eea0442896df1243633f563946/src/useWatch.ts#L238-L241)).\n\nWhen the watched field-array item is removed in the same update that unmounts the component, `compute` receives `undefined`. Its parameter type says it can't: under `strict`, `date` is typed exactly `string`. The docs don't mention this either. Every version from 7.85.0 through 7.92.0 throws, and 7.84.0 doesn't.\n\n### Expected behaviour\n\n`compute` shouldn't run for a component that is unmounting, or at least not with values for a path that no longer exists. One possible fix: in cleanup, reuse the last computed value (`_computeFormValues.current`) instead of calling `compute` again.\n\n### Related\n\n#13944 is about the cost of the same cleanup `snapshot`. This issue is about correctness.",
+  "issues": [
+   14044
+  ],
+  "lang": "ts",
+  "src_lines": 6
+ },
+ {
+  "id": "react-hook-form-14023",
+  "repo": "react-hook-form/react-hook-form",
+  "pr": 14023,
+  "merged": "2026-11-11",
+  "fix": "2d9c6ee63033ecb2faa3edb9087d2b6723885cb2",
+  "prompt": "issue: keepFieldsRef only restores inputs on the first reset() when they don't re-render\n\n### Version Number\n\n7.91.0 (the code is unchanged on `master`)\n\n### Codesandbox/Expo snack\n\nhttps://codesandbox.io/s/jvhj4k (steps are on the page)\n\n### Steps to reproduce\n\n`keepFieldsRef: true` keeps the field refs through `reset()`, but the mounted-field names are cleared, so an input that doesn't re-render is restored only on the first reset.\n\n```jsx\nconst { register, reset, handleSubmit } = useForm({\n  defaultValues: { name: \"Saved\" },\n  resetOptions: { keepFieldsRef: true },\n});\n// A cached element, as useMemo or the React Compiler leaves it.\nconst input = useMemo(\n  () => <input {...register(\"name\", { required: true })} />,\n  [register]\n);\n```\n\n1. Type into the input and call `reset()`. The input shows \"Saved\".\n2. Type again and call `reset()`. The input keeps what you typed: it isn't restored.\n3. After a `reset()`, clear the input and submit. The invalid input isn't focused.\n\nIn `_reset`, `keepFieldsRef` keeps `_fields` and writes values back with `setValue` for each name in `_names.mount`. `_names` is then rebuilt with `mount: keepStateOptions.keepDirtyValues ? _names.mount : new Set()`, and a name only comes back when the input's `register()` runs during a render. A cached input never runs it again, so on the next `reset()` the loops over `_names.mount` find nothing: the native `form.reset()` isn't reached (it finds the form through a mounted field) and no value is written back. `_focusError` also iterates `_names.mount`, so a failed submit has nothing to focus.\n\n### Expected behaviour\n\nWith `keepFieldsRef: true`, every `reset()` restores registered inputs, and a failed submit focuses the first invalid one, whether or not the inputs re-render. The docs describe `keepFieldsRef` as useful \"when you want to reset form values without causing inputs to unmount and remount\".\n\nKeeping `_names.mount` whenever `keepFieldsRef` is set, as `keepDirtyValues` already does, fixes both. I'll open a PR with that change and tests in `reset.test.tsx`.\n\nRelated: #13816 and #13817, which fixed registration after `reset()` for `Controller` without `keepFieldsRef`.\n\n### What browsers are you seeing the problem on?\n\nChrome\n\n### Code of Conduct\n\n- [x] I agree to follow this project's Code of Conduct",
+  "issues": [
+   14022
+  ],
+  "lang": "ts",
+  "src_lines": 5
+ },
+ {
+  "id": "graphql-tools-8608",
+  "repo": "ardatan/graphql-tools",
+  "pr": 8608,
+  "merged": "2026-10-25",
+  "fix": "f956bfee7871fe0ae10b95cb5ca4132739dc08de",
+  "prompt": "transformInputValue chokes on queries that rely on array input coercion\n\n### Issue workflow progress\r\n\r\n\r\n\r\n_Progress of the issue based on the [Contributor Workflow](https://github.com/the-guild-org/Stack/blob/master/CONTRIBUTING.md#a-typical-contributor-workflow)_\r\n\r\n- [ ] 1. The issue provides a reproduction available on Github, Stackblitz or CodeSandbox\r\n     > Make sure to fork this template and run `yarn generate` in the terminal.\r\n     >\r\n     > Please make sure the GraphQL Tools package versions under `package.json` matches yours.\r\n- [ ] 2. A failing test has been provided\r\n- [ ] 3. A local solution has been provided\r\n- [ ] 4. A pull request is pending review\r\n\r\n---\r\n\r\n**Describe the bug**\r\n\r\n`transformInputValue` fails with:\r\n\r\n```\r\nTypeError: value.map is not a function at transformInputValue (.../node_modules/@graphql-tools/utils/cjs/transformInputValue.js)\r\n```\r\n\r\nwhen the client is depending on the array input field coercion.\r\n\r\n**To Reproduce**\r\n\r\nI'm using `graphql-tools` to build a stitched schema using `graphql-mesh`. I have an upstream graphql server that accepts a query with an input type, and the input type contains a field with an array type. E.g.\r\n\r\n```graphql\r\nquery {\r\n  someField(input: SomeInput): String\r\n}\r\n\r\ninput SomeInput {\r\n  fieldX: [String]\r\n}\r\n```\r\n\r\nSome existing code in the application is sending `fieldX: \"valueY\"` instead of `fieldX: [\"valueY\"]`, but now that I'm sending that query to my new `graphql-mesh`-based server it hits `transformInputValue` because I'm using a `rename` transform to rename the field.\r\n\r\n**Expected behavior**\r\n\r\n`transformInputValue` should check to see if the incoming value is an array before mapping over it.\r\n\r\n**Environment:**\r\n\r\n- OS: MacOS\r\n- `@graphql-tools/utils`: `8.8.0`\r\n- NodeJS: 16\r\n\r\n**Additional context**",
+  "issues": [
+   4596
+  ],
+  "lang": "ts",
+  "src_lines": 4
+ },
+ {
+  "id": "graphql-tools-8598",
+  "repo": "ardatan/graphql-tools",
+  "pr": 8598,
+  "merged": "2026-10-25",
+  "fix": "38e780018b9d7769110ff1becec00b6db98d4f56",
+  "prompt": "Query does not provide a operation name as a property in the request body causing some server configurations to reject the request\n\nThe [Apollo implementation](https://github.com/ardatan/graphql-tools/blob/64cbe00c702529bca8a6277bbafc5f20bcb5d8e9/packages/loaders/apollo-engine/src/index.ts#L24) for fetching the schema does not provide an operation name in the boy of the request like so. \r\n```json\r\n{\r\n   \"query\":\"SCHEMA_QUERY\",\r\n   \"variables\":{\r\n      \"id\":\"options.graph\",\r\n      \"tag\":\"options.variant\"\r\n   },\r\n   \"operationName\":\"GetSchemaByTag\"\r\n}\r\n```\r\nIt is common practice to reject queries without an operation names for a variety of reasons. Apollo Server/Federation implementation only exposes the operationName defined in the request body for plugins not in the query causing any teams enabled or created a plugin to reject queries without OperationNames to reject the introspection query.",
+  "issues": [
+   5840
+  ],
+  "lang": "ts",
+  "src_lines": 1
  }
 ]

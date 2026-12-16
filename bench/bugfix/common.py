@@ -37,7 +37,15 @@ def lang_of(task) -> str:
     return task.get("lang", "python")
 
 
-TS_TEST_FILE = re.compile(r"\.(?:test|spec)\.[cm]?[jt]sx?$")   # vitest's default include
+TS_TEST_FILE = re.compile(r"\.(?:test|spec)\.[cm]?[jt]sx?$")   # vitest's default include, and jest's
+JS_CODE = re.compile(r"\.[cm]?[jt]sx?$")
+
+
+def ts_test_file(path: str) -> bool:
+    """A file vitest or jest runs by default: *.test.ts and *.spec.ts, and (jest) any code file in __tests__."""
+    dirs = path.split("/")[:-1]
+    return bool(TS_TEST_FILE.search(path)) or ("__tests__" in dirs and bool(JS_CODE.search(path))
+                                               and not {"__fixtures__", "__mocks__", "__snapshots__", "fixtures"} & set(dirs))
 
 
 def is_test_path(path: str, lang: str = "python") -> bool:
@@ -67,8 +75,8 @@ def targets_for(task, tests, named=None):
         return task["targets"]
     if lang_of(task) == "rust":
         return rust_targets([p for s, p in tests if s != "D"], named)
-    if lang_of(task) == "ts":   # the changed test files vitest runs
-        return [p for s, p in tests if s != "D" and TS_TEST_FILE.search(p)]
+    if lang_of(task) == "ts":   # the changed test files the runner runs
+        return [p for s, p in tests if s != "D" and ts_test_file(p)]
     if lang_of(task) == "go":   # the packages holding the changed test files
         return sorted({"./" + str(Path(p).parent) if "/" in p else "." for s, p in tests
                        if s != "D" and p.endswith("_test.go")})
@@ -162,10 +170,119 @@ def node_runtimes() -> list:
 
 
 TS_ENV = {"CI": "1", "NO_COLOR": "1", "FORCE_COLOR": "0", "npm_config_offline": "true"}
+# jest loads ES-module tests only with node's VM modules on. Only for projects whose test script turns them on: in a
+# CommonJS project the flag breaks requiring ES-module packages.
+JEST_ENV = {"NODE_OPTIONS": "--experimental-vm-modules --no-warnings=ExperimentalWarning"}
+
+
+def test_script(ws: Path, d: Path = Path(".")) -> str:
+    """The test script of the package in ws/d, followed by the scripts it runs (`npm run X`, `pnpm run X`)."""
+    try:
+        scripts = json.loads((ws / d / "package.json").read_text()).get("scripts") or {}
+    except (OSError, ValueError, AttributeError):
+        return ""
+    s = scripts.get("test", "") if isinstance(scripts, dict) else ""
+    for name in re.findall(r"\b(?:npm|pnpm|yarn)\s+(?:run\s+)?(test:[\w:.-]+)", s):
+        s += " && " + str(scripts.get(name, ""))
+    return s
+
+
+def package_dirs(ws: Path, test=None) -> list:
+    """The folders from a test file's own up to the project's top (relative to ws); just the top without a file."""
+    dirs, d = [], Path(test).parent if test else Path(".")
+    while str(d) not in ("", "."):
+        dirs.append(d)
+        d = d.parent
+    return dirs + [Path(".")]
+
+
+def runner_bin(ws: Path, d: Path, runner: str):
+    """The runner's binary nearest above ws/d (monorepos install some only inside a package), relative to ws."""
+    for up in package_dirs(ws, d / "x"):
+        if (ws / up / "node_modules/.bin" / runner).exists():
+            return up / "node_modules/.bin" / runner
+    return None
+
+
+def ts_runner(ws: Path, test=None) -> str:
+    """vitest or jest for a test file: the one its nearest package's test script names, else the one installed
+    nearest above it."""
+    dirs = package_dirs(ws, test)
+    for d in dirs:
+        if (ws / d / "package.json").exists():
+            script = test_script(ws, d)
+            for r in ("vitest", "jest"):
+                if re.search(rf"\b{r}\b", script) and runner_bin(ws, d, r):
+                    return r
+    for d in dirs:
+        for r in ("vitest", "jest"):
+            if (ws / d / "node_modules/.bin" / r).exists():
+                return r
+    return "jest"
+
+
+def jest_env(ws: Path, test=None) -> dict:
+    """JEST_ENV when the test's package (or the project) runs jest with VM modules on, else nothing."""
+    on = any("--experimental-vm-modules" in test_script(ws, d) for d in package_dirs(ws, test))
+    return JEST_ENV if on else {}
+
+
+JEST_CONFIGS = ("jest.config.js", "jest.config.ts", "jest.config.mjs", "jest.config.cjs", "jest.config.json")
+
+
+def script_config(ws: Path, d: Path = Path(".")):
+    """The config file a package's test script passes to jest (`--config F`, `-c=F`), relative to ws."""
+    script = test_script(ws, d)
+    m = re.search(r"(?:--config|-c)[ =]['\"]?([^\s'\"&;]+)", script) if "jest" in script else None
+    return str(Path(os.path.normpath(d / m.group(1)))) if m and (ws / d / m.group(1)).is_file() else None
+
+
+def jest_config(ws: Path, test: str):
+    """(config, folder to run in) for a test file, relative to ws: the jest config nearest above it, or the one its
+    package's test script names, run from that package as its own test script does (configs resolve paths from
+    there). Without one in a package: (the top script's or a side folder's config, or None for jest's own lookup),
+    run from the top: started inside a package without a config, jest would stop at its package.json."""
+    for d in package_dirs(ws, test)[:-1]:
+        named = script_config(ws, d)
+        if named:
+            return named, d
+        for name in JEST_CONFIGS:
+            if (ws / d / name).exists():
+                return str(d / name), d
+        pkg = ws / d / "package.json"
+        if pkg.exists():
+            try:
+                if "jest" in json.loads(pkg.read_text()):
+                    return str(d / "package.json"), d
+            except (OSError, ValueError, TypeError):
+                pass
+    top = script_config(ws) or next((f"{d}/{n}" for d in (".configs", "configs", "config", "jest", "scripts/jest")
+                                     for n in JEST_CONFIGS if (ws / d / n).is_file()), None)
+    return top, Path(".")
+
+
+def jest_commands(ws: Path, targets, report_dir: Path) -> list:
+    """One jest run per (folder, binary, config): [(report path, argv, folder to run in)]. Absolute paths, CI mode
+    (no new snapshots), no watchman, two workers (jest's default is one per core, each a full node process, and
+    gradings run side by side)."""
+    ws = Path(os.path.realpath(ws))   # jest resolves its root's real path (/var is /private/var) and drops paths outside it
+    groups = {}
+    for t in targets:
+        b = runner_bin(ws, Path(t).parent, "jest") or Path("node_modules/.bin/jest")
+        config, cwd = jest_config(ws, t)
+        groups.setdefault((str(cwd), str(b), config or ""), []).append(t)
+    cmds = []
+    for i, ((cwd, b, config), files) in enumerate(sorted(groups.items())):
+        report = report_dir / f"report{i}.json"
+        cmds.append((report, [str(ws / b), "--ci", "--json", f"--outputFile={report}",
+                              "--no-watchman", "--maxWorkers=2", f"--cacheDirectory={report_dir / 'cache'}",
+                              *(["--config", str(ws / config)] if config else []), "--runTestsByPath",
+                              *[str(ws / f) for f in files]], ws / cwd))
+    return cmds
 
 
 def parse_vitest_report(report: dict, ws: Path) -> dict:
-    """{test file::full test name: outcome} from vitest's JSON report."""
+    """{test file::full test name: outcome} from vitest's JSON report, or jest's (vitest copies its shape)."""
     root, out = os.path.realpath(ws), {}
     status = {"passed": "PASSED", "failed": "FAILED", "skipped": "SKIPPED", "pending": "SKIPPED", "todo": "SKIPPED"}
     for f in report.get("testResults", []):
@@ -214,6 +331,18 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False, cargo_home=No
     if lang == "ts":
         env.update(TS_ENV)
         with tempfile.TemporaryDirectory(prefix="v", dir="/tmp") as rdir:
+            first = targets[0] if targets else None
+            if ts_runner(ws, first) == "jest":
+                env.update(jest_env(ws, first))
+                outs, tails = {}, []
+                for report, cmd, cwd in jest_commands(ws, targets, Path(rdir)):
+                    log = run_tests(ws, cmd, env, sandbox, [*node_runtimes(), rdir], writable=[rdir], cwd=cwd)
+                    tails.append("\n".join(log.strip().splitlines()[-5:]))
+                    try:
+                        outs.update(parse_vitest_report(json.loads(report.read_text()), ws))
+                    except (OSError, ValueError):   # no report: jest itself failed (a config or import error)
+                        pass
+                return outs, "\n".join(t for t in tails if t)
             report = Path(rdir) / "report.json"
             cmd = [str(ws / "node_modules/.bin/vitest"), "run", "--reporter=json", f"--outputFile={report}", *targets]
             log = run_tests(ws, cmd, env, sandbox, [*node_runtimes(), rdir], writable=[rdir])
@@ -234,9 +363,10 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False, cargo_home=No
     return parse_outcomes(log), "\n".join(log.strip().splitlines()[-5:])
 
 
-def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False, writable=()):
-    """Run a test command in ws (killing everything it started when done); return its log. With merge, stderr goes
-    into stdout as it comes (cargo names each test binary on stderr, and its tests report on stdout)."""
+def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False, writable=(), cwd=None):
+    """Run a test command in ws, or in cwd inside it (killing everything it started when done); return its log. With
+    merge, stderr goes into stdout as it comes (cargo names each test binary on stderr, and its tests report on
+    stdout)."""
     env = dict(env)
     scratch = None
     if sandbox:   # its own temp and home folders: the real ones are shut. Short, because a UNIX socket path
@@ -249,7 +379,7 @@ def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False, writable=
                *cmd]
     # Own process group: code under test can start worker processes (multiprocessing) or loop forever, and a plain
     # timeout kills only the runner, leaving the workers holding the output pipe open.
-    p = subprocess.Popen(cmd, cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merge else subprocess.PIPE,
+    p = subprocess.Popen(cmd, cwd=cwd or ws, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merge else subprocess.PIPE,
                          text=True, env=env, start_new_session=True)
     try:
         out, err = p.communicate(timeout=PYTEST_TIMEOUT)

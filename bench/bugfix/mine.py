@@ -56,7 +56,7 @@ eza-community/eza rust-lang/mdBook ratatui/ratatui crossterm-rs/crossterm nushel
 rust-random/rand rayon-rs/rayon crossbeam-rs/crossbeam fancy-regex/fancy-regex 01mf02/jaq tokio-rs/tracing
 tokio-rs/axum rust-cli/config-rs Ethiraric/yaml-rust2 saphyr-rs/saphyr bincode-org/bincode
 """.split()
-# TypeScript and JavaScript libraries tested with vitest and locked with pnpm or npm (--lang ts).
+# TypeScript and JavaScript libraries tested with vitest or jest and locked with pnpm or npm (--lang ts).
 REPOS_TS = """
 unjs/ufo unjs/defu unjs/h3 unjs/ofetch unjs/unstorage unjs/pathe unjs/destr unjs/scule unjs/c12 unjs/citty
 unjs/magicast unjs/mlly unjs/pkg-types unjs/unbuild unjs/jiti unjs/consola unjs/hookable h3js/rou3 pmndrs/zustand
@@ -64,6 +64,11 @@ pmndrs/jotai pmndrs/valtio immerjs/immer colinhacks/zod remeda/remeda fabian-hil
 honojs/hono shikijs/shiki vuejs/core vuejs/pinia vuejs/router vueuse/vueuse privatenumber/tsx egoist/tsup
 mswjs/msw bombshell-dev/clack floating-ui/floating-ui eslint-stylistic/eslint-stylistic sveltejs/svelte
 antfu-collective/ni unocss/unocss vitest-dev/vitest
+apollographql/apollo-client react-hook-form/react-hook-form gvergnaud/ts-pattern immutable-js/immutable-js
+remix-run/react-router vercel/swr typestack/class-validator kulshekhar/ts-jest webpack/webpack-cli
+dotansimha/graphql-yoga MichalLytek/type-graphql ardatan/graphql-tools mobxjs/mobx moment/luxon
+auth0/auth0-spa-js typegoose/typegoose styled-components/styled-components swagger-api/swagger-ui iamkun/dayjs
+supabase/supabase-js angular-eslint/angular-eslint
 """.split()
 EXT = {"python": ".py", "go": ".go", "rust": ".rs", "ts": (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")}
 

@@ -110,6 +110,71 @@ class ParseVitestReportTest(unittest.TestCase):
                 "src/a.test.ts::parse later": "SKIPPED"})
 
 
+class JestTest(unittest.TestCase):
+    def test_the_runner_is_the_one_the_test_script_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(os.path.realpath(tmp))
+            (ws / "node_modules/.bin").mkdir(parents=True)
+            for r in ("vitest", "jest"):
+                (ws / "node_modules/.bin" / r).touch()
+            (ws / "package.json").write_text(json.dumps({"scripts": {"test": "jest --coverage"}}))
+            self.assertEqual(common.ts_runner(ws), "jest")
+            (ws / "package.json").write_text(json.dumps({"scripts": {"test": "turbo run test"}}))
+            self.assertEqual(common.ts_runner(ws), "vitest")   # not named: vitest when installed
+            (ws / "node_modules/.bin/vitest").unlink()
+            self.assertEqual(common.ts_runner(ws), "jest")
+
+    def test_one_jest_run_per_nearest_config_in_its_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(os.path.realpath(tmp))
+            (ws / "packages/a/src").mkdir(parents=True)
+            (ws / "packages/a/jest.config.js").touch()
+            (ws / "packages/b/src").mkdir(parents=True)
+            (ws / "packages/b/package.json").write_text(json.dumps({"name": "b", "jest": {}}))
+            (ws / "src").mkdir()
+            cmds = common.jest_commands(ws, ["src/x.test.ts", "packages/a/src/y.test.ts", "packages/b/src/z.test.ts"],
+                                        ws / "r")
+            rel = lambda p: os.path.relpath(p, ws)
+            self.assertEqual([([rel(f) for f in c[c.index("--runTestsByPath") + 1:]],
+                               rel(c[c.index("--config") + 1]) if "--config" in c else None, rel(cwd))
+                              for _, c, cwd in cmds],
+                             [(["src/x.test.ts"], None, "."), (["packages/a/src/y.test.ts"], "packages/a/jest.config.js", "packages/a"),
+                              (["packages/b/src/z.test.ts"], "packages/b/package.json", "packages/b")])
+            self.assertTrue(all("--ci" in c and "--no-watchman" in c for _, c, _ in cmds))
+
+    def test_a_package_of_a_monorepo_brings_its_own_jest_and_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(os.path.realpath(tmp))
+            pkg = ws / "packages/sc"
+            (pkg / "node_modules/.bin").mkdir(parents=True)
+            (pkg / "node_modules/.bin/jest").touch()
+            (pkg / "jest.config.main.js").touch()
+            (pkg / "src").mkdir()
+            (pkg / "package.json").write_text(json.dumps({"scripts": {
+                "test": "pnpm run test:web && pnpm run test:native", "test:web": "jest -c jest.config.main.js"}}))
+            (ws / "package.json").write_text(json.dumps({"scripts": {"test": "pnpm --filter sc test"}}))
+            test = "packages/sc/src/a.test.ts"
+            self.assertEqual(common.ts_runner(ws, test), "jest")
+            [(_, cmd, cwd)] = common.jest_commands(ws, [test], ws / "r")
+            self.assertEqual(cmd[0], str(pkg / "node_modules/.bin/jest"))
+            self.assertEqual(cmd[cmd.index("--config") + 1], str(pkg / "jest.config.main.js"))
+            self.assertEqual(cwd, pkg)   # jest runs in the package, as its own test script does
+
+    def test_vm_modules_only_when_the_project_turns_them_on(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(os.path.realpath(tmp))
+            (ws / "package.json").write_text(json.dumps({"scripts": {"test": "jest --coverage"}}))
+            self.assertEqual(common.jest_env(ws), {})
+            (ws / "package.json").write_text(json.dumps({"scripts": {
+                "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"}}))
+            self.assertIn("--experimental-vm-modules", common.jest_env(ws)["NODE_OPTIONS"])
+
+    def test_jest_also_runs_code_files_in_tests_folders(self):
+        tests = [("M", "src/__tests__/client.ts"), ("M", "src/__tests__/__mocks__/fetch.ts"), ("A", "src/x.test.tsx"),
+                 ("M", "src/__tests__/__snapshots__/client.ts.snap")]
+        self.assertEqual(common.targets_for({"lang": "ts"}, tests), ["src/__tests__/client.ts", "src/x.test.tsx"])
+
+
 class PathsTest(unittest.TestCase):
     def test_is_test_path(self):
         for p in ("tests/test_x.py", "pkg/tests/data/case.json", "pkg/test_x.py", "pkg/x_test.py", "Testing/helper.py"):
@@ -160,7 +225,7 @@ class TaskFilesTest(unittest.TestCase):
              "tasks-fresh-fair.json": 41,
              "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21,
              "tasks-rust.json": 29, "tasks-rust-fair.json": 16,
-             "tasks-ts.json": 28, "tasks-ts-fair.json": 19}
+             "tasks-ts.json": 62, "tasks-ts-fair.json": 37}
 
     def test_sizes_and_unique_ids(self):
         for name, n in self.FILES.items():
