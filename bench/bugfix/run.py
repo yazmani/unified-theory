@@ -27,7 +27,10 @@ SUFFIX = ("\n\nThe repository is in the current directory. A virtualenv in `.ven
 SUFFIXES = {"python": SUFFIX,
             "go": "\n\nThe repository is in the current directory. Its Go modules are downloaded and `go test` works "
                   "offline: run single packages, e.g. `go test ./path/to/pkg -run TestName`. Fix the bug in the library "
-                  "code; you may add or update tests. Don't commit."}
+                  "code; you may add or update tests. Don't commit.",
+            "rust": "\n\nThe repository is in the current directory. Its crates are downloaded and the tests are built, "
+                    "so `cargo test` works offline: run single test targets, e.g. `cargo test --test NAME test_name`. "
+                    "Fix the bug in the library code; you may add or update tests. Don't commit."}
 
 
 def wilson(k, n, z=1.96):

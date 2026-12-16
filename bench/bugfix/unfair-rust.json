@@ -1,0 +1,15 @@
+{
+ "minijinja-1072": "beyond the issue: an empty `{% do %}` must fail with \"expected expression\"; it already fails at base and the issue never mentions it",
+ "pulldown-cmark-1183": "beyond the issue: existing heading tests now expect no newline before `</h1>`, and a trailing backslash must give no `<br />`",
+ "comrak-901": "beyond the issue: new source positions for closed alerts, directives and block quotes in lists the issue never mentions",
+ "fd-2224": "exact text: `--threads=1025` must fail with \"must not be greater than 1024\"; neither the cap nor the wording is in the issue",
+ "mdbook-3293": "beyond the issue: duplicate headings must match ignoring case and whitespace, and below the top level",
+ "mdbook-3248": "new name: the tests set `preprocessor.links.warn-on-link-error` and expect a new summary message on stderr",
+ "mdbook-3264": "opposite: the issue leaves the markup open; the tests pin `type=\"checkbox\" aria-hidden=\"true\"` in the exact HTML",
+ "mdbook-3229": "opposite: the issue proposes a `.mdbookignore` file; the tests use `[build] ignore = [...]` in book.toml",
+ "saphyr-154": "beyond the issue: the issue's case already passes at base; the tests need errors for trailing content such as \"[a] trailing\"",
+ "saphyr-132": "opposite: the issue leaves the fix open; the tests pin the emitter output `key: |2-`",
+ "insta-955": "opposite: the issue asks for `allow_duplicates_async!`; the tests call `allow_duplicates! { async { ... } }`",
+ "insta-957": "exact text: the output must contain \"Cannot locate snapshot files in merged doctests\"",
+ "insta-961": "beyond the issue: the previous assertion's info must print too, labelled \"previous assertion:\" and \"current assertion:\""
+}

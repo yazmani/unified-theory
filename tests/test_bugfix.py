@@ -69,6 +69,34 @@ class ParseGoOutcomesTest(unittest.TestCase):
         self.assertEqual(common.go_tail(log), "FAIL\tex.com/m/pkg\t0.1s\n# ex.com/m/other\nother/x.go:3:2: undefined: Foo")
 
 
+class ParseCargoOutcomesTest(unittest.TestCase):
+    def test_tests_are_named_by_crate_and_test_target(self):
+        log = "\n".join([
+            "   Compiling demo v0.1.0 (/x/demo)",
+            "     Running unittests src/lib.rs (target/debug/deps/demo-0a1b)",
+            "running 2 tests",
+            "test parser::tests::empty ... ok",
+            "test parser::tests::slow ... ignored",
+            "     Running tests/api.rs (target/debug/deps/api-2c3d)",
+            "test round_trip ... FAILED",
+            "test parser::tests::empty ... ok",
+            "---- round_trip stdout ----",
+            "test result: FAILED. 1 passed; 1 failed; 0 ignored",
+        ])
+        self.assertEqual(common.parse_cargo_outcomes(log, "crates/demo"), {
+            "crates/demo::src/lib.rs::parser::tests::empty": "PASSED",
+            "crates/demo::src/lib.rs::parser::tests::slow": "SKIPPED",
+            "crates/demo::tests/api.rs::round_trip": "FAILED",
+            "crates/demo::tests/api.rs::parser::tests::empty": "PASSED"})
+        self.assertEqual(common.cargo_tail(log).splitlines()[-1], "test result: FAILED. 1 passed; 1 failed; 0 ignored")
+
+    def test_one_cargo_run_per_crate(self):
+        cmds = common.cargo_commands([".::a", ".::--lib", "crates/x::*"])
+        self.assertEqual([(c, cmd[1:]) for c, cmd in cmds], [
+            (".", ["test", "--manifest-path", "./Cargo.toml", "--no-fail-fast", "--lib", "--test", "a"]),
+            ("crates/x", ["test", "--manifest-path", "crates/x/Cargo.toml", "--no-fail-fast", "--test", "*"])])
+
+
 class PathsTest(unittest.TestCase):
     def test_is_test_path(self):
         for p in ("tests/test_x.py", "pkg/tests/data/case.json", "pkg/test_x.py", "pkg/x_test.py", "Testing/helper.py"):
@@ -87,6 +115,18 @@ class PathsTest(unittest.TestCase):
                  ("M", "a/testdata/in.txt")]
         self.assertEqual(common.targets_for({"lang": "go"}, tests), [".", "./a/b"])
 
+    def test_rust_test_paths(self):
+        for p in ("tests/api.rs", "crates/x/tests/snapshots/a.snap", "src/parser/tests.rs", "src/tests/mod.rs"):
+            self.assertTrue(common.is_test_path(p, "rust"), p)
+        for p in ("src/lib.rs", "src/testing.rs", "benches/b.rs", "build.rs"):
+            self.assertFalse(common.is_test_path(p, "rust"), p)
+
+    def test_rust_targets_are_test_targets_of_their_crates(self):
+        tests = [("M", "tests/a.rs"), ("A", "tests/b/main.rs"), ("D", "tests/gone.rs"), ("M", "tests/snapshots/a.snap"),
+                 ("M", "crates/x/tests/common/mod.rs"), ("M", "crates/x/tests/c.rs"), ("M", "crates/y/src/z/tests.rs")]
+        self.assertEqual(common.targets_for({"lang": "rust"}, tests), [".::a", ".::b", "crates/x::*", "crates/y::--lib"])
+        self.assertEqual(common.targets_for({"lang": "rust"}, [("M", "tests/snapshots/a.snap")]), [".::*"])
+
     def test_targets_for(self):
         tests = [("M", "tests/test_a.py"), ("D", "tests/test_gone.py"), ("A", "tests/data/x.json"), ("M", "tests/conftest.py")]
         self.assertEqual(common.targets_for({}, tests), ["tests/test_a.py"])
@@ -97,7 +137,8 @@ class TaskFilesTest(unittest.TestCase):
     FILES = {"tasks.json": 21, "tasks-hard.json": 11, "tasks-fresh.json": 93, "tasks-fresh-core.json": 81,
              "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 19, "tasks-fresh-rest.json": 61,
              "tasks-fresh-fair.json": 41,
-             "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21}
+             "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21,
+             "tasks-rust.json": 29, "tasks-rust-fair.json": 16}
 
     def test_sizes_and_unique_ids(self):
         for name, n in self.FILES.items():
@@ -144,11 +185,25 @@ class TaskFilesTest(unittest.TestCase):
         for task, reason in unfair.items():
             self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
 
+    def test_the_fair_rust_set_is_the_rust_set_without_its_unfair_tasks(self):
+        unfair = json.loads((BUGFIX / "unfair-rust.json").read_text())
+        rust, fair = ids("tasks-rust.json"), ids("tasks-rust-fair.json")
+        self.assertLess(set(unfair), set(rust))
+        self.assertEqual(fair, [i for i in rust if i not in unfair])   # same order as the Rust set
+        for task, reason in unfair.items():
+            self.assertRegex(reason, r"^(exact text|new name|opposite|beyond the issue): \S", task)
+
     def test_the_go_set_is_go_and_apart_from_the_python_sets(self):
         go = common.load_tasks(path=BUGFIX / "tasks-go.json")
         self.assertTrue(all(common.lang_of(t) == "go" for t in go))
         python = set(ids("tasks.json")) | set(ids("tasks-hard.json")) | set(ids("tasks-fresh.json"))
         self.assertFalse({t["id"] for t in go} & python)
+
+    def test_the_rust_set_is_rust_and_apart_from_the_other_sets(self):
+        rust = common.load_tasks(path=BUGFIX / "tasks-rust.json")
+        self.assertTrue(all(common.lang_of(t) == "rust" for t in rust))
+        others = set(ids("tasks.json")) | set(ids("tasks-hard.json")) | set(ids("tasks-fresh.json")) | set(ids("tasks-go.json"))
+        self.assertFalse({t["id"] for t in rust} & others)
 
     def test_the_hand_picked_sets_do_not_overlap(self):
         main, hard, fresh = set(ids("tasks.json")), set(ids("tasks-hard.json")), set(ids("tasks-fresh.json"))
@@ -204,6 +259,27 @@ class ResetGoTestsTest(unittest.TestCase):
             self.assertEqual((ws / "pkg/a_test.go").read_text(), "package pkg // base\n")
             self.assertFalse((ws / "pkg/new_test.go").exists())
             self.assertEqual((ws / "pkg/h_test.go").read_text(), "package pkg // hidden, as overlaid\n")
+
+
+class ResetRustTestsTest(unittest.TestCase):
+    def test_files_under_tests_go_back_to_the_base_and_added_ones_go(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            for name, text in (("src/lib.rs", "// lib\n"), ("tests/common/mod.rs", "// base\n"), ("tests/h.rs", "// hidden\n")):
+                (ws / name).parent.mkdir(parents=True, exist_ok=True)
+                (ws / name).write_text(text)
+            subprocess.run(["git", "init", "-q"], cwd=ws, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=ws, check=True)
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t", "commit", "-qm", "base"], cwd=ws, check=True)
+            base = common.git(ws, "rev-parse", "HEAD").strip()
+            (ws / "tests/common/mod.rs").write_text("// edited by the agent\n")
+            (ws / "tests/mine.rs").write_text("// added by the agent\n")
+            (ws / "src/lib.rs").write_text("// the fix\n")
+            meta = {"targets": [".::h"], "hidden_tests": [["M", "tests/h.rs"]]}
+            grade.reset_rust_tests(ws, base, meta)
+            self.assertEqual((ws / "tests/common/mod.rs").read_text(), "// base\n")
+            self.assertFalse((ws / "tests/mine.rs").exists())
+            self.assertEqual((ws / "src/lib.rs").read_text(), "// the fix\n")
 
 
 class SavePatchTest(unittest.TestCase):

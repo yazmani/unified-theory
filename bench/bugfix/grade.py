@@ -32,6 +32,22 @@ def reset_go_tests(ws: Path, base: str, meta: dict) -> None:
                 f.unlink()
 
 
+def reset_rust_tests(ws: Path, base: str, meta: dict) -> None:
+    """The hidden integration tests can share modules and data with the crate's other files under tests/, and a
+    file there that does not compile stops the run: put those back as they were and drop the ones the agent added."""
+    hidden = {p for _, p in meta["hidden_tests"]}
+    for crate in sorted({t.split("::")[0] for t in meta["targets"] if not t.endswith("::--lib")}):
+        d = "tests" if crate == "." else f"{crate}/tests"
+        tracked = [p for p in git(ws, "ls-tree", "-r", "--name-only", base, "--", f"{d}/").splitlines() if p not in hidden]
+        if tracked:
+            git(ws, "checkout", base, "--", *tracked, check=False)
+        known = hidden | set(tracked)
+        for f in sorted((ws / d).rglob("*"), reverse=True):
+            rel = str(f.relative_to(ws))
+            if f.is_file() and rel not in known:
+                f.unlink()
+
+
 def grade(ws: Path, tdir: Path) -> dict:
     meta = json.loads((tdir / "meta.json").read_text())
     root = git(ws, "rev-list", "--max-parents=0", "HEAD", check=False).strip().splitlines()
@@ -39,8 +55,11 @@ def grade(ws: Path, tdir: Path) -> dict:
     commits = int(git(ws, "rev-list", "--count", "HEAD", check=False).strip() or 1) - 1
     if lang_of(meta) == "go" and root:
         reset_go_tests(ws, root[0], meta)
+    if lang_of(meta) == "rust" and root:
+        reset_rust_tests(ws, root[0], meta)
     overlay(ws, tdir / "hidden", meta["hidden_tests"])
-    out, tail = test_outcomes(ws, meta["targets"], lang_of(meta), sandbox=bool(os.environ.get("BENCH_SANDBOX")))
+    out, tail = test_outcomes(ws, meta["targets"], lang_of(meta), sandbox=bool(os.environ.get("BENCH_SANDBOX")),
+                              cargo_home=tdir / "cargo-home")
     f2p_ok = [t for t in meta["fail_to_pass"] if out.get(t) == "PASSED"]
     p2p_bad = [t for t in meta["pass_to_pass"] if out.get(t) != "PASSED"]
     return {"id": meta["id"], "resolved": len(f2p_ok) == len(meta["fail_to_pass"]) and not p2p_bad,

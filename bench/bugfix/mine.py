@@ -2,7 +2,8 @@
 """Mine fresh bug-fix tasks from recently merged GitHub pull requests (a small SWE-rebench-style pipeline).
 
 A candidate is a merged PR into the default branch that closes at least one issue, changes at least one test module
-and 1-4 non-test Python (or, with --lang go, Go) files (at most --max-lines changed lines outside tests), and was merged on or after --since.
+and 1-4 non-test Python (or, with --lang go or rust, Go or Rust) files (at most --max-lines changed lines outside
+tests), and was merged on or after --since.
 The prompt is the text of the closed issue(s), as in SWE-bench: the agent sees the report, never the PR.
 
   python3 -I bench/bugfix/mine.py --since 2026-11-01 --out bench/bugfix/tasks-fresh.json [--repos FILE] [--per-repo 4]
@@ -44,7 +45,18 @@ golang-jwt/jwt samber/lo yuin/goldmark itchyny/gojq mikefarah/yq google/cel-go g
 gorilla/websocket gorilla/mux go-resty/resty go-git/go-git knadh/koanf go-viper/mapstructure invopop/jsonschema
 santhosh-tekuri/jsonschema
 """.split()
-EXT = {"python": ".py", "go": ".go"}
+# Pure-Rust crates and tools (no C libraries to build) whose tests run with plain `cargo test` (--lang rust).
+REPOS_RUST = """
+serde-rs/json toml-rs/toml rust-lang/regex BurntSushi/jiff chronotope/chrono time-rs/time uuid-rs/uuid servo/rust-url
+hyperium/http rust-itertools/itertools indexmap-rs/indexmap tokio-rs/bytes mitsuhiko/minijinja mitsuhiko/insta
+Keats/tera pest-parser/pest rust-bakery/nom winnow-rs/winnow zesterer/chumsky ron-rs/ron dtolnay/semver
+dtolnay/anyhow dtolnay/thiserror tafia/quick-xml pulldown-cmark/pulldown-cmark kivikakk/comrak console-rs/indicatif
+console-rs/console clap-rs/clap BurntSushi/ripgrep sharkdp/fd casey/just XAMPPRocky/tokei ajeetdsouza/zoxide
+eza-community/eza rust-lang/mdBook ratatui/ratatui crossterm-rs/crossterm nushell/reedline petgraph/petgraph
+rust-random/rand rayon-rs/rayon crossbeam-rs/crossbeam fancy-regex/fancy-regex 01mf02/jaq tokio-rs/tracing
+tokio-rs/axum rust-cli/config-rs Ethiraric/yaml-rust2 saphyr-rs/saphyr bincode-org/bincode
+""".split()
+EXT = {"python": ".py", "go": ".go", "rust": ".rs"}
 
 # Per-repository settings the default build can't guess: a version tag for projects that read it from git, test
 # modules for suites whose cases are data files (the changed "tests" are inputs, not test modules), and test extras.
@@ -163,7 +175,8 @@ def main():
     ap.add_argument("--exclude", nargs="*", default=["bench/bugfix/tasks.json", "bench/bugfix/tasks-hard.json"],
                     help="task lists whose PRs are skipped")
     a = ap.parse_args()
-    repos = Path(a.repos).read_text().split() if a.repos else list(dict.fromkeys(REPOS_GO if a.lang == "go" else REPOS))
+    builtin = {"go": REPOS_GO, "rust": REPOS_RUST}.get(a.lang, REPOS)
+    repos = Path(a.repos).read_text().split() if a.repos else list(dict.fromkeys(builtin))
     seen = {(t["repo"], t["pr"]) for f in a.exclude if Path(f).exists() for t in json.loads(Path(f).read_text())}
     out = []
     for repo in repos:

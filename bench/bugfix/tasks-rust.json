@@ -1,0 +1,382 @@
+[
+ {
+  "id": "regex-1415",
+  "repo": "rust-lang/regex",
+  "pr": 1415,
+  "merged": "2026-11-18",
+  "fix": "b9c140df6c0c751ab02dc2f0d5ea28758981b75e",
+  "prompt": "Panic in `meta::Regex::search_slots` when passing more than `2 * captures_len()` slots.\n\n#### What version of regex are you using?\n\n```toml\n[dependencies]\nregex-automata = \"0.4.18\"\nregex-syntax = \"0.8.11\"\n```\n\n#### Describe the bug at a high level.\n\nA panic occurs in the meta engine when using `search_slots` to avoid materializing a `Captures` when passing too many slots. The below quote comes from Claude Opus 5.5's diagnosis. I have validated the reproducer in the Rust playground.\n\n> The docs for `search_slots` say: \"It is legal to pass _any_ number of slots to this routine.\" Passing more slots than `2 * captures_len()` panics with an index out of bounds at `src/nfa/thompson/pikevm.rs:2149` once the haystack is long enough that the meta engine uses its PikeVM. Short haystacks, which take the bounded backtracker, do not panic.\n\n#### What are the steps to reproduce the behavior?\n\n```rust\nextern crate regex_automata; // 0.4.18\nextern crate regex_syntax; // 0.8.11\n\nuse regex_automata::{meta::Regex, Input};\n\nfn main() {\n    let re = Regex::new(r\"\\A(.*?)z\").unwrap(); // 2 groups = 4 slots\n    let hay = format!(\"{}z\", \"y\".repeat(400_000));\n    let mut slots = [None; 32]; // more slots than needed: documented as legal\n    let pid = re.search_slots(&Input::new(&hay), &mut slots); // panics\n    println!(\"{pid:?}\");\n}\n```\n\n#### What is the actual behavior?\n\n```\n   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s\n     Running `target/debug/playground`\n\nthread 'main' (13) panicked at /playground/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.18/src/nfa/thompson/pikevm.rs:2149:24:\nrange end index 84 out of range for slice of length 68\n```\n\n#### What is the expected behavior?\n\nUnused slots beyond `2 * captures_len()` are ignored and unwritten, with no panic.",
+  "issues": [
+   1413
+  ],
+  "lang": "rust",
+  "src_lines": 5
+ },
+ {
+  "id": "jiff-798",
+  "repo": "BurntSushi/jiff",
+  "pr": 798,
+  "merged": "2026-12-14",
+  "fix": "56f3d99ea9fdbf24a7c2fe438d5f17e17fed3f00",
+  "prompt": "`Time::wrapping_add` and `wrapping_sub` fail to round-trip large spans\n\nThe documentation for `Time::wrapping_add` guarantees that adding and subtracting the same span recovers the original time.\n\nhttps://github.com/BurntSushi/jiff/blob/eaac039b8afb99d2a774661e63bc4ffac53f27a4/crates/jiff/src/civil/time.rs#L607-L620\n\nHowever, this property does not hold for some large spans.\n\n### Reproduction\n\n```rust\nuse jiff::{civil::time, Span};\n\nfn main() {\n    let start = time(0, 0, 0, 1);\n    let span = Span::new().nanoseconds(i64::MAX);\n    assert_eq!(start.wrapping_add(span).wrapping_sub(span), start);\n}\n```\n\nThe assertion fails: the expected time is `00:00:00.000000001`, but the actual result is `00:25:26.290448385`. Both `SignedDuration` and `std::time::Duration` round-trip the same duration correctly.\n\n### Cause\n\nThe `Span` path uses wrapping `i64` arithmetic before reducing the result modulo one day, whereas the duration paths use 128-bit arithmetic. Since 2⁶⁴ nanoseconds is not a multiple of one day, integer wrapping changes the result.\n\nhttps://github.com/BurntSushi/jiff/blob/eaac039b8afb99d2a774661e63bc4ffac53f27a4/crates/jiff/src/civil/time.rs#L707-L749\n\n---\n\nHowever, I noticed that the existing tests `wrapping_add_span_max` and `wrapping_add_span_min` appear to expect the current 64-bit wrapping behavior. \nIs this intentional?",
+  "issues": [
+   797
+  ],
+  "lang": "rust",
+  "src_lines": 38
+ },
+ {
+  "id": "bytes-872",
+  "repo": "tokio-rs/bytes",
+  "pr": 872,
+  "merged": "2026-11-17",
+  "fix": "847ea1b51a48da779fd4ce3d79583764243e5fc4",
+  "prompt": "Buf::chunks_vectored() is wrong if chunk() isn't the whole buf\n\nThe design of `Buf::chunks_vectored()` does not account for an implementation that returns a partial slice in `chunk()` and doesn't override `chunks_vectored()` to be the full thing. It's assumed that if you have a composite buf, such as `Chain`, that you can just fill the `IoSlice`s with both. \r\n\r\nFirst reported in https://github.com/hyperium/hyper/issues/3650\r\n\r\n## Example\r\n\r\n```rust\r\nuse bytes::Buf;\r\nuse std::io::IoSlice;\r\n\r\nstruct Trickle<'a>(&'a [u8]);\r\n\r\nimpl<'a> Buf for Trickle<'a> {\r\n    fn remaining(&self) -> usize {\r\n        self.0.len()\r\n    }\r\n    \r\n    fn advance(&mut self, n: usize) {\r\n        self.0 = &self.0[n..];\r\n    }\r\n    \r\n    fn chunk(&self) -> &[u8] {\r\n        &self.0[0..1]\r\n    }\r\n}\r\n\r\nlet ab = Trickle(b\"hello\").chain(&b\"world\"[..]);    \r\n    \r\nlet mut io = [IoSlice::new(&[]); 16];\r\nlet n = ab.chunks_vectored(&mut io);\r\n    \r\nprintln!(\"{:?}\", &io[..n]);\r\n// [[104], [119, 111, 114, 108, 100]]\r\n// eg [[h], [world]]\r\n```\r\n\r\nInterestingly, the documentation for `chunks_vectored` even declares a guarantee that likely cannot be upheld:\r\n\r\n> If chunk_vectored does not fill every entry in `dst`, then `dst` is guaranteed to contain all remaining slices in `self`.\r\n\r\n## Solutions\r\n\r\nWith the way the function signature is designed, I don't see a cheap way to check after a call if it really represents all of the `buf`.\r\n\r\nAn expensive solution would be to provide a helper function that compares `remaining()` with what was placed in the `&mut [IoSlice]`, and only if true, pass the rest of the slices to the next buffer in the list.\r\n\r\nAnother option I can think of is to design a whole new function, `chunks_vectored_done_right()`, with arguments/return types that prevent making that mistake, deprecating the existing method, and probably changing the default to use the expensive solution anyways.",
+  "issues": [
+   701
+  ],
+  "lang": "rust",
+  "src_lines": 11
+ },
+ {
+  "id": "minijinja-1072",
+  "repo": "mitsuhiko/minijinja",
+  "pr": 1072,
+  "merged": "2026-12-12",
+  "fix": "158fe0854c79469d9aa1d5e60f52aea5fa7deb36",
+  "prompt": "`{% do %}` rejects non-call expressions\n\nCOMPATIBILITY.md says `do` has feature parity with Jinja2, but MiniJinja only accepts a call:\n\n```jinja\n{% do log(\"empty\") if items == [] %}\n```\n\nfails with `expected call expression in call block, got conditional expression`. Jinja2 accepts any expression here (it uses `parse_tuple`), so `{% do a(), b() %}` works there too.\n\nThis shows up in dbt packages (e.g. dbt_external_tables).",
+  "issues": [
+   1070
+  ],
+  "lang": "rust",
+  "src_lines": 74
+ },
+ {
+  "id": "minijinja-1036",
+  "repo": "mitsuhiko/minijinja",
+  "pr": 1036,
+  "merged": "2026-11-27",
+  "fix": "1763e1a0d2a0d9c484d9b24e33274dd7fc780171",
+  "prompt": "striptags leaks comment text when a comment follows an unterminated entity\n\nWhen an entity without a trailing `;` is directly followed by `<`, the `striptags` filter in minijinja-contrib switches straight into the plain \"in tag\" state instead of the \"tag start\" state. That skips the `ok\"|striptags }}\n```\n\nActual: `AT&T b -->ok`\nExpected: `AT&Tok` (same as without the entity, e.g. `\"ATok\"` gives `ATok`)\n\nWith a space before `<!--` it already works, because the whitespace ends the entity and `<` is then handled from the text state.\n\nSuggested fix: when an entity is ended by `<`, move to the tag-start state rather than the tag state. Happy to send a PR.",
+  "issues": [
+   1035
+  ],
+  "lang": "rust",
+  "src_lines": 3
+ },
+ {
+  "id": "tera-1054",
+  "repo": "Keats/tera",
+  "pr": 1054,
+  "merged": "2026-10-27",
+  "fix": "9be0703427da7f40639d710aa63a21d486ea9039",
+  "prompt": "`| safe` silently ignore undefined variables\n\n```rs\nlet mut tera = Tera::default();\ntera.add_raw_template(\"a\", \"{{ missing }}\").unwrap();\ntera.add_raw_template(\"b\", \"{{ missing | safe }}\").unwrap();\n\nlet res = tera.render(\"a\", &Context::new()).unwrap();  // fails, \"expected `string` but got `undefined`\"\nlet res = tera.render(\"b\", &Context::new()).unwarp();  // does not fail, empty string\n```\n\nI got bitten by this during the migration to tera 2 where I called my component called `<foo bar=\"baz\"/>` instead of `<foo bar={baz}/>` (with `baz` being a map) and I did not get any error when using `bar.a | safe`, only an empty string.\n\nIf you agree it is indeed unexpected, I can try to make a fix PR.\nOtherwise, maybe add a comment in the doc of the `safe` filter.\n\nBest,",
+  "issues": [
+   1050
+  ],
+  "lang": "rust",
+  "src_lines": 2
+ },
+ {
+  "id": "pulldown-cmark-1194",
+  "repo": "pulldown-cmark/pulldown-cmark",
+  "pr": 1194,
+  "merged": "2026-11-26",
+  "fix": "8c29cfd259168a82af5fe741319079ed07b103de",
+  "prompt": "pulldown-cmark is more permissive about whitespace in delimiter-rows of GitHub Flavored Markdown Tables\n\n### LLM Contributions\n\nI did not use an LLM\n\n### Bug description\n\nUsing pulldown-cmark f7c6deaa2c75c3ecf04ce04711dd5882d3e29617\n\nrun `cargo run -- -e -T`:\n\n```\n|a|b|\n|- -|-|\n```\n\n```\n0..14: Start(Table([None, None]))\n0..6: Start(TableHead)\n1..2: Start(TableCell)\n1..2: Text(Borrowed(\"a\"))\n1..2: End(TableCell)\n3..4: Start(TableCell)\n3..4: Text(Borrowed(\"b\"))\n3..4: End(TableCell)\n0..6: End(TableHead)\n0..14: End(Table)\nEOF\n```\n\n[pandoc doesn't treat this as a table](https://pandoc.org/try/?params=%7B%22text%22%3A%22%7Ca%7Cb%7C%5Cn%7C-+-%7C-%7C%22%2C%22to%22%3A%22html5%22%2C%22from%22%3A%22commonmark_x%22%2C%22standalone%22%3Afalse%2C%22embed-resources%22%3Afalse%2C%22table-of-contents%22%3Afalse%2C%22number-sections%22%3Afalse%2C%22citeproc%22%3Afalse%2C%22html-math-method%22%3A%22plain%22%2C%22wrap%22%3A%22auto%22%2C%22highlight-style%22%3Anull%2C%22files%22%3A%7B%7D%2C%22template%22%3Anull%7D), and GitHub does not render this when written inline.\n\n|a|b|\n|- -|-|\n\n-----\n\nWithout the space [pandoc](https://pandoc.org/try/?params=%7B%22text%22%3A%22%7Ca%7Cb%7C%5Cn%7C--%7C-%7C%5Cn%22%2C%22to%22%3A%22html5%22%2C%22from%22%3A%22markdown_github%22%2C%22standalone%22%3Afalse%2C%22embed-resources%22%3Afalse%2C%22table-of-contents%22%3Afalse%2C%22number-sections%22%3Afalse%2C%22citeproc%22%3Afalse%2C%22html-math-method%22%3A%22plain%22%2C%22wrap%22%3A%22auto%22%2C%22highlight-style%22%3Anull%2C%22files%22%3A%7B%7D%2C%22template%22%3Anull%7D), GitHub and pulldown-cmark are all in agreement.\n\n```\n|a|b|\n|--|-|\n```\n\n```\n0..13: Start(Table([None, None]))\n0..6: Start(TableHead)\n1..2: Start(TableCell)\n1..2: Text(Borrowed(\"a\"))\n1..2: End(TableCell)\n3..4: Start(TableCell)\n3..4: Text(Borrowed(\"b\"))\n3..4: End(TableCell)\n0..6: End(TableHead)\n0..13: End(Table)\nEOF\n```\n\nGitHub renders the above markdown as a table when written inline.\n\n|a|b|\n|--|-|\n\n---------\n\nOther test cases that pulldown-cmark treats as tables, but GitHub and pandoc do not. Left inline to show that GitHub doesn't render them\n\n|1|1|\n|:- -|-|\n\n|2|2|\n|:-|- -|\n\n|3|3|\n|: -|--|\n\n|4|4|\n|: - :|--|\n\n|5|5|\n|: -:|--|\n\n|6|6|\n|:- :|--|\n\n|7|7|\n|:-:|- -|\n\n|8|8|\n|: - :|--|",
+  "issues": [
+   1191
+  ],
+  "lang": "rust",
+  "src_lines": 48
+ },
+ {
+  "id": "pulldown-cmark-1183",
+  "repo": "pulldown-cmark/pulldown-cmark",
+  "pr": 1183,
+  "merged": "2026-10-23",
+  "fix": "862d8eb83c5fa7f37003cd42112924767e449c4f",
+  "prompt": "Abort on input `��  2 :<   {}  -`\n\nFound by a fuzzer.\n\nInput:\n\n```\n��  2\n:<\n  {}\n -\n```\n\nMore details in https://oss-fuzz.com/testcase-detail/6481584451813376.",
+  "issues": [
+   1110
+  ],
+  "lang": "rust",
+  "src_lines": 33
+ },
+ {
+  "id": "comrak-901",
+  "repo": "kivikakk/comrak",
+  "pr": 901,
+  "merged": "2026-11-04",
+  "fix": "5dbbd3c5edbf5191d79a13ad2e84152d0f80991d",
+  "prompt": "Unclosed fenced code block in a list item: wrong sourcepos end when its last line is blank\n\nAn unclosed fenced code block inside a list item gets a wrong `sourcepos.end` when its last line is blank. The literal is correct.\n\nChecked on 0.59.0 and on `main` (be06cb5, 2026-11-03) with default options. `sourcepos_chars` gives the same result.\n\n**Input 1** — text after the blank line:\n\n````markdown\n- ```\n  code\n\ntext\n````\n\n| node | got | the same input without the blank line |\n|---|---|---|\n| list | **1:1-1:3** | 1:1-2:6 |\n| item | **1:1-1:3** | 1:1-2:6 |\n| code_block (`\"code\\n\\n\"`, not closed) | **1:3-1:3** | 1:3-2:6 |\n| paragraph | 4:1-4:4 | 3:1-3:4 |\n\n1:3-1:3 is not even the fence line: an empty unclosed block (`* ```\\nparagraph\\n` in `fenced_codeblock_unclosed_sourcepos`) ends at 1:5.\n\n**Input 2** — an unindented fence after the blank line. This is a common way LLM answers close code inside a list item:\n\n````markdown\n1. Install:\n   ```sh\n   pip install x\n\n```\n\nNext.\n````\n\n| node | got | the same input without the blank line |\n|---|---|---|\n| list | **1:1-2:4** (ends before the code text) | 1:1-3:16 |\n| item | **1:1-4:0** | 1:1-3:16 |\n| code_block (`\"pip install x\\n\\n\"`, not closed) | **2:4-4:0** | 2:4-3:16 |\n\nThe end is fine when the blank line contains spaces (`- ```\\n  code\\n  \\ntext\\n` gives 1:3-3:2), and inside a block quote (`> - ```\\n>   code\\n>\\n> text\\n` gives 1:5-3:1).\n\n**Why it matters to us:** we use the end of a code block to write right after it. For example, we append the missing closing fence of an unclosed block when exporting a message to Markdown. With 1:3 the fence lands inside the opening fence line; with 4:0 it lands at the start of the next line.\n\n**Where it seems to come from** (`src/parser/mod.rs` on be06cb5):\n\n- `finalize_borrowed`, line 2456: an unclosed fenced block takes the generic `ast.sourcepos.end = (self.line_number - 1, self.last_line_length)`. Its last line is empty, so the column is 0.\n- `fix_zero_end_columns`, line 857, runs when the list is finalized. It finds nothing for `deepest_last_end` in a code block and falls back to the node's start.\n\n#863 fixed the same thing for indented code blocks (keep the end of the last non-blank line). `HtmlBlock` computes its end from its content. An unclosed fenced block could do the same:\n\n```diff\n@@ -2526,6 +2526,17 @@ where\n                     }\n \n                     strings::remove_from_start(content, pos);\n+\n+                    if !ncb.closed {\n+                        let trimmed = strings::remove_trailing_blank_lines_slice(content);\n+                        if !trimmed.is_empty() {\n+                            let (num_lines, last_line_len) = strings::count_newlines(trimmed);\n+                            let end_line = ast.sourcepos.start.line + 1 + num_lines;\n+                            let end_col = lines.offsets.get(num_lines + 1).copied().unwrap_or(0)\n+                                + last_line_len;\n+                            ast.sourcepos.end = (end_line, end_col).into();\n+                        }\n+                    }\n                 }\n                 ncb.literal = self.take_content(content);\n```\n\nWith this change, `cargo test` passes (757 tests and 204 doctests, including the test below). It fixes input 1 completely. In input 2 the code block and the list are right, but the item still ends at 4:0. I left the item alone, because I'm not sure how items should end on a trailing blank line.\n\nA test for `src/tests/code.rs` (fails on `main`, passes with the change):\n\n```rust\n#[test]\nfn fenced_codeblock_unclosed_blank_last_line_in_list_item_sourcepos() {\n    assert_ast_match!(\n        [],\n        \"- ```\\n  code\\n\\ntext\\n\",\n        (document (1:1-4:4) [\n            (list (1:1-2:6) [\n                (item (1:1-2:6) [\n                    (code_block (1:3-2:6) \"code\\n\\n\")\n                ])\n            ])\n            (paragraph (4:1-4:4) [\n                (text (4:1-4:4) \"text\")\n            ])\n        ])\n    );\n}\n```\n\nOn our side we work around it for now: for `fenced && !closed` we take the end from the literal (fence line + `literal.lines().count()`).\n\nRelated: #570 (fixed in #661) and #863.",
+  "issues": [
+   898
+  ],
+  "lang": "rust",
+  "src_lines": 77
+ },
+ {
+  "id": "comrak-895",
+  "repo": "kivikakk/comrak",
+  "pr": 895,
+  "merged": "2026-11-02",
+  "fix": "60d719ac1a3d2479b778eaa2e795b3e3dcf12185",
+  "prompt": "Inline footnotes (`^[...]`): wrong sourcepos inside the note, and after a multi-line note\n\nHi, and thank you for comrak!\n\nWhile building an app that maps rendered text back to source positions (comments anchored to the rendered text), we found that sourcepos is wrong around inline footnotes (`extension.inline_footnotes`). Reproduced on 0.59.0 and on `main` (203f740).\n\n### Reproduction\n\n```rust\nuse comrak::nodes::Node;\nuse comrak::{parse_document, Arena, Options};\n\nfn dump(node: Node<'_>, depth: usize) {\n    let data = node.data();\n    let p = data.sourcepos;\n    println!(\"{}{:?} ({}:{}-{}:{})\", \"  \".repeat(depth), data.value,\n             p.start.line, p.start.column, p.end.line, p.end.column);\n    drop(data);\n    for child in node.children() {\n        dump(child, depth + 1);\n    }\n}\n\nfn main() {\n    let mut options = Options::default();\n    options.extension.footnotes = true;\n    options.extension.inline_footnotes = true;\n    for input in [\"a^[b *c* d] e\", \"a^[b\\nc] d\"] {\n        let arena = Arena::new();\n        dump(parse_document(&arena, input, &options), 0);\n    }\n}\n```\n\n### 1. Nodes inside the note are positioned relative to the note, not to the document\n\n`a^[b *c* d] e` gives:\n\n```\nFootnoteDefinition (1:1-1:0)\n  Paragraph (1:1-1:0)\n    Text(\"b \") (1:1-1:2)\n    Emph (1:3-1:5)\n      Text(\"c\") (1:4-1:4)\n    Text(\" d\") (1:6-1:7)\n```\n\nExpected: `Text(\"b \")` at `1:4-1:5`, `Emph` at `1:6-1:8`, `Text(\"c\")` at `1:7-1:7`, `Text(\" d\")` at `1:9-1:10` — the content starts after `^[` at column 4.\n\nWith `parse.sourcepos_chars = true` it gets worse: the note-relative byte columns are converted to characters against **line 1 of the document**, so a multibyte character before the note shifts them. For `ä^[b *c* d] e` the result is `Text(\"b \") (1:1-1:1)`, `Emph (1:2-1:4)`, `Text(\" d\") (1:5-1:6)`.\n\n### 2. A note spanning a line break shifts everything after it in the paragraph\n\n`a^[b\\nc] d` gives:\n\n```\nParagraph (1:1-2:4)\n  Text(\"a\") (1:1-1:1)\n  FootnoteReference (1:2-1:7)\n  Text(\" d\") (1:8-1:9)\nFootnoteDefinition (1:1-1:0)\n  Paragraph (1:1-1:0)\n    Text(\"b\") (1:1-1:1)\n    SoftBreak (1:2-1:2)\n    Text(\"c\") (2:3-2:3)\n```\n\nExpected: `FootnoteReference` at `1:2-2:2` and `Text(\" d\")` at `2:3-2:4` (line 2 is `c] d`); inside the note, `Text(\"c\")` at `2:1-2:1`. With `sourcepos_chars = true` the trailing text becomes `Text(\" d\") (1:5-1:5)`.\n\n### Likely cause\n\nIn `Subject::handle_inline_footnote` (`src/parser/inlines.rs`) the note content is parsed by a fresh `Subject` that starts at line 1 with its own `line_offsets`, so its positions are relative to the content. The newlines inside the content are skipped by `self.scanner.pos = endpos + 1` without `adjust_node_newlines`, so `self.line` and `column_offset` of the outer subject are not advanced — unlike, for example, `handle_dollars`.\n\nThanks for taking a look!",
+  "issues": [
+   894
+  ],
+  "lang": "rust",
+  "src_lines": 59
+ },
+ {
+  "id": "console-302",
+  "repo": "console-rs/console",
+  "pr": 302,
+  "merged": "2026-10-17",
+  "fix": "219c8418c03edf5bc387acb8a18e51299370fa4d",
+  "prompt": "Non-ASCII initial text causes read_line_initial_text to lose typed input\n\n## Description\n`Term::read_line_initial_text` drops typed input when the initial text contains non-ASCII characters. The read-only prefix should be excluded from the result, but the input typed after it should be preserved.\n\n## Reproduction\nRun this program in a terminal, type `abc`, then press Enter:\n\n```rust\nuse console::Term;\n\nfn main() -> std::io::Result<()> {\n    let input = Term::stdout().read_line_initial_text(\"λ\")?;\n    println!(\"{input:?}\");\n    Ok(())\n}\n```\n\nExpected: `\"abc\"`. Actual: `\"bc\"`.\n\nUsing `\"🦀\"` or `\"日本語\"` as the prefix returns `\"\"` for the same input; the ASCII prefix `\"> \"` correctly returns `\"abc\"`. I reproduced these cases through a pseudo-terminal against main at `4329b774d2e7117df706193636b4734b147e6554` (console 0.16.6), on macOS with Rust 1.99.0.\n\n## Cause\nIn `read_line_initial_text`, `prefix_len` uses `initial.len()` (UTF-8 bytes), while the input buffer is a `Vec<char>`. Both the Backspace boundary and the final `skip(prefix_len)` compare that byte count against character counts. Counting the prefix in characters should preserve the existing read-only prefix semantics introduced in #190 while avoiding this input loss.",
+  "issues": [
+   301
+  ],
+  "lang": "rust",
+  "src_lines": 3
+ },
+ {
+  "id": "ripgrep-3623",
+  "repo": "BurntSushi/ripgrep",
+  "pr": 3623,
+  "merged": "2026-11-21",
+  "fix": "3860ead1e5b8ea614ef417b28f8e0ab869ab91f4",
+  "prompt": "Unexpected --json output with --multiline\n\n#### What version of ripgrep are you using?\r\n\r\n```\r\nrg --version\r\nripgrep 13.0.0\r\n-SIMD -AVX (compiled)\r\n+SIMD +AVX (runtime)\r\n```\r\n\r\n#### What operating system are you using ripgrep on?\r\n\r\nmacOS\r\n\r\n#### Describe your bug.\r\n\r\nWhen doing a search with a certain regex and the `--json` and `--multiline` flags, I get a single `match` object with multiple lines, but in rg 12 I got one for each line.\r\n\r\n#### What are the steps to reproduce the behavior?\r\n\r\nHave this file\r\n\r\n```\r\n.a1\r\n.a2\r\n```\r\n\r\nDo this search\r\n\r\n```\r\n$ rg '\\Wa' --json --multiline\r\n{\"type\":\"begin\",\"data\":{\"path\":{\"text\":\"main.txt\"}}}\r\n{\"type\":\"match\",\"data\":{\"path\":{\"text\":\"main.txt\"},\"lines\":{\"text\":\".a1\\n.a2\"},\"line_number\":1,\"absolute_offset\":0,\"submatches\":[{\"match\":{\"text\":\".a\"},\"start\":0,\"end\":2},{\"match\":{\"text\":\".a\"},\"start\":4,\"end\":6}]}}\r\n{\"type\":\"end\",\"data\":{\"path\":{\"text\":\"main.txt\"},\"binary_offset\":null,\"stats\":{\"elapsed\":{\"secs\":0,\"nanos\":259022,\"human\":\"0.000259s\"},\"searches\":1,\"searches_with_match\":1,\"bytes_searched\":7,\"bytes_printed\":269,\"matched_lines\":2,\"matches\":2}}}\r\n{\"data\":{\"elapsed_total\":{\"human\":\"0.005201s\",\"nanos\":5200971,\"secs\":0},\"stats\":{\"bytes_printed\":269,\"bytes_searched\":7,\"elapsed\":{\"human\":\"0.000259s\",\"nanos\":259022,\"secs\":0},\"matched_lines\":2,\"matches\":2,\"searches\":1,\"searches_with_match\":1}},\"type\":\"summary\"}\r\n```\r\n\r\nI get a single match with two submatches, and a newline between them. The parsing code in VS Code doesn't handle this - it does handle newlines in a match if it is a multiline match, but not for individual matches with a newline in the middle.\r\n\r\nIf this is intended, I don't think it's necessarily an issue, but it's not expected. For slightly different queries, I get multiple matches.\r\n\r\n```\r\n$ rg '\\.a' --json --multiline\r\n{\"type\":\"begin\",\"data\":{\"path\":{\"text\":\"main.txt\"}}}\r\n{\"type\":\"match\",\"data\":{\"path\":{\"text\":\"main.txt\"},\"lines\":{\"text\":\".a1\\n\"},\"line_number\":1,\"absolute_offset\":0,\"submatches\":[{\"match\":{\"text\":\".a\"},\"start\":0,\"end\":2}]}}\r\n{\"type\":\"match\",\"data\":{\"path\":{\"text\":\"main.txt\"},\"lines\":{\"text\":\".a2\"},\"line_number\":2,\"absolute_offset\":4,\"submatches\":[{\"match\":{\"text\":\".a\"},\"start\":0,\"end\":2}]}}\r\n{\"type\":\"end\",\"data\":{\"path\":{\"text\":\"main.txt\"},\"binary_offset\":null,\"stats\":{\"elapsed\":{\"secs\":0,\"nanos\":69208,\"human\":\"0.000069s\"},\"searches\":1,\"searches_with_match\":1,\"bytes_searched\":7,\"bytes_printed\":393,\"matched_lines\":2,\"matches\":2}}}\r\n{\"data\":{\"elapsed_total\":{\"human\":\"0.009014s\",\"nanos\":9013863,\"secs\":0},\"stats\":{\"bytes_printed\":393,\"bytes_searched\":7,\"elapsed\":{\"human\":\"0.000069s\",\"nanos\":69208,\"secs\":0},\"matched_lines\":2,\"matches\":2,\"searches\":1,\"searches_with_match\":1}},\"type\":\"summary\"}\r\n```\r\n\r\nAnd in 12, I get two matches\r\n\r\n```\r\n$ ./target/debug/rg --version                                                                                                                                                                                                                                    \r\nripgrep 12.0.0 (rev b9cd95faf1)\r\n-SIMD -AVX (compiled)\r\n+SIMD +AVX (runtime)\r\n$ ./target/debug/rg '\\Wa' --json --multiline /tmp/searchtest                                                                                                                                                                                                      \r\n{\"type\":\"begin\",\"data\":{\"path\":{\"text\":\"/tmp/searchtest/main.txt\"}}}\r\n{\"type\":\"match\",\"data\":{\"path\":{\"text\":\"/tmp/searchtest/main.txt\"},\"lines\":{\"text\":\".a1\\n\"},\"line_number\":1,\"absolute_offset\":0,\"submatches\":[{\"match\":{\"text\":\".a\"},\"start\":0,\"end\":2}]}}\r\n{\"type\":\"match\",\"data\":{\"path\":{\"text\":\"/tmp/searchtest/main.txt\"},\"lines\":{\"text\":\".a2\"},\"line_number\":2,\"absolute_offset\":4,\"submatches\":[{\"match\":{\"text\":\".a\"},\"start\":0,\"end\":2}]}}\r\n{\"type\":\"end\",\"data\":{\"path\":{\"text\":\"/tmp/searchtest/main.txt\"},\"binary_offset\":null,\"stats\":{\"elapsed\":{\"secs\":0,\"nanos\":5538755,\"human\":\"0.005539s\"},\"searches\":1,\"searches_with_match\":1,\"bytes_searched\":7,\"bytes_printed\":441,\"matched_lines\":2,\"matches\":2}}}\r\n{\"data\":{\"elapsed_total\":{\"human\":\"0.027916s\",\"nanos\":27916431,\"secs\":0},\"stats\":{\"bytes_printed\":441,\"bytes_searched\":7,\"elapsed\":{\"human\":\"0.005539s\",\"nanos\":5538755,\"secs\":0},\"matched_lines\":2,\"matches\":2,\"searches\":1,\"searches_with_match\":1}},\"type\":\"summary\"}\r\n```\r\n\r\nJust let me know if you intend to keep this behavior and I can most likely adapt to it.\r\n\r\nDownstream issue https://github.com/microsoft/vscode/issues/131507\n\nUnexpected output when running ripgrep with --multiline --pcre2 --json and a non-multiline regex\n\n### Please tick this box to confirm you have reviewed the above.\n\n- [x] I have a different issue.\n\n### What version of ripgrep are you using?\n\nripgrep 15.1.0\n\nfeatures:+pcre2\nsimd(compile):+SSE2,-SSSE3,-AVX2\nsimd(runtime):+SSE2,+SSSE3,+AVX2\n\nPCRE2 10.45 is available (JIT is available)\n\n### How did you install ripgrep?\n\npacman\n\n### What operating system are you using ripgrep on?\n\nArch Linux 6.19.11-arch1-1\n\n### Describe your bug.\n\nWhen running `rg --multiline --pcre2 --json` with a non-multiline regex that matches on two consecutive lines, ripgrep outputs one `match` object with two `submatches`, instead of two separate `match` objects, each with one `submatch`.\n\nThis only happens with the `--pcre2` option. When running `rg --multiline --json` with the same regex, the output will contain two separate `match` objects, each with one submatch.\n\nIn addition, this happens only when the match is on two consecutive lines but not when a non-matching line is in-between. \n\n### What are the steps to reproduce the behavior?\n\nConsider the following input file `test.txt`:\n```\ntest test foobar test\ntest foobar test test\n```\n\nTo reproduce, run:\n```bash\nrg --multiline --pcre2 --json foobar test.txt\n```\n\n### What is the actual behavior?\n\nOutput:\n```\nrg: DEBUG|rg::flags::parse|crates/core/flags/parse.rs:97: no extra arguments found from configuration file\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:954: read CWD from environment: /tmp\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1092: number of paths given to search: 1\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1103: is_one_file? true\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1278: found hostname for hyperlink configuration: minipc\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1288: hyperlink format: \"\"\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:175: using 1 thread(s)\nrg: DEBUG|ignore::gitignore|crates/ignore/src/gitignore.rs:398: opened gitignore file: /home/USER/.config/git/ignore\nrg: DEBUG|globset|crates/globset/src/lib.rs:515: built glob set; 0 literals, 11 basenames, 0 extensions, 0 prefixes, 0 suffixes, 0 required extensions, 0 regexes\n```\n```json\n{\n  \"type\": \"begin\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    }\n  }\n}\n{\n  \"type\": \"match\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    },\n    \"lines\": {\n      \"text\": \"test test foobar test\\ntest foobar test test\\n\"\n    },\n    \"line_number\": 1,\n    \"absolute_offset\": 0,\n    \"submatches\": [\n      {\n        \"match\": {\n          \"text\": \"foobar\"\n        },\n        \"start\": 10,\n        \"end\": 16\n      },\n      {\n        \"match\": {\n          \"text\": \"foobar\"\n        },\n        \"start\": 27,\n        \"end\": 33\n      }\n    ]\n  }\n}\n{\n  \"type\": \"end\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    },\n    \"binary_offset\": null,\n    \"stats\": {\n      \"elapsed\": {\n        \"secs\": 0,\n        \"nanos\": 32451,\n        \"human\": \"0.000032s\"\n      },\n      \"searches\": 1,\n      \"searches_with_match\": 1,\n      \"bytes_searched\": 44,\n      \"bytes_printed\": 323,\n      \"matched_lines\": 2,\n      \"matches\": 2\n    }\n  }\n}\n{\n  \"data\": {\n    \"elapsed_total\": {\n      \"human\": \"0.000662s\",\n      \"nanos\": 662190,\n      \"secs\": 0\n    },\n    \"stats\": {\n      \"bytes_printed\": 323,\n      \"bytes_searched\": 44,\n      \"elapsed\": {\n        \"human\": \"0.000032s\",\n        \"nanos\": 32451,\n        \"secs\": 0\n      },\n      \"matched_lines\": 2,\n      \"matches\": 2,\n      \"searches\": 1,\n      \"searches_with_match\": 1\n    }\n  },\n  \"type\": \"summary\"\n}\n```\n\n### What is the expected behavior?\n\nI would have expected the following output (which can be obtained by omitting `--pcre2`):\n```json\n{\n  \"type\": \"begin\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    }\n  }\n}\n{\n  \"type\": \"match\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    },\n    \"lines\": {\n      \"text\": \"test test foobar test\\n\"\n    },\n    \"line_number\": 1,\n    \"absolute_offset\": 0,\n    \"submatches\": [\n      {\n        \"match\": {\n          \"text\": \"foobar\"\n        },\n        \"start\": 10,\n        \"end\": 16\n      }\n    ]\n  }\n}\n{\n  \"type\": \"match\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    },\n    \"lines\": {\n      \"text\": \"test foobar test test\\n\"\n    },\n    \"line_number\": 2,\n    \"absolute_offset\": 22,\n    \"submatches\": [\n      {\n        \"match\": {\n          \"text\": \"foobar\"\n        },\n        \"start\": 5,\n        \"end\": 11\n      }\n    ]\n  }\n}\n{\n  \"type\": \"end\",\n  \"data\": {\n    \"path\": {\n      \"text\": \"multi-test\"\n    },\n    \"binary_offset\": null,\n    \"stats\": {\n      \"elapsed\": {\n        \"secs\": 0,\n        \"nanos\": 41638,\n        \"human\": \"0.000042s\"\n      },\n      \"searches\": 1,\n      \"searches_with_match\": 1,\n      \"bytes_searched\": 44,\n      \"bytes_printed\": 449,\n      \"matched_lines\": 2,\n      \"matches\": 2\n    }\n  }\n}\n{\n  \"data\": {\n    \"elapsed_total\": {\n      \"human\": \"0.000554s\",\n      \"nanos\": 553546,\n      \"secs\": 0\n    },\n    \"stats\": {\n      \"bytes_printed\": 449,\n      \"bytes_searched\": 44,\n      \"elapsed\": {\n        \"human\": \"0.000042s\",\n        \"nanos\": 41638,\n        \"secs\": 0\n      },\n      \"matched_lines\": 2,\n      \"matches\": 2,\n      \"searches\": 1,\n      \"searches_with_match\": 1\n    }\n  },\n  \"type\": \"summary\"\n}\n```",
+  "issues": [
+   1983,
+   3364
+  ],
+  "lang": "rust",
+  "src_lines": 75
+ },
+ {
+  "id": "ripgrep-3618",
+  "repo": "BurntSushi/ripgrep",
+  "pr": 3618,
+  "merged": "2026-11-20",
+  "fix": "9ca85a37539f0f7d3246f2baf62fcd583aecb940",
+  "prompt": "a broken symlink results in ripgrep emitting an error even if the symlink is ignored\n\nCopied from https://github.com/BurntSushi/ripgrep/pull/2431:\r\n\r\nSteps to reproduce:\r\n\r\n- Create parallel walker with \"follow links\" option enabled.\r\n- Create broken symlink with the name broken_symlink, for example.\r\n- Add \"broken_symlink\" to ignored files.\r\n- Get walker dir entry results.\r\n\r\nExpected: walker doesn't return dir entry result for the link.\r\nActual: walker returns error result for the link.",
+  "issues": [
+   2552
+  ],
+  "lang": "rust",
+  "src_lines": 127
+ },
+ {
+  "id": "ripgrep-3602",
+  "repo": "BurntSushi/ripgrep",
+  "pr": 3602,
+  "merged": "2026-11-20",
+  "fix": "991405e86e94c2b1e00e98cc6315728694d59eda",
+  "prompt": "`-v -m N -A k` prints every remaining line as a match when the search takes the slow path or crosses a buffer\n\n### Please tick this box to confirm you have reviewed the above.\n\n- [x] I have a different issue.\n\n### What version of ripgrep are you using?\n\nripgrep 15.2.0 (features:+pcre2, simd:+NEON). The code is the same on master\n(91f5d22), in grep-searcher 0.1.17.\n\n### How did you install ripgrep?\n\nHomebrew. Found through grep-searcher used as a library.\n\n### What operating system are you using ripgrep on?\n\nmacOS 27.0.1 (Apple silicon).\n\n### Describe your bug.\n\nWith `--invert-match`, `--max-count N` and `--after-context`, ripgrep should\nprint N lines and then their after-context. In some cases it prints every\nremaining line of the input instead, each one as a match, including lines\nthat match the pattern. There are two triggers: a pattern with a haystack\nanchor (`\\A`, `\\z`), which takes the slow line-by-line path, and, on the\nfast path, a limit that falls at the end of one read buffer while\nafter-context is still owed.\n\n### What are the steps to reproduce the behavior?\n\n```\n$ printf 'a\\nb\\nfoo\\nc\\nfoo\\nd\\n' > h.log\n$ rg -n -v -m 2 -A 1 '\\Afoo' h.log\n```\n\nand, for the buffer case, a pipe that delivers the input in two reads:\n\n```\n$ python3 -c \"\nimport sys, time\nsys.stdout.write('a\\n'); sys.stdout.flush(); time.sleep(0.3)\nsys.stdout.write('NEEDLE\\nb\\nc\\nd\\n')\" | rg -n -v -m 1 -A 1 NEEDLE\n```\n\n### What is the actual behavior?\n\n```\n$ rg --debug --no-ignore -n -v -m 2 -A 1 '\\Afoo' h.log\nrg: DEBUG|rg::flags::config|crates/core/flags/config.rs:19: RIPGREP_CONFIG_PATH environment variable is not set, therefore not reading any config file\nrg: DEBUG|rg::flags::parse|crates/core/flags/parse.rs:97: no extra arguments found from configuration file\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:954: read CWD from environment: /tmp/x\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1092: number of paths given to search: 1\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1103: is_one_file? true\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:1288: hyperlink format: \"\"\nrg: DEBUG|rg::flags::hiargs|crates/core/flags/hiargs.rs:175: using 1 thread(s)\nrg: DEBUG|grep_regex::literal|crates/regex/src/literal.rs:116: extracted fast line regex: \"(?:foo)\"\n1:a\n2:b\n3:foo\n4:c\n5:foo\n6:d\n```\n\nLines 3 and 5 match `\\Afoo` but are printed as matches, and the search goes\non past the after-context to the end of the file. The pipe case prints:\n\n```\n1:a\n2:NEEDLE\n3:b\n```\n\n`NEEDLE` comes out as a match, and line 3 is past the one line of\nafter-context.\n\n### What is the expected behavior?\n\nThe output that `rg -n -v -m 2 -A 1 'foo' h.log` gives on the same file:\n\n```\n1:a\n2:b\n3-foo\n```\n\nand for the pipe, `1:a` then `2-NEEDLE`.\n\n### Cause\n\n`src/searcher/core.rs`. Two places assume that past the limit, \"no match\"\nmeans \"stop\", which doesn't hold under `invert_match`:\n\n1. `Core::shortest_match` and `find_by_line_fast` return `None` once\n   `has_exceeded_match_limit()` is true. In `match_by_line_slow`, `None`\n   with `invert_match` makes `success = true`, so the line is counted and\n   sunk as a match, and `sink_matched` resets `after_context_left`. The\n   loop's stop condition (`exceeded && after_context_left == 0`) is never\n   reached, so every remaining line comes out as a match.\n2. In `match_by_line_fast_invert`, a `None` from `find_by_line_fast` makes\n   the whole rest of the buffer one inverted-match range. Within one buffer\n   the limit check after `sink_matched` stops it. But if the limit is reached\n   at the end of a buffer with after-context still owed, the next buffer's\n   first lines are sunk as matches.\n\nSeparately, `match_by_line_fast` treats a sink's `false` from\n`match_by_line_fast_invert` as `break`, then calls `after_context_by_line`\nagain. A sink that returned `false` from `context` is called again for the\nsame search.\n\n### Suggested fix\n\nWhen the limit is exceeded, decide match or context with the real matcher\n(`is_match`, as `after_context_by_line` already does), rather than reading\nthe `None` from the limit as \"no match\". And stop on a sink's `false` in\nthe fast path instead of going on to after-context.\n\n### Why it matters\n\ntrg (https://github.com/codedeviate/trg) uses grep-searcher on decompressed\nstreams, where buffer boundaries are everywhere, and printed whole log files\nfor `-v -m 1 -A 1`. trg works around it in its own sink (`MaxCount` in\n`src/search.rs`) for this flag combination.",
+  "issues": [
+   3593
+  ],
+  "lang": "rust",
+  "src_lines": 147
+ },
+ {
+  "id": "fd-2224",
+  "repo": "sharkdp/fd",
+  "pr": 2224,
+  "merged": "2026-11-24",
+  "fix": "b6bcfa249f92f3f7954b66fd9a2ac7d7c0867b10",
+  "prompt": "`--threads` accepts unsatisfiable values and panics or aborts during channel allocation and thread creation\n\n`fd --threads N` (`-j N`) parses `N` into an **unbounded** `NonZeroUsize` (`src/cli.rs:556`) and subsequently uses it to:\n\n1. construct a channel with capacity `2 * threads`; and\n2. create threads execution workers when non-batched `--exec / -x` is used.\n\nExcessive but syntactically valid values therefore cause allocation or thread-creation failures to surface as panics or process aborts rather than normal user-facing errors:\n\n| # | Panic mechanism                             | Site                                                | Reached by                                       | Example trigger                 | Result                                                  |\n| - | ------------------------------------------- | --------------------------------------------------- | ------------------------------------------------ | ------------------------------- | ------------------------------------------------------- |\n| 1 | Channel-capacity /`2 *` multiply overflow | `src/walk.rs:646` `bounded(2 * config.threads)` | every run (with or without `--exec`) | `fd -j 9223372036854775807 .` | `capacity overflow`, **exit 101** (release)     |\n| 2 | Thread-spawn exhaustion                     | `src/walk.rs:425` `scope.spawn(…)`             | Non-batched `--exec` / `-x`   | `fd -j 200000 -x echo .`      | `failed to spawn thread` → abort, **exit 134** |\n\n### Reproduction 1: channel-capacity failure\n\nThe results channel is created using twice the requested thread count (`src/walk.rs:636`):\n\n```rust\nlet (tx, rx) = bounded(2 * config.threads); \n```\n\nOn a 64-bit release build:\n\n```console\n$ fd -j 9223372036854775807 .\nthread 'main' panicked at alloc/src/raw_vec/mod.rs:28:5:\ncapacity overflow\n\n$ echo $?\n101\n```\n\nAnd under an `-C overflow-checks=on` build, the `2 * config.threads` itself panics first (`attempt to multiply with overflow`, `walk.rs:636`) once `N > usize::MAX / 2`.\n\nFor a smaller but still enormous value, the capacity can be representable while the underlying allocation is not satisfiable:\n\n```console\n$ fd -j 99999999999999 .\nmemory allocation of 3199999999999968 bytes failed\n\n$ echo $?\n134\n```\n\n### Reproduction 2: execution-worker thread exhaustion\n\nWhen non-batched `--exec` is enabled, `fd` creates execution workers according to the requested thread count (`src/walk.rs:425`):\n\n```rust\nfor _ in 0..threads {\n    let handle = scope.spawn(|| exec::job(/* ... */));\n    // ...\n}\n```\n\n`Scope::spawn` unwraps the OS thread-creation result, so once the OS refuses (`EAGAIN` / `RLIMIT_NPROC`, typically well under a million threads) it **panics** instead of degrading gracefully. \n\n```console\n$ fd -j 200000 -x echo .\nthread 'main' panicked at std/src/thread/scoped.rs:206:46:\nfailed to spawn thread: Os { code: 11, kind: WouldBlock, message: \"Resource temporarily unavailable\" }\n$ echo $?\n134\n```\n\nThis is primarily a robustness and availability issue. An accidental, generated, or otherwise excessive `--threads` value can cause `fd` to panic or abort instead of exiting with a controlled error.",
+  "issues": [
+   2078
+  ],
+  "lang": "rust",
+  "src_lines": 47
+ },
+ {
+  "id": "fd-2193",
+  "repo": "sharkdp/fd",
+  "pr": 2193,
+  "merged": "2026-10-28",
+  "fix": "3c784f63b8e7976650682d550926bb79e9e1f640",
+  "prompt": "[BUG] -u is not equivalent to -H -I when combined with --ignore or --no-hidden\n\n### Checks\n\n- [x] I have read the troubleshooting section and still think this is a bug.\n\n### Describe the bug you encountered:\n\nAccording to documents, `-u`/`--unrestricted` should be an alias for `--no-ignore --hidden`.\n\nSo `fd -u --ignore` should be identical to `fd -H -I --ignore`: `--ignore` turns the \"no-ignore\" off, while hidden files stay visible. Also `fd -u --no-hidden` should be identical to `fd --no-ignore`.\n\nBut actually:\n```sh\ntouch a.txt .hidden.txt ignored.txt\necho ignored.txt > .ignore\nfd -u --ignore\nfd -u --no-hidden\n```\n\nBoth 2 outputs are `a.txt`\n\n### Describe what you expected to happen:\n\nThere are 4 files. `.hidden.txt` and `.ignore` are hidden files. `ignored.txt` is the ignored file.\n\n`fd -u --ignore` is expected to be the same as `fd -H -I --ignore` or `fd -H`: \n```\n.hidden.txt  # visible hidden file\n.ignore # visible hidden file\na.txt \n```\n\n`fd -u --no-hidden` is expected to be the same as `fd -H -I --no-hidden` or `fd -I`: \n```\na.txt\nignored.txt  # visible ignored file\n```\n\n### What version of `fd` are you using?\n\nfd 10.5.0\n\n### Which operating system / distribution are you on?\n\n```shell\nDarwin 27.0.0 arm64\n```",
+  "issues": [
+   2192
+  ],
+  "lang": "rust",
+  "src_lines": 44
+ },
+ {
+  "id": "mdbook-3293",
+  "repo": "rust-lang/mdBook",
+  "pr": 3293,
+  "merged": "2026-12-10",
+  "fix": "7f4c2a8f2e406fb2546fdba3fd543d02a30f4c1e",
+  "prompt": "Section name repeats in search results when the chapter name is same as top-level tittle\n\n### Problem\r\n\r\nWhen a section have a same top-level title with its name, the search results will repeat it. Just like:\r\nChapter1 » Section1 » Section1\r\n\r\n### Steps\r\n\r\nSearch any word\r\n\r\n### Possible Solution(s)\r\n\r\nIf the section name in `SUMMARY.md` is same as top-level title, it should be hide\r\n\r\n### Notes\r\n\r\n_No response_\r\n\r\n### Version\r\n\r\nv0.4.36",
+  "issues": [
+   2265
+  ],
+  "lang": "rust",
+  "src_lines": 12
+ },
+ {
+  "id": "mdbook-3248",
+  "repo": "rust-lang/mdBook",
+  "pr": 3248,
+  "merged": "2026-11-26",
+  "fix": "656301c9210f3efd5f9434f360fff854a01c6ec5",
+  "prompt": "Include directives to missing files do not return error\n\nOur project used some `include` directives, that due to refactoring, inadvertently pointed to the wrong location, resulting in log error messages like the following:\r\n\r\n```\r\n[ERROR] (mdbook::preprocess::links): Error updating \"{{#include ../tab_header.md}}\", Could not read file for link {{#include ../tab_header.md}} (...)\r\n```\r\n\r\nThese errors don't result in returning an error code from the process, so we missed them in CI.\r\n\r\nShould these (and maybe all error log messages), result in an error code?",
+  "issues": [
+   1094
+  ],
+  "lang": "rust",
+  "src_lines": 115
+ },
+ {
+  "id": "mdbook-3264",
+  "repo": "rust-lang/mdBook",
+  "pr": 3264,
+  "merged": "2026-11-12",
+  "fix": "2afa6b20706e4904e9978f4c63c5a0c6956194c3",
+  "prompt": "Task list checkboxes are rendered with no accessible name (WCAG 4.1.2, Level A)\n\n### Problem\n\nMarkdown task lists render as `<input type=\"checkbox\" disabled>` with no associated\nlabel, so the checkbox has no accessible name. A screen reader announces each one as\n\"checkbox, unchecked\" with no indication of what it refers to; a sighted reader\nassociates the checkbox with the adjacent text visually, but that association exists\nnowhere in the markup.\n\nThis fails **WCAG 2.1 Success Criterion 4.1.2 Name, Role, Value (Level A)**. axe-core\nreports it under the `label` rule with impact `critical` and tags `wcag2a`,\n`wcag412`, `section508`, `section508.22.n`, `EN-301-549`, `EN-9.4.1.2`.\n\nIt affects any book using task lists. In ours it is a setup checklist, which is\nprecisely the content a reader most needs to work through item by item. It is also the\nonly accessibility defect in our output that mdBook could fix without us changing the\ntheme, and the only one of the four we hit that has no existing issue.\n\n### Steps\n\n1. Put a task list in a chapter:\n\n   ```markdown\n   - [ ] `lake build` finishes without errors.\n   - [ ] Opening a `.lean` file shows the infoview.\n   ```\n\n2. `mdbook build`\n3. Inspect the generated HTML:\n\n   ```html\n   <li><input disabled=\"\" type=\"checkbox\"> <code>lake build</code> finishes without errors.\n   ```\n\n4. Run any accessibility checker over the page, or navigate it with a screen reader.\n\naxe-core reports, for each input: no implicit or explicit `<label>`, no `aria-label`,\nno `aria-labelledby`, no `title`, and default semantics not overridden with\n`role=\"none\"` or `role=\"presentation\"`.\n\n### Possible Solution(s)\n\nTwo directions, either of which resolves it:\n\n1. **Give the control a name** — wrap the item's content in a `<label>`, so the text\n   already present becomes the accessible name. Preserves the checkbox semantics for\n   users who benefit from them.\n\n2. **Treat it as presentational** — these checkboxes are `disabled` and convey state\n   visually only, so `aria-hidden=\"true\"` (or `role=\"presentation\"`) on the input,\n   leaving the item text to carry the meaning, is arguably the more honest markup. A\n   non-interactive checkbox is arguably not a form control at all.\n\n(2) is the smaller change and avoids inventing label text; (1) is better if the checkbox\nis meant to be perceivable as a checkbox.\n\n### Notes\n\nRelated open accessibility issues, none of which cover this: #2615 (sidebar toggle\nkeyboard access), #2107 (bypass blocks), #1789 (code blocks). I searched issues and PRs\nfor \"checkbox\", \"task list\", \"task-list\", \"input label\" and \"unlabeled\" and found no\nexisting report.\n\n### Version\n\n```\nmdbook v0.5.4\n```",
+  "issues": [
+   3212
+  ],
+  "lang": "rust",
+  "src_lines": 22
+ },
+ {
+  "id": "mdbook-3229",
+  "repo": "rust-lang/mdBook",
+  "pr": 3229,
+  "merged": "2026-10-29",
+  "fix": "b21095b60826a4dc644bbde97a951ec72126d5d1",
+  "prompt": "Feature: suppress copying files by configuration\n\nI find no options to ignore specific files to be built. Similar problems for `watch`/`serve` commands were mentioned in #831, and the improvement of the `[build]` configuration was also suggested there. But I think this is still a different issue better to be tracked separately.\r\n\r\nA workaround to this problem is to specify `src` to a subdirectory. This can work, but far from perfect. It is not pleasant for transition from a repository of documents (consisting of plenty of `.md` files in the root directory) already checked in, as moving the files from the root to the subdirectory leads to much noise in the VCS history.\r\n\r\n(Moreover, relying on `.gitignore` is problematic. What if there is only `.hgignore`, for example?)\n\nUse an optional .mdbookignore file to specify files to not copy to the output directory\n\nCurrent Behaviour\r\n===\r\nCurrently almost all files in the source directory are copied to the output directory, often copying unneeded or undesired files, which maybe uploaded to gh-pages or otherwise \"published\"\r\n\r\nProposed Change\r\n===\r\nAllow an optional “.mdbookignore” file (like .gitignore) to allow specifying patterns of files to ignore and hence NOT get copied during the build.\r\n\r\nImplementation\r\n===\r\nIf you provide comments, and the general idea seems acceptable, I would prepare a PR for this.\r\n\r\nI would use the existing \"ignore\" crate from the ripgrep project, and using the provided method to override the name of the ignore file from \".gitignore\" to \".mdbookignore\"\n\nEmacs lockfiles produce \"Rendering failed\" errors\n\n### Problem\n\nWhen an Emacs buffer has been edited but not saved, Emacs generates a lock file in the form of a [symlink to a nonexistent file](https://www.gnu.org/software/emacs/manual/html_node/elisp/File-Locks.html). E.g., when editing `SUMMARY.md`:\r\n\r\n```none\r\nlrwxrwxrwx 1 david david   35 Oct 22 12:40  .#SUMMARY.md -> david@bibliotecarie.2199:1697969899\r\n```\r\n\r\nmdBook does not like these files:\r\n\r\n```none\r\n$ mdbook build\r\n2023-10-22 12:43:28 [INFO] (mdbook::book): Book building has started\r\n2023-10-22 12:43:28 [INFO] (mdbook::book): Running the html backend\r\n2023-10-22 12:43:28 [ERROR] (mdbook::utils): Error: Rendering failed\r\n2023-10-22 12:43:28 [ERROR] (mdbook::utils):    Caused By: Failed to read \"/home/USER/projects/mdbook-project/src/.#SUMMARY.md\"\r\n2023-10-22 12:43:28 [ERROR] (mdbook::utils):    Caused By: No such file or directory (os error 2)\r\n```\n\n### Steps\n\n1. In an mdBook project, open `SUMMARY.md` in Emacs and make a small edit, but do not save.\r\n2. Run `mdbook build`.\r\n\r\nExpected:\r\n- build succeeds, perhaps with a warning\r\n\r\nActual:\r\n- build fails\n\n### Possible Solution(s)\n\n1. a mechanism to exclude certain file patterns from the build would allow excluding all files of the pattern `.#*.md`\r\n2. the `build` command (as well as `watch`, `serve`, etc.) could (optionally?) ignore broken symlinks\r\n\r\n(N.b. I'm new to mdBook; it's possible these mechanisms exist and I'm just not finding them in the docs. In which case, it would be nice to surface them more prominently there.)\n\n### Notes\n\nThis isn't a showstopper as it's cleared up as soon as the file is saved (or in the event of a crash, as soon as the offending symlink is deleted). Still, it creates a lot of noise, particularly in `watch` or `serve` mode, and makes it hard to see legitimate warnings/errors.\n\n### Version\n\n```text\n`mdbook v0.4.35`\n```",
+  "issues": [
+   1156,
+   1187,
+   2224
+  ],
+  "lang": "rust",
+  "src_lines": 66
+ },
+ {
+  "id": "crossterm-1157",
+  "repo": "crossterm-rs/crossterm",
+  "pr": 1157,
+  "merged": "2026-10-24",
+  "fix": "f39f7d886ea6819bfbf832e55f6ab58f0bd7d0a8",
+  "prompt": "`Display` implementation for `StyledContent` ignores formatting parameters\n\n**Describe the bug**\r\nThe `Display` implementation for `StyledContent` ignores the formatting parameters, such padding or alignment.\r\n\r\n**To Reproduce**\r\nSteps to reproduce the behavior:\r\n```rust\r\nuse crossterm::style::{Stylize, style};\r\n\r\nfn main() {\r\n    println!(\"{:>50}\", style(\"Hello, world!\").red());\r\n    println!(\"{:>50}\", \"Hello, world!\");\r\n}\r\n```\r\nThis results in the following output:\r\n![20210801_18h37m37s_grim](https://user-images.githubusercontent.com/506344/127764849-9d291495-b500-4e25-81fe-2887556b5391.png)\r\n\r\n\r\n**Expected behavior**\r\nI would expect the formatting parameters to be respected, like other crates do (e.g. console).\r\n\r\n**OS**\r\nLinux\r\n\r\n**Terminal/Console**\r\nAlacritty",
+  "issues": [
+   589
+  ],
+  "lang": "rust",
+  "src_lines": 35
+ },
+ {
+  "id": "fancy-regex-351",
+  "repo": "fancy-regex/fancy-regex",
+  "pr": 351,
+  "merged": "2026-12-07",
+  "fix": "f98f228b99ac660eb0fd5d66ec02a590bf608aa0",
+  "prompt": "Case-insensitive backreference fails when case variants have different UTF-8 lengths (K/U+212A, s/ſ, ß/ẞ)\n\nWith the default options (no `backref_fold`), a case-insensitive backreference fails when the captured character and its simple case fold have **different UTF-8 lengths**, even though fancy-regex documents simple case folding for `(?i)`:\n\n```rust\nuse fancy_regex::Regex;\nlet re = Regex::new(r\"(?i)(.)\\1\").unwrap();\nassert!(re.is_match(\"Kk\").unwrap());            // ok: 1 vs 1 byte\nassert!(re.is_match(\"ΔΔ\".to_lowercase().as_str()).unwrap()); // ok: 2 vs 2 bytes\nre.is_match(\"K\\u{212A}\").unwrap();  // false, expected true (K / KELVIN SIGN, 1 vs 3 bytes)\nre.is_match(\"s\\u{017F}\").unwrap();  // false, expected true (s / LONG S, 1 vs 2 bytes)\nre.is_match(\"\\u{00DF}\\u{1E9E}\").unwrap(); // false, expected true (ß / ẞ, 2 vs 3 bytes)\nre.is_match(\"\\u{03A9}\\u{2126}\").unwrap(); // false, expected true (Ω / OHM SIGN, 2 vs 3 bytes)\n```\n\nThe literal form works: `(?i)K` matches `\\u{212A}`. PCRE2 (UTF), the Python `regex` module and V8 `/iu` match all of these pairs. In our corpus, 58 simple-case-fold pairs with different byte lengths are affected.\n\n**Cause (as far as I can tell):** in `src/vm.rs`, `Insn::Backref` computes the end as `ix_end = ix + ref_text.len()`, the byte length of the *captured* text. That's correct for case-sensitive matching. With `casei` it should walk the subject char by char, comparing folded chars. #338 added that walk for the custom `backref_fold` path, but the default simple-folding path still uses the captured length.\n\nVersions: 0.21.0 and main @958f15b8. Reproducer: https://github.com/Frostbyrne/regex-conformance/tree/master/findings/repro/rust/fancy_backref_casei · write-up: https://github.com/Frostbyrne/regex-conformance/blob/master/findings/fancy_regex.md\n\nDisclosure: this was found, minimized and written up by an AI agent (Claude, Anthropic) as part of a regex conformance study, with the account owner's authorization. The reproducer was run against 0.21.0.",
+  "issues": [
+   350
+  ],
+  "lang": "rust",
+  "src_lines": 129
+ },
+ {
+  "id": "fancy-regex-333",
+  "repo": "fancy-regex/fancy-regex",
+  "pr": 333,
+  "merged": "2026-11-11",
+  "fix": "4cd67a76c99d09f57d49023882075a5ee87c97e8",
+  "prompt": "`^.?a?.?$` matches `\"aba\"` since 0.20.1\n\nHi!\n\nSince 0.20.1, a pattern with an optional literal between two optional items that also match it ignores the end anchor:\n\n```rust\nuse fancy_regex::Regex;\n\nfn main() {\n    for (pattern, text) in [\n        (r\"^.?a?.?$\", \"aba\"),\n        (r\"^.?a?.?$\", \"abab\"),\n        (r\"^[^x]?a?[^x]?$\", \"aba\"),\n        (r\"^.?a?.?.?$\", \"abab\"),\n    ] {\n        let re = Regex::new(pattern).unwrap();\n        println!(\"{pattern} on {text:?}: {}\", re.is_match(text).unwrap());\n    }\n}\n```\n\nOn 0.20.1 all four print true; the expected answer is false for each. 0.18, 0.19.2, 0.20.0 and the regex crate all return false, so it looks like it came with #326 (the fix for #324). Found by a property test in jsonschema comparing against regex.\n\nThank you!",
+  "issues": [
+   332
+  ],
+  "lang": "rust",
+  "src_lines": 18
+ },
+ {
+  "id": "saphyr-154",
+  "repo": "saphyr-rs/saphyr",
+  "pr": 154,
+  "merged": "2026-11-06",
+  "fix": "895b6e61233f82adff423da2bbc11110458f5c30",
+  "prompt": "saphyr_parser does not emit misplaced sequence closing event (4H7K test)\n\nWhile, in general, a great parser, I unexpectedly discovered that my serde-saphyr, built on top of it, silently swallows invalid YAML containing misplaced sequence closing delimiters, as present in 4H7K YAML compatibility test. Simply counting start and end events did not fix the issue, and after some debugging I realize I do not receive the \"wrong\" sequence end event so my counter never underflows.\n\nThe minimal test just for saphyr-parser (0.0.6) would be:\n\n```\nuse saphyr_parser::{Parser};\n\n// test --package serde-saphyr --test parser_misplaced_sequence_close -- --nocapture\n#[test]\nfn saphyr_parser_does_not_emit_misplaced_sequence_closing_event() {\n    let yaml = \"---\\n[ a, b, c ] ]\\n\";\n\n    let mut parser = Parser::new_from_str(yaml);\n    while let Some(next) = parser.next() {\n        println!(\"{:?}\", next);\n        if next.is_err() {\n            break;\n        }\n    }\n}\n```\nAnd it prints\nrunning 1 test\n\nOk((StreamStart, Span { start: Marker { index: 0, line: 1, col: 0 }, end: Marker { index: 0, line: 1, col: 0 } }))\nOk((DocumentStart(true), Span { start: Marker { index: 0, line: 1, col: 0 }, end: Marker { index: 3, line: 1, col: 3 } }))\nOk((**SequenceStart**(0, None), Span { start: Marker { index: 4, line: 2, col: 0 }, end: Marker { index: 6, line: 2, col: 2 } }))\nOk((Scalar(\"a\", Plain, 0, None), Span { start: Marker { index: 6, line: 2, col: 2 }, end: Marker { index: 7, line: 2, col: 3 } }))\nOk((Scalar(\"b\", Plain, 0, None), Span { start: Marker { index: 9, line: 2, col: 5 }, end: Marker { index: 10, line: 2, col: 6 } }))\nOk((Scalar(\"c\", Plain, 0, None), Span { start: Marker { index: 12, line: 2, col: 8 }, end: Marker { index: 13, line: 2, col: 9 } }))\nOk((**SequenceEnd**, Span { start: Marker { index: 14, line: 2, col: 10 }, end: Marker { index: 16, line: 2, col: 12 } }))\nOk((DocumentEnd, Span { start: Marker { index: 16, line: 2, col: 12 }, end: Marker { index: 17, line: 2, col: 13 } }))\nErr(ScanError { mark: Marker { index: 16, line: 2, col: 12 }, info: \"did not find expected <document start>\" })\ntest saphyr_parser_does_not_emit_misplaced_sequence_closing_event ... ok\n\nIt does not emit the sequence end for the second (misplaced) bracket.\n\n**Expected**\nOne of the two is expected (both look suitable):\n* The Err(ScanError) is returned, because this is not a valid YAML.\n* The SequenceEnd is returned, then the using code is responsible for observing that there was no SequenceStart, and then reports the error.\n\nIf there are any concerns about backward compatibility, this feature could be gated in some way.\n\n**Actual**\nNo error is emitted, but also no SequenceEnd is emitted, and YAML is parsed as valid. While not the end of the world, this breaks my test 4H7K (see it at https://perlpunk.github.io/YAML-PP-p5/test-suite.html)",
+  "issues": [
+   79
+  ],
+  "lang": "rust",
+  "src_lines": 32
+ },
+ {
+  "id": "saphyr-120",
+  "repo": "saphyr-rs/saphyr",
+  "pr": 120,
+  "merged": "2026-10-26",
+  "fix": "8808dd88a427b6f269bdcf4f48269b54dfb20190",
+  "prompt": "YamlLoader has no alias expansion limit — susceptible to Billion Laughs / YAML alias bomb\n\n## Summary\n\n`YamlLoader` performs unconditional deep cloning of anchor subtrees when resolving aliases. \nThere is no limit on the number of aliases, the depth of expansion, or the total number of nodes produced. \nThis makes any application that parses untrusted YAML susceptible to a Billion Laughs (alias bomb) attack: a ~100-byte input can produce hundreds of millions of in-memory nodes, exhausting RAM and CPU.\n\n## Reproduction\n\n```yaml\na: &a [\"lol\"]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b]\nd: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c]\ne: &e [*d,*d,*d,*d,*d,*d,*d,*d,*d]\nf: &f [*e,*e,*e,*e,*e,*e,*e,*e,*e]\ng: &g [*f,*f,*f,*f,*f,*f,*f,*f,*f]\nh: &h [*g,*g,*g,*g,*g,*g,*g,*g,*g]\ni: [*h,*h,*h,*h,*h,*h,*h,*h,*h]\n```\n\nParsing this with `YamlOwned::load_from_str` will attempt to allocate approximately 9^8 (~43 million) `String` nodes.\nOn most systems this will OOM-kill the process or hang for many seconds before doing so.\n\n## Root Cause\n\nIn `src/loader.rs`, the `Event::Alias(id)` arm clones the already-expanded subtree\nwithout any guard:\n\n```rust\nEvent::Alias(id) => {\n    let n = match self.anchor_map.get(&id) {\n        Some(v) => v.clone(),   // deep clone — no expansion limit\n        None => Node::from_bare_yaml(Yaml::BadValue),\n    };\n    self.insert_new_node(n.with_span(span), 0, None);\n}\n```\n\nThere is no counter for total nodes produced, no cap on alias depth, and no cap on\ntotal allocations.\n\n## Suggested Fix\n\nAdd a `max_aliases` (or `max_nodes`) limit to `YamlLoader`, defaulting to a safe value\n(e.g., 100,000 total nodes expanded via aliases). When the limit is exceeded, return an\nerror instead of continuing expansion. A `LoaderBuilder` API would allow callers to\nraise or lower the limit for their use case.\n\nOther YAML parsers that have addressed this:\n\n- PyYAML — max aliases per unique anchor\n- Go's `gopkg.in/yaml.v3` — alias depth limit\n- Ruby's Psych — total alias expansion limit\n\n## Impact\n\nAny application that calls `load_from_str` (or equivalent) on input from an untrusted\nsource — files from a repository, HTTP responses, user-provided configuration — can be\ndenial-of-service attacked with a trivially small payload. The attack requires no\nauthentication and no special privileges beyond being able to cause a YAML file to be\nopened or parsed.\n\n## Side Note\nThis is no major security issue, but it would be nice if https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/privately-reporting-a-security-vulnerability would be configured for the project.\n\nKind regards.",
+  "issues": [
+   109
+  ],
+  "lang": "rust",
+  "src_lines": 102
+ },
+ {
+  "id": "saphyr-132",
+  "repo": "saphyr-rs/saphyr",
+  "pr": 132,
+  "merged": "2026-10-15",
+  "fix": "70a2102c80c53be018439b613fd24f0de239510a",
+  "prompt": "Multi-line string with ragged leading whitespace cannot be parsed\n\nWhen writing a value that contains a leading space, YamlEmitter.dump outputs a string that load_from_str cannot parse, when multiline_strings is set to true. Below is a round-trip example test that illustrates this problem. \n\nI tested the code below on the master branch, today (2026-07-27). Happy to re-run the test on another branch if you'd like. The first test shows the problem does not occur when we're not using literal style. \n\nNote that I was able to work around this by normalizing dedention of each line in a multi-line string.\n\n```rs\nuse saphyr::{LoadableYamlNode, Mapping, Scalar, Yaml, YamlEmitter};\n\n#[test]\nfn test_multiline_string_round_trip() {\n    let mut mapping = Mapping::new();\n    mapping.insert(\n        Yaml::Value(Scalar::String(\"some_value\".into())),\n        Yaml::Value(Scalar::String(\n            \" First line with a leading space.\\nSecond line at margin.\".into(),\n        )),\n    );\n    let original = Yaml::Mapping(mapping);\n\n    let mut emitted = String::new();\n    let mut emitter = YamlEmitter::new(&mut emitted);\n    emitter.dump(&original).unwrap();\n    println!(\"emitted:\\n{emitted}\");\n\n    // Properly parses the emitted YAML\n    let documents = Yaml::load_from_str(&emitted).unwrap();\n    assert_eq!(documents.len(), 1);\n    assert_eq!(documents[0], original);\n}\n\n#[test]\nfn test_multiline_string_with_ragged_indentation_round_trip() {\n    let mut mapping = Mapping::new();\n    mapping.insert(\n        Yaml::Value(Scalar::String(\"some_value\".into())),\n        Yaml::Value(Scalar::String(\n            \" First line with a leading space.\\nSecond line at margin.\".into(),\n        )),\n    );\n    let original = Yaml::Mapping(mapping);\n\n    let mut emitted = String::new();\n    let mut emitter = YamlEmitter::new(&mut emitted);\n    emitter.multiline_strings(true);\n    emitter.dump(&original).unwrap();\n    println!(\"emitted:\\n{emitted}\");\n\n    // This currently fails\n    let documents = Yaml::load_from_str(&emitted).unwrap();\n    assert_eq!(documents.len(), 1);\n    assert_eq!(documents[0], original);\n}\n```\n\nEdit to add the content below:\n\nError output from the second test: \n\n```\nScanError { mark: Marker { index: 57, line: 4, col: 2 }, info: \"while parsing a block mapping, did not find expected key\" }\n```\n\nNote that removing the leading space causes this test to pass.",
+  "issues": [
+   121
+  ],
+  "lang": "rust",
+  "src_lines": 54
+ },
+ {
+  "id": "insta-955",
+  "repo": "mitsuhiko/insta",
+  "pr": 955,
+  "merged": "2026-12-15",
+  "fix": "ce154fbe146625d19d25db77383be4d477da271f",
+  "prompt": "allow_duplicates should work for async code too\n\nI want to make my tests async so I can easily parallelize them for speed. I also want to use `allow_duplicates!`. Unfortunately this doesn't work as it uses a non-async helper function, and if I were to have that function return a future then the future wouldn't support duplicates as the code would not be running from within the context of `allow_duplicates!` anymore.\r\n\r\nWhat I'd like is an `allow_duplicates_async!` version that acts like an `async {}` block except allowing duplicates for code running in the future. This could work by returning a custom future that sets up the duplicates infrastructure on each poll (thus still allowing for the use of thread-local state in the implementation).",
+  "issues": [
+   369
+  ],
+  "lang": "rust",
+  "src_lines": 75
+ },
+ {
+  "id": "insta-961",
+  "repo": "mitsuhiko/insta",
+  "pr": 961,
+  "merged": "2026-11-27",
+  "fix": "19ebe5e75860e358229d883e5208221875ab6d3a",
+  "prompt": "Failures within `glob!` & `allow_duplicates!` should show output\n\nIf a normal snapshot doesn't match, we get a very nice output:\r\n\r\n```\r\n$ cargo insta test -p prql-compiler --check\r\n\r\n...\r\n\r\nfailures:\r\n\r\n---- semantic::resolver::test::test_functions_pipeline stdout ----\r\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Snapshot Summary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\r\nSnapshot file: prqlc/prql-compiler/src/semantic/resolver/snapshots/prql_compiler__semantic__resolver__test__functions_pipeline.snap\r\nSnapshot: functions_pipeline\r\nSource: prqlc/prql-compiler/src/semantic/resolver/mod.rs:140\r\n──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\r\nExpression: resolve_derive(\r\n    r#\"\r\n            from a\r\n            derive one = (foo | sum)\r\n            \"#,\r\n)\r\n.unwrap()\r\n──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\r\n-old snapshot\r\n+new results\r\n────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\r\n   17    17 │     kind:\r\n   18    18 │       Union:\r\n   19    19 │         - - ~\r\n   20    20 │           - kind:\r\n   21       │-          i\r\n   22    21 │               Primitive: Int\r\n   23    22 │             span: \"2:4300-4303\"\r\n   24    23 │             name: ~\r\n   25    24 │         - - ~\r\n────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\r\n```\r\n\r\nBut in a `glob!` expression (edit: within `allow_duplicates!`), we don't:\r\n\r\n```\r\n---- test_sql_examples_generic stdout ----\r\nthread 'test_sql_examples_generic' panicked at 'glob! resulted in 1 snapshot assertion failure', /home/USER/.cargo/registry/src/index.crates.io-6f17d22bba15001f/insta-1.34.0/src/glob.rs:128:9\r\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\r\n```\r\n\r\nThis is unfortunate since often in a `glob!` & `allow_duplicates!` we especially want to have the context. For example [here](https://github.com/PRQL/prql/blob/ab94efe886edf31c9d282dffea6403364d3279d2/prqlc/prql-compiler/tests/integration/main.rs#L127-L131) we use `glob` & `allow_duplicates` to run over multiple queries and multiple dialects, and use `description` to communicate this so we know which dialect was running when we hit a failure — information that's now lost.\r\n\r\nIn addition, running with `--accept --unreference=auto` seems to clear any other snapshots resulting from the `glob!`; I guess because the test is interrupted but `cargo-insta` doesn't realize that when cleaning up snapshots. (edit: fixed with https://github.com/mitsuhiko/insta/pull/440)\r\n\r\n(I realize these examples aren't minimally reproducible — I wanted to get something down but can come back and amend if that's helpful)",
+  "issues": [
+   424
+  ],
+  "lang": "rust",
+  "src_lines": 39
+ },
+ {
+  "id": "insta-957",
+  "repo": "mitsuhiko/insta",
+  "pr": 957,
+  "merged": "2026-11-27",
+  "fix": "b4cc5cee58dbf6bfcb8e33fff27331059087d3fe",
+  "prompt": "Snapshots in edition 2024 doctests are lost\n\n### What happened?\n\nSnapshots in edition 2024 doctests are lost: `cargo insta test --accept` passes with \"no snap shots to review\"\n\nSince edition 2024, rustdoc compiles doctests together into one crate, `doctest_bundle_2024`, with a module per doctest, and `file!()` names a temporary file (`$TMPDIR/rustdoctestXXXXXX/doctest_bundle_2024.rs`). insta's `is_doctest()` only matches the older `rust_out::main::_doctest` prefix, so it doesn't see these as doctests, and:\n\n- **Inline snapshots**: the pending snapshot goes into rustdoc's temporary directory. `cargo insta test --accept` reports the doctest as passing, prints \"done: no snapshots to review\", exits 0, and leaves the source as it was. Edition 2021 warns \"cannot update inline snapshots in doctests\" instead. That warning is now never printed.\n- **File snapshots** are looked up in, and written to, that temporary directory. `cargo test` always fails with \"new results\", and `--accept` stores the `.snap` there, where it is deleted. A crate that moves to edition 2024 with snapshots already committed under `src/snapshots/` fails every such doctest.\n- **Unnamed snapshots** no longer get the \"Cannot determine reliable names for snapshot in doctests\" panic. They are named `main` instead.\n\n### Reproduction steps\n\n`Cargo.toml`:\n\n```toml\n[package]\nname = \"doc2024\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ninsta = \"1.49.0\"\n```\n\n`src/lib.rs`:\n\n```rust\n//! ```\n//! insta::assert_snapshot!(\"new value\", @\"old value\");\n//! ```\n//!\n//! ```\n//! insta::assert_snapshot!(\"named\", \"file value\");\n//! ```\n```\n\n```\n$ cargo insta test --accept\n...\ntest src/lib.rs - (line 1) ... ok\ntest src/lib.rs - (line 5) ... ok\n...\nstored new snapshot /tmp/rustdoctestEQZPCB/snapshots/doctest_bundle_2024____doctest_1__named.snap.new\ndone: no snapshots to review\n$ echo $?\n0\n$ git status --short\n?? Cargo.lock\n```\n\n### rustc Version\n\n1.96.1 (31fca3adb 2026-06-26) (from Debian trixie-backports)\n\n### insta Version\n\n1.49.0 (also master at 0e17c7a)\n\n### cargo insta --version output\n\ncargo-insta 1.49.0\n\n### What did you expect?\n\nWith `edition = \"2021\"` the same crate gives `warning: cannot update inline snapshots in doctests`, and the file snapshot is stored as `src/snapshots/doctest_lib_rs__named.snap`. A doctest marked ` ```standalone_crate ` under edition 2024 also behaves as under 2021, because it is compiled as `rust_out` again.\n\nWhat `_function_name!()` and `file!()` see (rustc 1.96.1):\n\n| doctest | function name | `file!()` |\n|---|---|---|\n| edition 2021 | `rust_out::main::_doctest_main_src_lib_rs_3_0` | `src/lib.rs` |\n| edition 2024 | `doctest_bundle_2024::__doctest_0::main` | `$TMPDIR/rustdoctestXXXXXX/doctest_\nbundle_2024.rs` |\n| edition 2024, `standalone_crate` | `rust_out::main::_doctest_main_src_lib_rs_9_0` | `src/lib.\nrs` |\n\nrustdoc gives a merged doctest no other way to find its source file: `UNSTABLE_RUSTDOC_TEST_PATH` / `_LINE` are only set for standalone doctests, and nothing is set at run time.\n\n## Suggested fix\n\nRecognize `doctest_bundle_*::__doctest_*` in `is_doctest()`, which brings back the existing warning and panic. For file snapshots in merged doctests, panic with a message that points at inline snapshots or `standalone_crate`, rather than writing to a temporary directory.\n\nRelated: #272, #339 (in-place updates in doctests, blocked on rustc's line numbers, rust-lang/rust#73469).",
+  "issues": [
+   956
+  ],
+  "lang": "rust",
+  "src_lines": 39
+ }
+]

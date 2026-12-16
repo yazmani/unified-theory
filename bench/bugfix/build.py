@@ -11,16 +11,16 @@ For each task in tasks.json:
 
   python3 -I bench/bugfix/build.py --cache .local/bugfix [--only ID ...] [--python 3.12] [--force]
 
-Needs git, uv and network access. Writes CACHE/tasks/ID/{template,hidden,meta.json}.
+Needs git, uv (Python), go (Go) or cargo (Rust), and network access. Writes CACHE/tasks/ID/{template,hidden,meta.json}.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "agents"))
-from common import (BUILD_ENV, GO_DIRS, changed_files, git, go_env, lang_of, load_tasks, overlay,  # noqa: E402
-                    targets_for, test_outcomes)
-from harness_bench import relocate_venv  # noqa: E402
+from common import (BUILD_ENV, GO_DIRS, cargo_bin, cargo_commands, cargo_test_targets, changed_files, git, go_env, lang_of, load_tasks,  # noqa: E402
+                    overlay, rust_env, targets_for, test_outcomes)
+from harness_bench import copy_template, relocate_venv  # noqa: E402
 
 
 def run(cmd, cwd=None, **kw):
@@ -53,6 +53,9 @@ def make_template(src: Path, base: str, dest: Path, task, python: str):
     if lang_of(task) == "go":
         make_go_env(dest)
         return
+    if lang_of(task) == "rust":
+        make_rust_env(dest, dest.parent / "cargo-home")
+        return
     with open(dest / ".git/info/exclude", "a") as f:
         f.write(".venv/\n")
     run(["uv", "venv", "-q", "--python", python, ".venv"], dest)
@@ -73,6 +76,27 @@ def make_go_env(dest: Path):
     # compile the packages and their tests once; a package that does not build yet is the task's problem, not ours
     subprocess.run(["go", "test", "-count=1", "-run", "^$", "./..."], cwd=dest, capture_output=True,
                    env={**os.environ, **go_env(dest)}, timeout=1800)
+
+
+def make_rust_env(dest: Path, cargo_home: Path):
+    """A Rust task's crates in its own cargo home beside the template (read-only to the agent and the grader), and a
+    warm build of the tests in the template's target/ (git ignores both it and a generated Cargo.lock)."""
+    with open(dest / ".git/info/exclude", "a") as f:
+        f.write("target/\n" + ("" if (dest / "Cargo.lock").exists() else "/Cargo.lock\n"))
+    if cargo_home.exists():
+        shutil.rmtree(cargo_home)
+    cargo_home.mkdir(parents=True)
+    env = {**os.environ, **rust_env(cargo_home)}
+    run([cargo_bin(), "fetch"], dest, env={**env, "CARGO_NET_OFFLINE": "false"})
+    # build the tests once, as a plain `cargo test` would; a target that does not build yet is the task's problem
+    subprocess.run([cargo_bin(), "test", "--tests", "--no-run"], cwd=dest, capture_output=True, env=env, timeout=3600)
+
+
+def warm_rust(template: Path, targets, cargo_home: Path):
+    """Build what grading runs, in the template: each copy then starts with it built."""
+    for _, cmd in cargo_commands(targets):
+        subprocess.run([*cmd, "--no-run"], cwd=template, capture_output=True, timeout=3600,
+                       env={**os.environ, **rust_env(cargo_home)})
 
 
 TEST_KEYS = ("test", "tests", "testing", "dev")
@@ -109,7 +133,7 @@ def test_deps(src: Path):
 
 
 def copy_ws(template: Path, dest: Path):
-    shutil.copytree(template, dest, symlinks=True)
+    copy_template(template, dest)
     relocate_venv(dest, template)
 
 
@@ -139,16 +163,19 @@ def build(task, cache: Path, python: str, force: bool):
             (hidden / path).parent.mkdir(parents=True, exist_ok=True)
             (hidden / path).write_bytes(subprocess.run(["git", "-C", str(src), "show", f"{fix}:{path}"],
                                                        capture_output=True, check=True).stdout)
-    targets = targets_for(task, tests)
+    named = cargo_test_targets(tdir / "template", tdir / "cargo-home") if lang == "rust" else None
+    targets = targets_for(task, tests, named)
+    if lang == "rust":
+        warm_rust(tdir / "template", targets, tdir / "cargo-home")
     with tempfile.TemporaryDirectory() as tmp:
         ws = Path(tmp) / "ws"
         copy_ws(tdir / "template", ws)
         overlay(ws, hidden, tests)
-        before, log_before = test_outcomes(ws, targets, lang, SANDBOX)
+        before, log_before = test_outcomes(ws, targets, lang, SANDBOX, tdir / "cargo-home")
         patch = subprocess.run(["git", "-C", str(src), "diff", "--binary", base, fix, "--", *[p for _, p in other]],
                                capture_output=True, check=True).stdout
         subprocess.run(["git", "apply", "--whitespace=nowarn", "-"], cwd=ws, input=patch, check=True)
-        after, log_after = test_outcomes(ws, targets, lang, SANDBOX)
+        after, log_after = test_outcomes(ws, targets, lang, SANDBOX, tdir / "cargo-home")
     f2p = sorted(t for t, o in after.items() if o == "PASSED" and before.get(t) != "PASSED")
     p2p = sorted(t for t, o in after.items() if o == "PASSED" and before.get(t) == "PASSED")
     meta = {"id": task["id"], "repo": task["repo"], **({"lang": lang} if lang != "python" else {}), "base": base,
@@ -156,8 +183,9 @@ def build(task, cache: Path, python: str, force: bool):
             "hidden_tests": tests, "fixed_files": [p for _, p in other], "fail_to_pass": f2p, "pass_to_pass": p2p,
             "after_not_passing": sorted(t for t, o in after.items() if o not in ("PASSED", "SKIPPED", "XFAIL")),
             "valid": bool(f2p), "log_before": log_before, "log_after": log_after, "build_s": round(time.time() - t0)}
-    if lang == "go":   # a test package that does not compile before the fix uses a name only the fix adds
-        pkgs = sorted({t.split("::")[0] for t in after})
+    if lang in ("go", "rust"):   # a test package that does not compile before the fix uses a name only the fix adds
+        unit = lambda t: "::".join(t.split("::")[:2 if lang == "rust" else 1])   # a Go package, a Rust test binary
+        pkgs = sorted({unit(t) for t in after})
         meta["unbuilt_before"] = [p for p in pkgs if not any(t.startswith(p + "::") for t in before)]
     meta_path.write_text(json.dumps(meta, indent=1))
     return meta

@@ -38,6 +38,8 @@ def lang_of(task) -> str:
 
 
 def is_test_path(path: str, lang: str = "python") -> bool:
+    if lang == "rust":   # integration tests, their data and snapshots, and unit-test files (src/**/tests.rs)
+        return "tests" in path.split("/")[:-1] or path.endswith("/tests.rs")
     if lang == "go":
         return path.endswith("_test.go") or "testdata" in path.split("/")[:-1]
     parts = path.lower().split("/")
@@ -53,17 +55,48 @@ def changed_files(repo, base, fix, lang="python"):
     return tests, other
 
 
-def targets_for(task, tests):
+def targets_for(task, tests, named=None):
     """Test modules to run: the task's explicit targets, else the changed test modules."""
     if task.get("targets"):
         return task["targets"]
+    if lang_of(task) == "rust":
+        return rust_targets([p for s, p in tests if s != "D"], named)
     if lang_of(task) == "go":   # the packages holding the changed test files
         return sorted({"./" + str(Path(p).parent) if "/" in p else "." for s, p in tests
                        if s != "D" and p.endswith("_test.go")})
     return [p for s, p in tests if s != "D" and p.endswith(".py") and Path(p).name.startswith("test")]
 
 
-def grading_sandbox(ws: Path, sys_tmp=None, scratch=None) -> str:
+def rust_targets(paths, named=None) -> list:
+    """`crate::test` targets for changed Rust test files: an integration test (tests/NAME.rs or tests/NAME/main.rs, or
+    a path in `named`, {path: test target name} from Cargo.toml) runs alone, another source file under tests/ (a shared module) runs all the crate's integration tests (`*`), a
+    unit-test file `--lib`. Data files (snapshots, inputs) pick no target unless nothing else does."""
+    out, data = set(), set()
+    for p in paths:
+        parts = p.split("/")
+        first = next((d for d in parts[:-1] if d in ("src", "tests")), None)
+        if named is not None and first == "tests" and p.endswith(".rs"):   # what cargo itself says the targets are
+            crate = "/".join(parts[:parts.index("tests")]) or "."
+            out.add(f"{crate}::{named[p]}" if p in named else f"{crate}::*")
+        elif first == "tests":
+            i = parts.index("tests")
+            crate, rest = "/".join(parts[:i]) or ".", parts[i + 1:]
+            if not rest[-1].endswith(".rs"):
+                data.add(f"{crate}::*")
+            elif len(rest) == 1:
+                out.add(f"{crate}::{rest[0][:-3]}")
+            elif len(rest) == 2 and rest[1] == "main.rs":
+                out.add(f"{crate}::{rest[0]}")
+            else:
+                out.add(f"{crate}::*")
+        elif first == "src" and p.endswith(".rs"):
+            out.add(f"{'/'.join(parts[:parts.index('src')]) or '.'}::--lib")
+    out = out or data
+    crates = {t.split("::")[0] for t in out if t.endswith("::*")}
+    return sorted(t for t in out if t.endswith(("::*", "::--lib")) or t.split("::")[0] not in crates)
+
+
+def grading_sandbox(ws: Path, sys_tmp=None, scratch=None, read=()) -> str:
     """A macOS sandbox profile for grading: the tests run the agent's code, so they may write only the project copy,
     read nothing else under the home folder but the Python runtimes, and reach only localhost."""
     real = lambda p: os.path.realpath(str(p))
@@ -76,6 +109,7 @@ def grading_sandbox(ws: Path, sys_tmp=None, scratch=None) -> str:
         f'(allow file-read-data (subpath "{real(Path.home() / ".local/share/uv/python")}"))',
         f'(allow file-read-data file-write* (subpath "{ws}"))',
         *([f'(allow file-read-data file-write* (subpath "{real(scratch)}"))'] if scratch else []),
+        *(f'(allow file-read-data (subpath "{real(p)}"))' for p in read),
         # /usr/bin/git (SymPy reads its version with it) keeps a lookup cache in the per-user temp folder
         *([f'(allow file-read-data file-write* (regex #"^{re.escape(real(sys_tmp))}/xcrun_db"))'] if sys_tmp else []),
     ])
@@ -91,10 +125,63 @@ def go_env(ws: Path) -> dict:
             "CGO_ENABLED": "0"}
 
 
-def test_outcomes(ws: Path, targets, lang="python", sandbox=False):
+def cargo_test_targets(ws: Path, cargo_home: Path) -> dict:
+    """{path relative to ws: test target name} for every integration test target in ws's workspace."""
+    p = subprocess.run([cargo_bin(), "metadata", "--format-version", "1", "--no-deps"], cwd=ws, capture_output=True,
+                       text=True, env={**os.environ, **rust_env(cargo_home)})
+    root, out = os.path.realpath(ws), {}
+    for pkg in json.loads(p.stdout or "{}").get("packages", []):
+        for t in pkg["targets"]:
+            if "test" in t["kind"]:
+                out[os.path.relpath(os.path.realpath(t["src_path"]), root)] = t["name"]
+    return out
+
+
+def rust_env(cargo_home: Path) -> dict:
+    """Environment for cargo in a Rust task: the task's own crate cache, read-only and offline. It sits at a fixed
+    path outside the project, so a copy of the template reuses the template's build at any path (vendored crates
+    inside the copy would all be rebuilt). No debug info and no incremental cache keep each copy's target/ small."""
+    return {"CARGO_HOME": os.path.realpath(cargo_home), "CARGO_NET_OFFLINE": "true", "CARGO_INCREMENTAL": "0",
+            "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0", "CARGO_TERM_COLOR": "never",
+            "INSTA_UPDATE": "no", "RUST_BACKTRACE": "0"}
+
+
+def cargo_bin() -> str:
+    """The first cargo on PATH outside the home folder: rustup's proxy under ~/.cargo reads ~/.rustup, which the
+    sandboxes shut."""
+    home = os.path.realpath(Path.home())
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        c = Path(d) / "cargo"
+        if d and not os.path.realpath(d).startswith(home + os.sep) and os.access(c, os.X_OK):
+            return str(c)
+    return shutil.which("cargo") or "cargo"
+
+
+def cargo_commands(targets) -> list:
+    """One `cargo test` per crate for `crate::test` targets."""
+    by_crate = {}
+    for t in targets:
+        crate, name = t.split("::", 1)
+        by_crate.setdefault(crate, []).append(name)
+    cmds = []
+    for crate, names in sorted(by_crate.items()):
+        sel = [a for n in sorted(names) for a in (["--lib"] if n == "--lib" else ["--test", n])]
+        cmds.append((crate, [cargo_bin(), "test", "--manifest-path", f"{crate}/Cargo.toml", "--no-fail-fast", *sel]))
+    return cmds
+
+
+def test_outcomes(ws: Path, targets, lang="python", sandbox=False, cargo_home=None):
     """Run the task's tests on targets in ws; return ({test id: outcome}, tail of the log). With sandbox, under
-    grading_sandbox(ws), with a temp folder and a home folder of its own."""
+    grading_sandbox(ws), with a temp folder and a home folder of its own. A Rust task needs its cargo_home."""
     env = {**os.environ}
+    if lang == "rust":
+        env.update(rust_env(cargo_home))
+        outs, tails = {}, []
+        for crate, cmd in cargo_commands(targets):
+            log = run_tests(ws, cmd, env, sandbox, [cargo_home], merge=True)
+            outs.update(parse_cargo_outcomes(log, crate))
+            tails.append(cargo_tail(log))
+        return outs, "\n".join(t for t in tails if t)
     if lang == "go":
         cmd = ["go", "test", "-json", "-count=1", *targets]
         env.update(go_env(ws))
@@ -102,6 +189,16 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False):
         cmd = [str(ws / ".venv/bin/python"), "-m", "pytest", "-p", "no:cacheprovider", "-rA", "-q",
                "-o", "addopts=", "--tb=no", "--color=no", *targets]
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+    log = run_tests(ws, cmd, env, sandbox)
+    if lang == "go":
+        return parse_go_outcomes(log), go_tail(log)
+    return parse_outcomes(log), "\n".join(log.strip().splitlines()[-5:])
+
+
+def run_tests(ws: Path, cmd, env, sandbox=False, read=(), merge=False):
+    """Run a test command in ws (killing everything it started when done); return its log. With merge, stderr goes
+    into stdout as it comes (cargo names each test binary on stderr, and its tests report on stdout)."""
+    env = dict(env)
     scratch = None
     if sandbox:   # its own temp and home folders: the real ones are shut. Short, because a UNIX socket path
         # (tests make them under TMPDIR) may not exceed 104 bytes, and attempt folders have long paths.
@@ -109,14 +206,14 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False):
         os.chown(scratch, -1, os.getgid())   # files take their folder's group, and /tmp's is root's (some tests check)
         (scratch / "home").mkdir()
         env.update(TMPDIR=str(scratch), HOME=str(scratch / "home"))
-        cmd = ["/usr/bin/sandbox-exec", "-p", grading_sandbox(ws, os.environ.get("TMPDIR"), scratch), *cmd]
+        cmd = ["/usr/bin/sandbox-exec", "-p", grading_sandbox(ws, os.environ.get("TMPDIR"), scratch, read), *cmd]
     # Own process group: code under test can start worker processes (multiprocessing) or loop forever, and a plain
     # timeout kills only the runner, leaving the workers holding the output pipe open.
-    p = subprocess.Popen(cmd, cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
-                         start_new_session=True)
+    p = subprocess.Popen(cmd, cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merge else subprocess.PIPE,
+                         text=True, env=env, start_new_session=True)
     try:
         out, err = p.communicate(timeout=PYTEST_TIMEOUT)
-        log = out + err
+        log = out + (err or "")
     except subprocess.TimeoutExpired:
         try:
             os.killpg(p.pid, signal.SIGKILL)
@@ -134,9 +231,7 @@ def test_outcomes(ws: Path, targets, lang="python", sandbox=False):
             pass
         if scratch:
             shutil.rmtree(scratch, ignore_errors=True)
-    if lang == "go":
-        return parse_go_outcomes(log), go_tail(log)
-    return parse_outcomes(log), "\n".join(log.strip().splitlines()[-5:])
+    return log
 
 
 def pytest_outcomes(ws: Path, targets, sandbox=False):
@@ -158,6 +253,31 @@ def parse_go_outcomes(log: str):
         if e.get("Test") and e.get("Action") in ("pass", "fail", "skip"):
             out[f"{e.get('Package')}::{e['Test']}"] = {"pass": "PASSED", "fail": "FAILED", "skip": "SKIPPED"}[e["Action"]]
     return out
+
+
+CARGO_RUNNING = re.compile(r"^\s*Running (?:unittests )?(\S+)")
+CARGO_TEST = re.compile(r"^test (\S+) \.\.\. (ok|FAILED|ignored)")
+
+
+def parse_cargo_outcomes(log: str, crate: str):
+    """{crate::binary::test: outcome} from `cargo test` output, binary being the test target's source file
+    (tests/NAME.rs, src/lib.rs). A crate that does not build runs no tests, so its tests count as not passed."""
+    out, binary = {}, "?"
+    for line in log.splitlines():
+        m = CARGO_RUNNING.match(line)
+        if m:
+            binary = m.group(1)
+            continue
+        m = CARGO_TEST.match(line)
+        if m:
+            out[f"{crate}::{binary}::{m.group(1)}"] = {"ok": "PASSED", "FAILED": "FAILED", "ignored": "SKIPPED"}[m.group(2)]
+    return out
+
+
+def cargo_tail(log: str) -> str:
+    """The last lines of a cargo log that are not single test results."""
+    lines = [l.rstrip() for l in log.splitlines() if l.strip() and not CARGO_TEST.match(l)]
+    return "\n".join(lines[-5:])
 
 
 def go_tail(log: str) -> str:

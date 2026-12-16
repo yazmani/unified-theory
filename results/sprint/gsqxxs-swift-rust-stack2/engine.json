@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-swift-rust-stack2",
+ "requests": 1463,
+ "generated_tokens": 370757,
+ "decode_peak_tps": 372.6,
+ "decode_median_tps": 89.1,
+ "decode_weighted_tps": 89.4,
+ "decode_share_over_100": 0.42,
+ "prefill_peak_tps": 2862,
+ "prefill_mean_tps": 1035,
+ "prefill_mean_tps_2k_plus": 1586,
+ "prefix_cache_hit": 0.986,
+ "ttft_p50_s": 0.2,
+ "ttft_p95_s": 1.0,
+ "largest_prompt": {
+  "input": 86735,
+  "cached": 86656,
+  "ttft_s": 1.1,
+  "decode_tps": 79.1
+ },
+ "accept_tokens_per_cycle": 4.35
+}
