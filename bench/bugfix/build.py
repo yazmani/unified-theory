@@ -12,6 +12,7 @@ For each task in tasks.json:
   python3 -I bench/bugfix/build.py --cache .local/bugfix [--only ID ...] [--python 3.12] [--force]
 
 Needs git, uv (Python), go (Go), cargo (Rust) or pnpm/npm (TypeScript), and network access. Writes CACHE/tasks/ID/{template,hidden,meta.json}.
+On macOS the new templates' files that match another template's are then turned into clones (dedup.py; --no-dedup skips it).
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "agents"))
 from common import (BUILD_ENV, GO_DIRS, cargo_bin, cargo_commands, cargo_test_targets, changed_files, git, go_env, lang_of, load_tasks,  # noqa: E402
                     overlay, rust_env, targets_for, test_outcomes)
 from harness_bench import copy_template, relocate_venv  # noqa: E402
+from dedup import dedup  # noqa: E402
 
 
 def run(cmd, cwd=None, **kw):
@@ -226,16 +228,25 @@ def main():
     ap.add_argument("--tasks", default=None, help="task list (default tasks.json; tasks-hard.json for the hard set)")
     ap.add_argument("--python", default="3.12")
     ap.add_argument("--force", action="store_true", help="rebuild tasks that already have a meta.json")
+    ap.add_argument("--no-dedup", action="store_true", help="leave the new templates' duplicate files as they are")
     a = ap.parse_args()
     cache = Path(a.cache).resolve()
+    built = []
     for task in load_tasks(a.only, a.tasks):
+        tdir = cache / "tasks" / task["id"]
+        fresh = a.force or not (tdir / "meta.json").exists()
         try:
             m = build(task, cache, a.python, a.force)
+            if fresh:
+                built.append(tdir / "template")
             print(f"{task['id']:22} {'ok ' if m['valid'] else 'BAD'} fail-to-pass {len(m['fail_to_pass']):3}  "
                   f"pass-to-pass {len(m['pass_to_pass']):5}  not passing after fix {len(m['after_not_passing'])}  "
                   f"{m['build_s']}s", flush=True)
         except Exception as e:  # keep going: one broken task shouldn't stop the others
             print(f"{task['id']:22} ERROR {str(e)[-600:]}", flush=True)
+    if built and not a.no_dedup and sys.platform == "darwin":   # share identical files with the other templates
+        files, size = dedup(cache / "tasks", new=built)
+        print(f"dedup: {files} files of the new templates now share blocks with others ({size / 2**30:.1f} GiB)", flush=True)
 
 
 if __name__ == "__main__":
