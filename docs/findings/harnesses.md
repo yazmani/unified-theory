@@ -1,6 +1,6 @@
 # Does the agent harness matter? Cline vs Claude Code vs pi vs OpenCode
 
-**Answer as of 2026-12-13: yes, 2–5× in time on the same model and task.** On Splash, **pi** is fastest. On real
+**Answer as of 2026-12-20: yes, 2–5× in time on the same model and task.** On Splash, **pi** is fastest. On real
 bugs no harness changed how many get fixed. Prompt reuse on the server matters more than the harness: without it
 every harness ran 2.5–5.7× slower.
 
@@ -34,6 +34,7 @@ Qwen4 IQ3_XXS; one run varies by ±2 solves):
 | Claude Code 2.1.339 with the same prompt | 12 | 156 |
 | DeepSeek Harness 0.3.0-alpha.1, stopped at 17 tasks | 9 of 17 (pi: 9 of the same 17) | — |
 | pi 1.10.0, **fast setup** | 10 + 7 | **54** |
+| oh-my-pi 19.8.6 with the same prompt and low effort; 19 tasks, then the 41 held-out ones | 13 (fast setup 8–10); held-out 24 (23–24) | 104 (50–61); held-out 187 (74–84) |
 
 No harness moved the solve count. Settings move time: stating the goal and the limits once in the prompt cut a
 third of the attempt time, low reasoning effort another third
@@ -41,7 +42,7 @@ third of the attempt time, low reasoning effort another third
 
 ## How other harnesses are built
 
-Read from source on 2026-12-06, not run: OpenCode 2.4.5, goose, oh-my-pi (a fork of pi).
+Read from source on 2026-12-06: OpenCode 2.4.5, goose, oh-my-pi (a fork of pi; run since, above).
 
 | | OpenCode | goose | oh-my-pi | pi + sprint |
 |---|---|---|---|---|

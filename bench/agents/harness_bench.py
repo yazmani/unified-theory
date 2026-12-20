@@ -147,6 +147,39 @@ def parse_pi(path, st):
     return chunks, tools, None, usage
 
 
+# omp: oh-my-pi (github.com/can1357/oh-my-pi), a pi fork with its own tools (hashline edits, LSP, subagents). Same
+# json events as pi. Its config lives under $HOME/.omp/agent, here the attempt's own HOME; JSON is valid YAML.
+# --offline keeps its helper calls (judge, subagents) on the local server; the LLM-written title is off (one extra
+# request per attempt). APPEND_SYSTEM is added to its system prompt as for Claude Code.
+def setup_omp(a, home):
+    agent = home / ".omp" / "agent"
+    agent.mkdir(parents=True)
+    (agent / "models.yml").write_text(json.dumps({"providers": {"local": {
+        "baseUrl": a.base_url.rstrip("/") + "/v1", "api": "openai-completions", "apiKey": "local",
+        "models": [{"id": a.model, "name": a.model, "contextWindow": a.context, "maxTokens": a.max_tokens}]}}}))
+    (agent / "config.yml").write_text(json.dumps({"modelRoles": {"default": f"local/{a.model}"},
+                                                  "update": {"auto": False}, "startup": {"quiet": True}}))
+    return {"PI_CODING_AGENT_DIR": str(agent), "PI_NO_TITLE": "1", "PI_NOTIFICATIONS": "off",
+            "OTEL_SDK_DISABLED": "true"}, {}
+
+
+# omp sets its own reasoning effort (mostly high), which the proxy's effort policy leaves alone: OMP_THINKING
+# (e.g. low) sets it with --thinking.
+# The appended text goes in as text: omp reads a path relative to the attempt's folder, where the file is not, and
+# then appends the path itself.
+def cmd_omp(a, st, i, prompt):
+    extra = ["--append-system-prompt", Path(os.environ["APPEND_SYSTEM"]).read_text()] if os.environ.get("APPEND_SYSTEM") else []
+    if os.environ.get("OMP_THINKING"):
+        extra += ["--thinking", os.environ["OMP_THINKING"]]
+    if os.environ.get("OMP_TOOLS"):   # comma-separated tool names, e.g. read,bash,edit,glob,grep,write
+        extra += ["--tools", os.environ["OMP_TOOLS"]]
+    for p in (os.environ.get("OMP_EXTENSIONS") or "").split(":"):   # colon-separated extension files, as PI_EXTENSIONS
+        if p:
+            extra += ["-e", str(Path(p).resolve())]
+    return [a.bin or "omp", "--mode", "json", "--offline", "--no-title", "--auto-approve", "--model", f"local/{a.model}",
+            *extra, *([] if i == 1 else ["--continue"]), *([] if pi_stdin(prompt) else ["--", prompt])]
+
+
 def setup_opencode(a, home):
     cfg = home / "opencode.json"
     # BENCH_NO_NET (bug-fix suite): no web tools and no network commands, as pi's sprint extension and the
@@ -239,7 +272,8 @@ def parse_dsh(path, st):
 
 HARNESSES = {"claude": (setup_claude, cmd_claude, parse_claude), "pi": (setup_pi, cmd_pi, parse_pi),
              "claude-sub": (setup_claude_sub, cmd_claude_sub, parse_claude),
-             "opencode": (setup_opencode, cmd_opencode, parse_opencode), "dsh": (setup_dsh, cmd_dsh, parse_dsh)}
+             "opencode": (setup_opencode, cmd_opencode, parse_opencode), "dsh": (setup_dsh, cmd_dsh, parse_dsh),
+             "omp": (setup_omp, cmd_omp, parse_pi)}
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -417,7 +451,7 @@ def main():
                 read = [cargo_home] if cargo_home.is_dir() else []
                 argv = ["/usr/bin/sandbox-exec", "-p", seatbelt(run, os.environ.get("TMPDIR"), read), *argv]
             fin = subprocess.DEVNULL
-            if a.harness == "pi" and pi_stdin(prompt):
+            if a.harness in ("pi", "omp") and pi_stdin(prompt):
                 (run / f"turn{i}.prompt.md").write_text(prompt)
                 fin = open(run / f"turn{i}.prompt.md")
             proc = subprocess.Popen(argv, cwd=ws, env=env, stdin=fin, stdout=fo, stderr=fe, start_new_session=True)

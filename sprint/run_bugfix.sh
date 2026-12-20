@@ -9,7 +9,7 @@
 #
 #   Model and server:  MODEL_GGUF, DRAFT, SPLASH_ARGS; SERVER_CMD (another engine's serve command on port 8000,
 #                      instead of Splash), SERVED_MODEL (the name it serves, default local)
-#   Harness:           PI_BIN (the pi binary), or HARNESS (opencode, claude, dsh) with HARNESS_BIN
+#   Harness:           PI_BIN (the pi binary), or HARNESS (opencode, claude, dsh, omp) with HARNESS_BIN
 #                      PI_EXTENSIONS (default sprint/pi-extension/sprint.ts), PI_APPEND_SYSTEM (a file added to pi's
 #                      system prompt, default sprint/prompts/goal.md, goal-go.md, -rust.md or -ts.md by language), SPRINT_POLICIES and the extension's other
 #                      SPRINT_* settings (bench defaults below); an empty value turns that part off
