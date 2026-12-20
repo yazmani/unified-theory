@@ -1,6 +1,6 @@
 # Guide: Splash on Apple Silicon
 
-[Splash](https://github.com/incoai/splash) (1.7.2 to 1.8.2 here) is the fastest runtime measured ([runtimes](../findings/runtimes.md)).
+[Splash](https://github.com/incoai/splash) (1.7.2 to 1.9.0 here) is the fastest runtime measured ([runtimes](../findings/runtimes.md)).
 It is a Metal-only engine with kernels written per model family and a trained [DFlash 2](https://inco.ai/blog/dflash2/)
 drafter for each family. It serves standard GGUF and MLX files.
 

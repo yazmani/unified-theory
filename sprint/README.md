@@ -9,7 +9,7 @@ upstream's hidden tests, on one Mac (M5 Pro, 48 GB).
 | Part | Choice |
 |---|---|
 | Model | the Swift fine-tune of Qwen4-35B-A3B, GSQ-RCO IQ3_XXS build |
-| Engine | [Splash](https://github.com/incoai/splash) 1.8.2 with the RadixArk DFlash2 drafter, four attempts at once |
+| Engine | [Splash](https://github.com/incoai/splash) 1.9.0 with the RadixArk DFlash2 drafter, four attempts at once |
 | Agent | [pi](https://github.com/earendil-works/pi) 1.10.0 with the sprint extension, each attempt in a sandbox |
 | Prompt | [`prompts/goal.md`](prompts/goal.md) |
 | Thinking | proxy policy `effort:low` |
@@ -113,6 +113,7 @@ Quick set of 20 fresh tasks in two runs unless noted; "held-out" is the 61 tasks
 | Best of two attempts, picked by tests or by a model judge | by tests no better than the first attempt; the judge gained on one pair of four | no, at twice the compute |
 | Claude Code or DeepSeek Harness in place of pi | 12 of 20; 9 of 17 against 9 | keep pi |
 | uzu engine in place of Splash | as fast per stream, but one request at a time: 97 min a run against ~40 | keep Splash |
+| Splash 1.9.0 in place of 1.8.2 (one run each) | prompt reading 37–48% faster (1.7K against 1.2K tok/s), first token 0.1 s against 0.2; quick set 8 of 19 in 50 attempt-min against 10 in 61; held-out 41 23 in 74 against 24 in 84 (1.8.1) | in the default |
 | A shorter attempt limit (replayed on recorded runs) | 8 min instead of 15 saves 1–10% of attempt time | no |
 
 **Earlier sets, to 2026-12-07** (21-task main set and 11-task hard set, one attempt at a time). Kept: the

@@ -59,8 +59,8 @@ At 100K tokens of context the gap holds or widens: [long-context](long-context.m
    per request with four. Measure at the concurrency you will use.
 8. **Strata 0.2.27 runs Qwen4 at about half Splash's decode speed and a sixth of its prompt speed** (340–540
    tok/s against 2.2–5.3K).
-9. **Splash 1.8.2 decodes agent work 23% faster than 1.8.1** (127 against 103 tok/s, four attempts at once on the
-   bug-fix suite); 1.7.7 and 1.8.1 each showed no gain over the release before.
+9. **Splash 1.9.0 reads agent prompts 37–48% faster than 1.8.2** (1.7K against 1.2K tok/s, four attempts at once on
+   the bug-fix suite), at the same solves. 1.8.2 decoded 23% faster than 1.8.1; 1.7.7 and 1.8.1 showed no gain.
 10. **`--persistent-cache` only helps from the same working directory**: harnesses put the directory in the
     system prompt.
 
