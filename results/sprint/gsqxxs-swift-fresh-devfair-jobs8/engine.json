@@ -1,0 +1,22 @@
+{
+ "label": "sprint-gsqxxs-swift-fresh-devfair-jobs8",
+ "requests": 1315,
+ "generated_tokens": 373371,
+ "decode_peak_tps": 572.3,
+ "decode_median_tps": 104.9,
+ "decode_weighted_tps": 162.7,
+ "decode_share_over_100": 0.51,
+ "prefill_peak_tps": 3330,
+ "prefill_mean_tps": 978,
+ "prefill_mean_tps_2k_plus": 1642,
+ "prefix_cache_hit": 0.993,
+ "ttft_p50_s": 0.1,
+ "ttft_p95_s": 1.0,
+ "largest_prompt": {
+  "input": 114499,
+  "cached": 114464,
+  "ttft_s": 0.0,
+  "decode_tps": 344.6
+ },
+ "accept_tokens_per_cycle": 7.88
+}
