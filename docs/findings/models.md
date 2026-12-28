@@ -110,7 +110,7 @@ On the 61 core tasks held out from every tuning choice, in the [fast setup](../.
 - **No difference in solves is significant** (McNemar p 0.39–1.00). Swift gets there in a third less time because
   it thinks less. **Pick: Swift IQ3_XXS.**
 - **More bits buy no solves**: the larger files think 40–65% more at the same effort and take 47% more time.
-- **Most misses are the task, not the model**: 20 of the 61 cannot be solved from their prompt, and cloud
+- **Most misses are the task, not the model**: 32 of the 61 cannot be solved from their prompt, and cloud
   Sonnet 5.5 solved 3 of 37 tasks no local run solved ([bench/bugfix](../../bench/bugfix/README.md#fresh-set-mined)).
 - **On public tasks** the pick solves 21 of 35
   [SWE-rebench tasks](../../bench/bugfix/README.md#swe-rebench-set-public-tasks) (one run, 131 attempt-min). Their

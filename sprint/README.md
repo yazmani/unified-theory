@@ -30,8 +30,8 @@ On the [fresh set](../bench/bugfix/README.md#fresh-set-mined) (pull requests mer
 - **The same solves in 2.3 to 2.5 times less attempt time.** The settings were picked on the quick set and
   confirmed on the held-out tasks.
 - **The layer buys time, not fixes.** Every build and setup tried lands at 23–25 of the 61.
-- **Part of that ceiling is the task set**: 20 of the 61 cannot be solved from their prompt. On the other 41 the
-  fast setup solves 23 in 74 attempt-min, base 23 in 165.
+- **Part of that ceiling is the task set**: 32 of the 61 cannot be solved from their prompt. On the other 29 the
+  fast setup solves 23 in 56 attempt-min, base 23 in 133: near the ceiling.
 - **On public tasks**: 21 of the 35 [SWE-rebench tasks](../bench/bugfix/README.md#swe-rebench-set-public-tasks)
   in 131 attempt-min, with no attempt at the time limit (one run).
 
@@ -130,7 +130,7 @@ see), a 30-minute limit, `snapshot`, `suite`, and quants that decode faster but 
 - **Sandbox every attempt.** One model found fixed upstream copies on disk and copied from them. Each attempt now
   runs under `sandbox-exec` (`BENCH_SANDBOX=1`): only its own folder is readable or writable, only localhost
   reachable. Grading runs the hidden tests in a sandbox too.
-- **Read the tasks, not only the scores.** A third of the held-out tasks could not be solved from their prompt.
+- **Read the tasks, not only the scores.** Half of the held-out tasks could not be solved from their prompt.
 - **Pick on one set, confirm on another.** The quick set swings by ±2 solves a run; two leads of 4 solves did not
   hold on the held-out tasks.
 - **Write the stop rule before the run.** A run that had clearly lost by minute 20 once ran for 98.

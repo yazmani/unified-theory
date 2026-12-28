@@ -35,21 +35,20 @@ candidates.
 | [`tasks-fresh-dev.json`](tasks-fresh-dev.json) | 20 | the quick set, for trying ideas: the core tasks on which four runs disagreed |
 | [`tasks-fresh-dev-fair.json`](tasks-fresh-dev-fair.json) | 13 | the quick set without its seven unfair tasks: use it for new runs |
 | [`tasks-fresh-rest.json`](tasks-fresh-rest.json) | 61 | the other core tasks, held out: no setting is picked on them |
-| [`tasks-fresh-fair.json`](tasks-fresh-fair.json) | 41 | the held-out tasks that can be solved from their prompt |
+| [`tasks-fresh-fair.json`](tasks-fresh-fair.json) | 29 | the held-out tasks that can be solved from their prompt |
 
-- **Core:** runs before 2026-12-12 never showed nox-1223 to the agent (its prompt starts with `--` and was read
-  as an option): count them out of 80.
+- **Core:** runs before 2026-12-12 never showed nox-1223 to the agent: count them out of 80.
 - **Quick set:** every task is close to a coin flip for local models, so one run varies by about ±2 solves. Rank
   setups on it, confirm winners on the held-out tasks. The fast setup solves 6–9 of the 13; in Claude Code,
   Sonnet 5.6 solves all 13 and Haiku 5.5 11 (one run each). Runs before 2026-12-28 list 19 or 20 tasks.
-- **Held out:** steady where the quick set is not. Four setups of the same model each solved exactly 23 of the
-  61. Read 21–25 as the same model and 27 or more as a gain.
-- **Fair:** 20 of the 61, and seven quick-set tasks, need more than their issue gives: an exact message, a new name,
+- **Held out:** steady where the quick set is not. Four setups of one model each solved 23 of the 61. Read 21–25 as the same model and 27 or more as a gain. On the 29 fair ones
+  local builds solve 21–25: near the ceiling, so it does not rank strong models.
+- **Fair:** 32 of the 61, and seven quick-set tasks, need more than their issue gives: an exact message, a new name,
   a behaviour it leaves out, or the opposite of what it asks ([`unfair.json`](unfair.json),
   [`unfair-quick.json`](unfair-quick.json)). A task is dropped for what its tests need, never for who solved it.
 
 **Limit of a mined set.** `build.py` checks that upstream's fix passes the hidden tests, not that the issue says
-enough to pass them. Read so far: the whole quick set and the 33 held-out tasks no run solved.
+enough to pass them. Read so far: the quick set and the 41 held-out tasks local models often miss.
 
 ### Go, Rust and TypeScript sets (mined)
 

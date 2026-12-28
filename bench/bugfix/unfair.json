@@ -18,5 +18,17 @@
  "xarray-11965": "beyond the issue: 9 of 19 tests check ns precision, mean overflow and timedelta behaviour",
  "sqlglot-9591": "beyond the issue: every test also checks a fallback for the ->> operator",
  "build-1306": "beyond the issue: 31 tests fail in a fixture on an attribute renamed by an unrelated refactor",
- "xarray-11979": "beyond the issue: which edge each 3d axis label goes on is an upstream layout choice"
+ "xarray-11979": "beyond the issue: which edge each 3d axis label goes on is an upstream layout choice",
+ "ipython-15315": "exact text: the path must be in double quotes; shlex.quote's single quotes are as safe",
+ "babel-1348": "opposite: the issue asks to keep duplicated comment lines, the tests need consecutive ones collapsed",
+ "scrapy-8433": "opposite: the issue asks for the bytes bash passes, the tests read \\xe9 as Latin-1 text",
+ "faker-2476": "opposite: of the issue's two options upstream took neither and removed the whole 978-13 group",
+ "black-5812": "opposite: the issue accepts an error or ignoring the value, the test only an error that names \"project\"",
+ "markdown-it-py-444": "beyond the issue: the tests also need \"none of the block rules matched\" and a fix at the nesting limit",
+ "filesystem_spec-2560": "beyond the issue: two of three tests need duplicates dropped and children deleted before their parents",
+ "tox-4487": "beyond the issue: it is about modes and owners, the tests also check special files and link targets",
+ "sqlglot-9565": "beyond the issue: the test also needs DEFER_BINDING = TRUE and a quoted name normalised",
+ "sympy-31604": "beyond the issue: the one test checks multiple=True, not the predicate or filter the issue is about",
+ "nox-1223": "beyond the issue: it names valid filters, four tests need bad keywords, unknown sessions and broken requires to pass",
+ "pygithub-3629": "beyond the issue: the tests say which other paths on the same host must stay refused"
 }

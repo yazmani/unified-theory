@@ -223,7 +223,7 @@ class PathsTest(unittest.TestCase):
 class TaskFilesTest(unittest.TestCase):
     FILES = {"tasks.json": 21, "tasks-hard.json": 11, "tasks-fresh.json": 93, "tasks-fresh-core.json": 81,
              "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 13, "tasks-fresh-rest.json": 61,
-             "tasks-fresh-fair.json": 41,
+             "tasks-fresh-fair.json": 29,
              "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21,
              "tasks-rust.json": 29, "tasks-rust-fair.json": 16,
              "tasks-ts.json": 62, "tasks-ts-fair.json": 37}
@@ -251,7 +251,7 @@ class TaskFilesTest(unittest.TestCase):
     def test_the_fair_set_is_the_held_out_set_without_the_unfair_tasks(self):
         unfair = json.loads((BUGFIX / "unfair.json").read_text())
         held_out, fair = ids("tasks-fresh-rest.json"), ids("tasks-fresh-fair.json")
-        self.assertEqual(len(unfair), 20)
+        self.assertEqual(len(unfair), 32)
         self.assertLess(set(unfair), set(held_out))
         self.assertEqual(fair, [i for i in held_out if i not in unfair])   # same order as the held-out file
         for task, reason in unfair.items():

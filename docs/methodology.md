@@ -59,7 +59,7 @@ upstream's own regression tests, which the agent never sees ([bench/bugfix](../b
   not.
 - The 3-turn task never asks for code to be written, and its review score is keyword-graded.
 - The bug-fix time limit with four attempts at once rewards fast decoding as well as skill.
-- The fresh set is mined, not curated: 20 of its 61 held-out tasks cannot be solved from their prompt, and the
+- The fresh set is mined, not curated: 32 of its 61 held-out tasks cannot be solved from their prompt, and the
   solved ones have not been read that way. Scores on it rank setups against each other; they are not a share of "all
   bugs".
 - The mini-eval and the security check are too easy to rank strong models.
