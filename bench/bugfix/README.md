@@ -19,7 +19,7 @@ sees. Results: [models](../../docs/findings/models.md#real-bugs-the-bug-fix-suit
 | [`tasks-ts.json`](tasks-ts.json) | 62 | TypeScript set: mined the same way from 20 TypeScript libraries tested with vitest or jest, merged 2026-10-17 to 2026-12-16 |
 | [`tasks-ts-fair.json`](tasks-ts-fair.json) | 37 | the TypeScript set without its 25 unfair tasks ([`unfair-ts.json`](unfair-ts.json)) |
 
-The fixes are recent, so few models can have seen them: check a model's cutoff against the fix dates. The main and hard sets are near their ceiling for the best local models (60 of 63 and 20 of 22), which is
+The fixes are recent, so few models can have seen them: check the cutoff. The main and hard sets are near their ceiling for the best local models (60 of 63 and 20 of 22), which is
 why the fresh set exists.
 
 ### Fresh set (mined)
@@ -31,25 +31,25 @@ candidates.
 
 | File | Tasks | Use |
 |---|---|---|
-| [`tasks-fresh-core.json`](tasks-fresh-core.json) | 81 | comparing models: the 93 without the 12 a screening run solved in under a minute |
+| [`tasks-fresh-core.json`](tasks-fresh-core.json) | 81 | comparing models: the 93 minus the 12 a screening run solved in under a minute |
 | [`tasks-fresh-dev.json`](tasks-fresh-dev.json) | 20 | the quick set, for trying ideas: the core tasks on which four runs disagreed |
-| [`tasks-fresh-dev-fair.json`](tasks-fresh-dev-fair.json) | 19 | the quick set without its one unfair task: use it for new runs |
+| [`tasks-fresh-dev-fair.json`](tasks-fresh-dev-fair.json) | 13 | the quick set without its seven unfair tasks: use it for new runs |
 | [`tasks-fresh-rest.json`](tasks-fresh-rest.json) | 61 | the other core tasks, held out: no setting is picked on them |
 | [`tasks-fresh-fair.json`](tasks-fresh-fair.json) | 41 | the held-out tasks that can be solved from their prompt |
 
 - **Core:** runs before 2026-12-12 never showed nox-1223 to the agent (its prompt starts with `--` and was read
   as an option): count them out of 80.
-- **Quick set:** every task is close to a coin flip, so one run varies by about ±2 solves and shows only large
-  differences. Use it to rank setups, then confirm a winner on the held-out tasks.
+- **Quick set:** every task is close to a coin flip for local models, so one run varies by about ±2 solves. Rank
+  setups on it, confirm winners on the held-out tasks. The fast setup solves 6–9 of the 13; in Claude Code,
+  Sonnet 5.6 solves all 13 and Haiku 5.5 11 (one run each). Runs before 2026-12-28 list 19 or 20 tasks.
 - **Held out:** steady where the quick set is not. Four setups of the same model each solved exactly 23 of the
   61. Read 21–25 as the same model and 27 or more as a gain.
-- **Fair:** 20 of the 61, and one quick-set task, cannot be passed from the issue text: their hidden tests need an
-  exact message or a new name the issue does not give, or upstream decided the opposite of what the issue asks
-  ([`unfair.json`](unfair.json), [`unfair-quick.json`](unfair-quick.json)). They took 32–47% of a run's attempt
-  time. A task is dropped for what its tests need, never for who solved it.
+- **Fair:** 20 of the 61, and seven quick-set tasks, need more than their issue gives: an exact message, a new name,
+  a behaviour it leaves out, or the opposite of what it asks ([`unfair.json`](unfair.json),
+  [`unfair-quick.json`](unfair-quick.json)). A task is dropped for what its tests need, never for who solved it.
 
 **Limit of a mined set.** `build.py` checks that upstream's fix passes the hidden tests, not that the issue says
-enough to pass them. Only the 33 held-out tasks no run solved and the quick set's three least-solved have been read.
+enough to pass them. Read so far: the whole quick set and the 33 held-out tasks no run solved.
 
 ### Go, Rust and TypeScript sets (mined)
 
@@ -69,7 +69,7 @@ missed, 16 of 23 Go, 13 of 15 Rust and 25 of 37 TypeScript need more than their 
 35 tasks from the `2026_03` split of the
 [SWE-rebench leaderboard set](https://huggingface.co/datasets/nebius/SWE-rebench-leaderboard) (Nebius, CC-BY-4.0;
 issues created 2026-03-02 to 2026-05-12), converted by [`rebench.py`](rebench.py). SWE-rebench grades in x86
-Docker images; here the tasks are built natively like the others, so they run in the same sandbox.
+Docker images; here the tasks are built natively, for the same sandbox.
 
 Of the split's 110 tasks, 60 fit this suite (Python, pytest, a plain issue text, a fix of 1–4 files and at most
 150 lines, no system packages). 35 of those build natively with exactly SWE-rebench's own fail-to-pass list. The
@@ -85,8 +85,7 @@ other 25: 15 run no fail-to-pass test natively, 8 do not build, 2 give a differe
   with no attempt at the time limit
   ([result](../../results/sprint/gsqxxs-swift-rebench-stack2/bugfix.json)).
 
-SWE-rebench gives patches; `rebench.py convert` turns them into the task file's commits in the local clones
-(same ids on any machine). Run it once before building:
+SWE-rebench gives patches; `rebench.py convert` turns them into the task file's commits in the local clones. Run it once before building:
 
 ```sh
 python3 -I bench/bugfix/rebench.py convert --split 2026_03 --cache .local/bugfix --out .local/bugfix/rebench/candidates.json
@@ -96,8 +95,8 @@ python3 -I bench/bugfix/build.py --cache .local/bugfix --tasks bench/bugfix/task
 ## Grading
 
 As in SWE-bench: with the hidden tests in place, a task is **resolved** when every *fail-to-pass* test passes
-(tests the template fails and the upstream fix passes) and no *pass-to-pass* test breaks. `build.py` computes
-both lists in the grading sandbox (no internet) and rejects a task with no fail-to-pass test. Sprint runs grade
+(tests the template fails and the upstream fix passes) and no *pass-to-pass* test breaks. Tests that fail at
+random ([`flaky.json`](flaky.json)) do not count. `build.py` computes both lists in the grading sandbox (no internet) and rejects a task with no fail-to-pass test. Sprint runs grade
 there too: the hidden tests run the agent's code. Hand-written prompts give exact expected outputs where
 the hidden tests check exact strings.
 
@@ -126,6 +125,6 @@ python3 -I bench/bugfix/run.py --label my-model --harness pi --bin PATH/TO/pi \
 - Python, Go, Rust and TypeScript (vitest or jest) only, one harness per run (pi by default).
 - Three runs of 21 tasks give a margin of about ±12 points on the pass rate.
 - Grading waits up to 10 minutes for a task's tests (`PYTEST_TIMEOUT` in [`common.py`](common.py)); the slowest valid
-  run takes under 5 with four attempts at once.
+  run takes under 5.
 - Some hard-set prompts name an internal API because the hidden tests call it, and one task has a shortcut the
   tests cannot catch (networkx-8938 passes with a brute-force search).

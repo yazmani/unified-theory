@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import support
 import clear
@@ -221,7 +222,7 @@ class PathsTest(unittest.TestCase):
 
 class TaskFilesTest(unittest.TestCase):
     FILES = {"tasks.json": 21, "tasks-hard.json": 11, "tasks-fresh.json": 93, "tasks-fresh-core.json": 81,
-             "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 19, "tasks-fresh-rest.json": 61,
+             "tasks-fresh-dev.json": 20, "tasks-fresh-dev-fair.json": 13, "tasks-fresh-rest.json": 61,
              "tasks-fresh-fair.json": 41,
              "tasks-rebench.json": 35, "tasks-go.json": 37, "tasks-go-fair.json": 21,
              "tasks-rust.json": 29, "tasks-rust-fair.json": 16,
@@ -339,6 +340,32 @@ def make_repo(ws: Path):
     git("add", "-A")
     git("commit", "-qm", "template")
     return git
+
+
+class FlakyTest(unittest.TestCase):
+    """A test listed in flaky.json fails at random on upstream's own fix: breaking it does not fail an attempt."""
+
+    def graded(self, task, broken):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, tdir = Path(tmp) / "ws", Path(tmp) / "task"
+            make_repo(ws)
+            (tdir / "hidden").mkdir(parents=True)
+            flaky, steady = grade.FLAKY["anyio-1521"][0], "tests/test_lib.py::test_f"
+            (tdir / "meta.json").write_text(json.dumps({"id": task, "targets": [], "hidden_tests": [],
+                                                        "fail_to_pass": ["t::new"], "pass_to_pass": [flaky, steady]}))
+            out = {"t::new": "PASSED", flaky: "PASSED", steady: "PASSED"}
+            out[{"flaky": flaky, "steady": steady}[broken]] = "FAILED"
+            with mock.patch.object(grade, "test_outcomes", return_value=(out, "")):
+                return grade.grade(ws, tdir)
+
+    def test_a_flaky_test_does_not_count_but_any_other_does(self):
+        self.assertTrue(self.graded("anyio-1521", "flaky")["resolved"])
+        self.assertFalse(self.graded("anyio-1521", "steady")["resolved"])
+        self.assertFalse(self.graded("another-task", "flaky")["resolved"])
+
+    def test_every_entry_is_a_known_task(self):
+        known = {i for name in TaskFilesTest.FILES for i in ids(name)}
+        self.assertLessEqual(set(grade.FLAKY), known)
 
 
 class ResetGoTestsTest(unittest.TestCase):

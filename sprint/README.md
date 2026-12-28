@@ -43,8 +43,8 @@ On the [fresh set](../bench/bugfix/README.md#fresh-set-mined) (pull requests mer
 - **Output is many short steps**: 40–100 requests per attempt at a median ~250 tokens, most of it thinking.
 - **Tools are cheap**: pytest 7.7% of wall time, Python probes 3.5%.
 - **Four attempts at once is still the pick**: on Splash 1.9.0 combined decode keeps rising (307 tok/s at four,
-  422 at eight, 563 at sixteen) but each request slows (107, 61, 42 tok/s). Eight at once solved the same 8 of 19
-  in the same 21 minutes, with twice the attempt-minutes and two timeouts
+  422 at eight, 563 at sixteen) but each request slows (107, 61, 42 tok/s). Eight at once solved 4 of the
+  13 quick-set tasks against 7, in the same 21 minutes, with twice the attempt-minutes and two timeouts
   ([run](../results/sprint/gsqxxs-swift-fresh-devfair-jobs8/bugfix.json)).
 
 ## Parts

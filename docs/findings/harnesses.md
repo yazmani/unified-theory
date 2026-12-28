@@ -34,7 +34,7 @@ Qwen4 IQ3_XXS; one run varies by ±2 solves):
 | Claude Code 2.1.339 with the same prompt | 12 | 156 |
 | DeepSeek Harness 0.3.0-alpha.1, stopped at 17 tasks | 9 of 17 (pi: 9 of the same 17) | — |
 | pi 1.10.0, **fast setup** | 10 + 7 | **54** |
-| oh-my-pi 19.8.6 with the same prompt and low effort; 19 tasks, then the 41 held-out ones | 13 (fast setup 8–10); held-out 24 (23–24) | 104 (50–61); held-out 187 (74–84) |
+| oh-my-pi 19.8.6 with the same prompt and low effort; the 13 fair tasks, then the 41 held-out ones | 8 (fast setup 6–9); held-out 24 (23–24) | 73 (26–43); held-out 187 (74–84) |
 
 No harness moved the solve count. Settings move time: stating the goal and the limits once in the prompt cut a
 third of the attempt time, low reasoning effort another third

@@ -1,0 +1,25 @@
+{
+ "anyio-1481": [
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+eager-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+eager-ipv6]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+uvloop-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+uvloop-ipv6]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio-ipv6]"
+ ],
+ "anyio-1505": [
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+eager-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+eager-ipv6]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+uvloop-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+uvloop-ipv6]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio-ipv6]"
+ ],
+ "anyio-1521": [
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+eager-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+eager-ipv6]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+uvloop-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio+uvloop-ipv6]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio-ipv4]",
+  "tests/test_sockets.py::TestTCPStream::test_reset_during_send[asyncio-ipv6]"
+ ]
+}

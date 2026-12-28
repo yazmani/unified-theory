@@ -1,3 +1,9 @@
 {
- "pylint-11576": "beyond the issue: a class whose base cannot be imported must stop warning too; the issue is about generic pydantic subclasses"
+ "pylint-11576": "beyond the issue: a class whose base cannot be imported must stop warning too; the issue is about generic pydantic subclasses",
+ "xmltodict-441": "exact text: the ValueError must say \"text value\" or \"attribute value\"",
+ "build-1271": "exact text: every unknown key must be printed in quotes; escaping the control characters is not enough",
+ "moto-10297": "beyond the issue: one check wants the number 0 to take 2 bytes; the issue's formula leaves 0 open",
+ "sqlglot-9568": "beyond the issue: the tests also need the separator of groupConcat(x, sep) without DISTINCT, which the issue calls correct, and of the groupConcat(sep)(DISTINCT x) form",
+ "sympy-31565": "beyond the issue: the issue is about speed, the test that fails first checks a wrong result over GF(3)",
+ "anyio-1505": "beyond the issue: the bug is Linux only; on a Mac the one test that counts is a network test that fails at random"
 }

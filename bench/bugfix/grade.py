@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Grade one bug-fix workspace: put the hidden upstream tests in place and run them.
 
-Resolved = every fail-to-pass test now passes and every pass-to-pass test still passes. Grades in place, so run it
+Resolved = every fail-to-pass test now passes and every pass-to-pass test still passes, except those flaky.json lists:
+they fail at random on upstream's own fix. Grades in place, so run it
 on a throwaway workspace (run.py does). With BENCH_SANDBOX set (sprint runs), the tests run in a sandbox:
 they execute the agent's code. Prints JSON without any code or test output.
 
@@ -12,6 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import git, lang_of, overlay, test_outcomes  # noqa: E402
+
+
+FLAKY = json.loads((Path(__file__).resolve().parent / "flaky.json").read_text())
 
 
 def reset_go_tests(ws: Path, base: str, meta: dict) -> None:
@@ -61,7 +65,8 @@ def grade(ws: Path, tdir: Path) -> dict:
     out, tail = test_outcomes(ws, meta["targets"], lang_of(meta), sandbox=bool(os.environ.get("BENCH_SANDBOX")),
                               cargo_home=tdir / "cargo-home")
     f2p_ok = [t for t in meta["fail_to_pass"] if out.get(t) == "PASSED"]
-    p2p_bad = [t for t in meta["pass_to_pass"] if out.get(t) != "PASSED"]
+    flaky = FLAKY.get(meta["id"], [])
+    p2p_bad = [t for t in meta["pass_to_pass"] if out.get(t) != "PASSED" and t not in flaky]
     return {"id": meta["id"], "resolved": len(f2p_ok) == len(meta["fail_to_pass"]) and not p2p_bad,
             "fail_to_pass": f"{len(f2p_ok)}/{len(meta['fail_to_pass'])}", "pass_to_pass_broken": len(p2p_bad),
             "pass_to_pass_broken_ids": p2p_bad[:10], "diff": stat, "commits": commits,
