@@ -89,6 +89,8 @@ def main():
     ap.add_argument("--private-out", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "agent-sandbox", "bugfix"))
     ap.add_argument("--context", type=int, default=131072)
     ap.add_argument("--timeout", type=int, default=900, help="seconds per attempt")
+    ap.add_argument("--max-tokens", type=int, default=16384,
+                    help="tokens per reply, thinking included: keep it above the server's thinking budget")
     ap.add_argument("--jobs", type=int, default=1, help="attempts run at once (the server must serve that many requests together)")
     ap.add_argument("--clear-ws", action="store_true", help="delete each project copy once it is graded (patch and grade are kept)")
     ap.add_argument("--notes", default="")
@@ -113,7 +115,7 @@ def main():
         cmd = [sys.executable, "-I", str(HERE.parent / "agents" / "harness_bench.py"), "--harness", a.harness,
                "--label", name, "--base-url", a.base_url, "--model", a.model, "--template", str(tdir / "template"),
                "--private-out", str(priv), "--metrics-out", str(metrics), "--context", str(a.context),
-               "--turns", str(turns), "--timeout", str(a.timeout)]
+               "--turns", str(turns), "--timeout", str(a.timeout), "--max-tokens", str(a.max_tokens)]
         if a.bin:
             cmd += ["--bin", a.bin]
         subprocess.run(cmd, stdout=subprocess.DEVNULL)

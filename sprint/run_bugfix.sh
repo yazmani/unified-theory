@@ -15,7 +15,8 @@
 #                      SPRINT_* settings (bench defaults below); an empty value turns that part off
 #                      PI_TOOLS (pi's --tools value, e.g. +codemode), PI_SETTINGS (pi settings as JSON)
 #   Run:               TASKS (default bench/bugfix/tasks.json), RUNS (1), JOBS (4 attempts at once), ONLY (task ids),
-#                      TIMEOUT (900 s per attempt), CLEAR_WS=1 (delete each attempt's project copy once graded;
+#                      TIMEOUT (900 s per attempt), MAX_TOKENS (16384 per reply, thinking included: more than the
+#                      thinking budget, or a long thought is cut off and the attempt ends), CLEAR_WS=1 (delete each attempt's project copy once graded;
 #                      its transcript, patch and grade are kept)
 #   Files:             SANDBOX (where attempt folders go, default $TMPDIR/agent-sandbox), CAPTURE_DIR (request and
 #                      answer text, default .local/sprint: keep it out of git), SERVER_LOG (default
@@ -71,7 +72,7 @@ PPID_=$!
 MPID=$!
 sleep 1
 BENCH_NO_NET=1 BENCH_SANDBOX=1 python3 -I bench/bugfix/run.py --label "sprint-$LABEL" --harness "$HARNESS" --bin "$BIN" --base-url http://127.0.0.1:8100 \
-  --model "${SERVED_MODEL:-local}" --runs "${RUNS:-1}" --jobs "${JOBS:-4}" --tasks "${TASKS:-bench/bugfix/tasks.json}" ${ONLY:+--only $ONLY} --timeout "${TIMEOUT:-900}" ${CLEAR_WS:+--clear-ws} \
+  --model "${SERVED_MODEL:-local}" --runs "${RUNS:-1}" --jobs "${JOBS:-4}" --tasks "${TASKS:-bench/bugfix/tasks.json}" ${ONLY:+--only $ONLY} --timeout "${TIMEOUT:-900}" --max-tokens "${MAX_TOKENS:-16384}" ${CLEAR_WS:+--clear-ws} \
   --private-out "$SB" --out "$OUT/bugfix.json" --notes "${SERVER_CMD:-$(splash --version 2>&1 | head -1)$SPLASH_NOTE}; harness $HARNESS${PI_TOOLS:+ --tools $PI_TOOLS}${PI_SETTINGS:+ settings $PI_SETTINGS}; sprint proxy $*" | grep --line-buffered -vE "^ "
 kill $PPID_ $SPID $MPID 2>/dev/null; wait $SPID 2>/dev/null
 python3 -I tools/session_stats.py "$SLOG" --label "sprint-$LABEL" --out "$OUT/engine.json" >/dev/null 2>&1 || true
